@@ -22,7 +22,7 @@ main{max-width:1050px;margin:auto;padding:24px 18px}.hero{background:linear-grad
 <script>
 /* Optional Supabase configuration: add your URL and anon key below to enable online accounts.
    Without configuration, the app works in local demo mode on this browser. */
-const SUPABASE_URL="https://tmktoaskcbhfomckqbpt.supabase.co", SUPABASE_ANON_KEY="sb_publishable_vh9YKtOXKPJlnajseeTAJg_BevhDvld";
+const SUPABASE_URL="https://tmktoaskcbhfomckqbpt.supabase.co", SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRta3RvYXNrY2JoZm9tY2txYnB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4Mjg0ODIsImV4cCI6MjExMTQwNDQ4Mn0.hK1PWcR4r203LO-Jvsb0xymOcTBgR0iOUZI2XJ4w34c";
 let sb=null, sessionUser=null, courseAccess=false, adminAccess=false;
 if(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
 const parts=[

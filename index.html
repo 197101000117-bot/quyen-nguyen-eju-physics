@@ -251,6 +251,42 @@ window.ch1Review=function(e,remember){e.stopPropagation();const d=ch1Deck===0?ch
 const originalOpenModule=window.openChapterModule;
 window.openChapterModule=function(i){if(pIndex===0&&cIndex===0&&i===1){if(!courseAccess&&!adminAccess){showLocked();return}mIndex=i;el().innerHTML=`<button class="white back" onclick="openChapter(${pIndex},${cIndex})">← Quay lại chương</button><div class="chapter-head"><div class="small">${parts[pIndex].chapters[cIndex][0]} · ${parts[pIndex].chapters[cIndex][1]}</div><h1>用語</h1><p>Từ vựng</p></div><div id="content"></div>`;renderCh1Vocab();return}return originalOpenModule(i)};
 const css=document.createElement('style');css.textContent=`.ch1-vocab-wrap{max-width:900px;margin:0 auto}.ch1-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 18px}.ch1-tabs button{flex:1;min-width:220px;border:1px solid #d4e4ed;border-radius:14px;background:#f3f8fb;color:#315d78;padding:14px;font-weight:800;cursor:pointer}.ch1-tabs button.active{background:#387b98;color:#fff;box-shadow:0 5px 14px #387b9828}.ch1-progress,.ch1-count{text-align:center;color:#587285;font-weight:700;margin:12px}.ch1-card{position:relative;min-height:410px;border-radius:24px;overflow:hidden;cursor:pointer;box-shadow:0 12px 28px #315d7818;perspective:1000px;background:linear-gradient(135deg,#edf8f1,#e9f3fb)}.ch1-face{min-height:410px;padding:30px 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .18s}.ch1-back{display:none;background:linear-gradient(135deg,#f4f7fc,#eaf7f2);gap:12px}.ch1-card.flipped .ch1-front{display:none}.ch1-card.flipped .ch1-back{display:flex}.ch1-reading{font-size:19px;color:#54768d;font-weight:700;margin-bottom:10px}.ch1-word{font-size:clamp(38px,6vw,58px);line-height:1.25;color:#287a63;font-weight:900;letter-spacing:.03em}.ch1-hv{font-size:18px;color:#65829a;font-weight:700;margin-top:5px}.ch1-meaning{font-size:26px;color:#287a63;font-weight:850;margin:10px 0}.ch1-tap,.ch1-hint{font-size:14px;color:#64798a;margin-top:22px;font-weight:700}.ch1-explain{font-size:18px;color:#486274;background:#ffffffc9;border-radius:16px;padding:14px 18px;line-height:1.6;margin:8px 0;max-width:95%}.ch1-example{font-size:23px;font-weight:800;color:#8755a5;background:#fff;border-radius:16px;padding:18px 16px;line-height:1.65;max-width:100%;margin-top:5px}.ch1-target{color:#287a63!important;background:#dff2e8;border-radius:5px;padding:0 3px}.ch1-translation{font-size:18px;color:#5d7282;line-height:1.55}.ch1-controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:18px 0}.ch1-controls button{border:0;border-radius:13px;padding:12px 20px;background:#eaf2f7;color:#315d78;font-weight:800;cursor:pointer}.ch1-controls .ch1-forget{background:#fff1e8;color:#b45b34}.ch1-controls .ch1-remember{background:#e3f6eb;color:#24754e}@media(max-width:600px){.ch1-card,.ch1-face{min-height:370px}.ch1-example{font-size:20px}.ch1-meaning{font-size:23px}}`;document.head.appendChild(css);
+// Ch1 refinements: base-form auxiliary vocab, formula reference and translation drills
+// Remove imperative/instruction conjugations; retain dictionary/base forms only.
+const ch1ImperativeForms=['求めよ','示せ','説明せよ','選べ','表せ','計算せよ','考えよ'];
+for(let k=ch1Aux.length-1;k>=0;k--){if(ch1ImperativeForms.includes(ch1Aux[k][0]))ch1Aux.splice(k,1);}
+const ch1MotionFormulas=[
+ ['位置・変位','位置 x、変位 Δx','\\(\\Delta x=x_2-x_1\\)'],
+ ['平均速度','平均速度','\\(\\bar v=\\frac{\\Delta x}{\\Delta t}\\)'],
+ ['平均速さ','平均速さ','\\(\\bar v_{\\rm speed}=\\frac{\\text{移動距離}}{\\Delta t}\\)'],
+ ['等速直線運動','等速直線運動','\\(x=x_0+vt\\)'],
+ ['加速度','平均加速度','\\(a=\\frac{\\Delta v}{\\Delta t}\\)'],
+ ['等加速度運動・速度','等加速度運動','\\(v=v_0+at\\)'],
+ ['等加速度運動・位置','等加速度運動','\\(x=x_0+v_0t+\\frac12at^2\\)'],
+ ['速度と変位','等加速度運動','\\(v^2-v_0^2=2a(x-x_0)\\)'],
+ ['自由落下','自由落下（下向きを正）','\\(v=gt,\\quad y=\\frac12gt^2\\)'],
+ ['鉛直投げ上げ','鉛直投げ上げ','\\(v=v_0-gt,\\quad y=v_0t-\\frac12gt^2\\)']
+];
+const ch1TranslationDrills=[
+ ['01','ある物体が一直線上を運動している。時刻 t における位置を x とし、位置の変化から速度を考える。','Một vật chuyển động trên đường thẳng. Gọi vị trí tại thời điểm t là x; xét vận tốc từ sự thay đổi vị trí.'],
+ ['02','物体が一定の速度で運動するとき、時間が 2 倍になると移動距離はどのように変化するか。','Khi vật chuyển động với vận tốc không đổi, thời gian tăng gấp đôi thì quãng đường thay đổi thế nào?'],
+ ['03','速度が時間とともに変化する物体について、速度と時間のグラフから加速度を求める。','Đối với vật có vận tốc thay đổi theo thời gian, hãy xác định gia tốc từ đồ thị vận tốc–thời gian.'],
+ ['04','静止していた物体が一定の加速度で動き始めた。3 秒後の速度と移動距離を計算する。','Một vật đang đứng yên bắt đầu chuyển động với gia tốc không đổi. Tính vận tốc và quãng đường sau 3 giây.'],
+ ['05','自由落下する物体について、空気抵抗を無視すると、落下時間と速度の関係はどのようになるか。','Đối với vật rơi tự do, bỏ qua lực cản không khí, mối quan hệ giữa thời gian rơi và vận tốc là gì?'],
+ ['06','鉛直上向きに投げられた物体は、最高点で速度が一瞬 0 になる。そのときの加速度について考える。','Vật được ném thẳng đứng lên trên có vận tốc tức thời bằng 0 tại điểm cao nhất. Xét gia tốc tại thời điểm đó.'],
+ ['07','同じ時間間隔で撮影した写真から、物体の運動の速さが変化しているか判断する。','Từ các ảnh chụp vật với khoảng thời gian bằng nhau, hãy xác định tốc độ chuyển động có thay đổi hay không.'],
+ ['08','位置と時間の関係を表すグラフにおいて、直線の傾きは物体の運動について何を示すか。','Trong đồ thị biểu diễn quan hệ vị trí–thời gian, độ dốc của đường thẳng cho biết điều gì về chuyển động của vật?'],
+ ['09','2 台の物体が異なる位置から同じ方向に動く。出会う時刻を、それぞれの速度を用いて求める。','Hai vật chuyển động cùng hướng từ các vị trí khác nhau. Dùng vận tốc của mỗi vật để tìm thời điểm gặp nhau.'],
+ ['10','運動の向きを正と定める。反対向きに運動する場合、速度を符号を含めて表す必要がある。','Quy ước hướng chuyển động là chiều dương. Khi chuyển động theo chiều ngược lại, cần biểu diễn vận tốc kèm dấu.']
+];
+const ch1ExtraOriginal=window.openChapterModule;
+window.openChapterModule=function(i){
+ if(pIndex===0&&cIndex===0&&i===0){ if(!courseAccess&&!adminAccess){showLocked();return;}mIndex=i;el().innerHTML=`<button class="white back" onclick="openChapter(${pIndex},${cIndex})">← Quay lại chương</button><div class="chapter-head"><h1>公式 · Công thức</h1><p>Chương 1 – Chuyển động và gia tốc</p></div><div class="card"><p class="vn">Các công thức trọng tâm. Công thức được hiển thị bằng MathJax (ký hiệu toán học kiểu MathType).</p>${ch1MotionFormulas.map(f=>`<section style="padding:16px 12px;border-bottom:1px solid #e2e8f0"><h3>${f[0]}</h3><p class="vn">${f[1]}</p><div class="formula" style="font-size:26px;color:#286f8e">${f[2]}</div></section>`).join('')}</div>`;loadCh1Math();return;}
+ if(pIndex===0&&cIndex===0&&i===3){if(!courseAccess&&!adminAccess){showLocked();return;}mIndex=i;el().innerHTML=`<button class="white back" onclick="openChapter(${pIndex},${cIndex})">← Quay lại chương</button><div class="chapter-head"><h1>翻訳練習 · Tập dịch</h1><p>10 đoạn luyện dịch kiểu đề EJU</p></div><div class="notice">Các đoạn dưới đây là bài luyện tập do tôi biên soạn theo phong cách câu hỏi EJU, không phải trích nguyên văn đề thi chính thức.</div><div class="card">${ch1TranslationDrills.map(x=>`<details style="padding:14px;border-bottom:1px solid #e2e8f0"><summary style="font-weight:800;color:#315d78;cursor:pointer">Đoạn ${x[0]} · Xem câu tiếng Nhật</summary><p class="jp" style="font-size:20px;line-height:1.8;margin-top:12px">${x[1]}</p><button class="secondary" onclick="this.nextElementSibling.classList.toggle('hidden')">Xem dịch</button><p class="vn hidden">${x[2]}</p></details>`).join('')}</div>`;return;}
+ return ch1ExtraOriginal(i);
+};
+function loadCh1Math(){if(window.MathJax){MathJax.typesetPromise();return;}if(!document.getElementById('ch1-mathjax')){let sc=document.createElement('script');sc.id='ch1-mathjax';sc.src='https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';sc.onload=()=>MathJax.typesetPromise();document.head.appendChild(sc);} }
+
 })();
 </script>
 </body></html>

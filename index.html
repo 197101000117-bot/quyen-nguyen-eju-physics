@@ -276,7 +276,7 @@ const rows=[
 ['円運動 · 速度','Vận tốc chuyển động tròn',String.raw`\[v=r\omega=\frac{2\pi r}{T}\]`],
 ['円運動 · 向心加速度','Gia tốc hướng tâm',String.raw`\[a=\frac{v^2}{r}=r\omega^2\]`],
 ['円運動 · 向心力','Lực hướng tâm',String.raw`\[F=ma=\frac{mv^2}{r}=mr\omega^2\]`],
-['周期と頻度','Chu kỳ và tần số',String.raw`\[T=\frac1f\quad (f=\frac1T)\]`],
+['周期と周波数','Chu kỳ và tần số',String.raw`\[T=\frac1f\quad (f=\frac1T)\]`],
 ['単振動 · 変位','Dao động điều hòa · li độ',String.raw`\[x=A\sin(\omega t)\]`],
 ['単振動 · 速度','Vận tốc dao động',String.raw`\[v=A\omega\cos(\omega t)\]`],
 ['単振動 · 加速度','Gia tốc dao động',String.raw`\[a=-A\omega^2\sin(\omega t)=-\omega^2x\]`],
@@ -285,24 +285,50 @@ const rows=[
 ['慣性力','Lực quán tính',String.raw`\[\vec{F}_{\text{慣性}}=-m\vec{a}\]`],
 ['万有引力','Lực vạn vật hấp dẫn',String.raw`\[F=G\frac{Mm}{r^2}\]`],
 ['重力加速度','Gia tốc trọng trường ở khoảng cách r',String.raw`\[g=G\frac{M}{r^2}\]`],
-['宇宙の重力位置エネルギー','Thế năng hấp dẫn vũ trụ',String.raw`\[U=-G\frac{Mm}{r}\quad (U(\infty)=0)\]`],
-['宇宙 · 力学的エネルギー保存','Bảo toàn cơ năng trong trường hấp dẫn',String.raw`\[E=K+U=\frac12mv^2-G\frac{Mm}{r}=\text{一定}\]`],
+['宇宙 · 重力位置エネルギー','Thế năng hấp dẫn thiên thể',String.raw`\[U=-G\frac{Mm}{r}\quad (U(\infty)=0)\]`],
+['天体の力学的エネルギー','Bảo toàn cơ năng thiên thể',String.raw`\[E=K+U=\frac12mv^2-G\frac{Mm}{r}=\text{一定}\]`],
 ['ケプラー第1法則','Định luật Kepler 1',String.raw`\[\text{軌道は楕円、中心天体は焦点の一つ}\]`],
-['ケプラー第2法則','Định luật Kepler 2',String.raw`\[v r\sin\theta=\text{一定}\]`],
+['ケプラー第2法則','Định luật Kepler 2',String.raw`\[vr\sin\theta=\text{一定}\]`],
 ['ケプラー第3法則','Định luật Kepler 3',String.raw`\[T^2\propto a^3\quad (\frac{T^2}{a^3}=\text{一定})\]`],
 ['第1宇宙速度','Tốc độ vũ trụ cấp 1',String.raw`\[v_1=\sqrt{\frac{GM}{R}}=\sqrt{gR}\]`],
-['静止衛星','Vệ tinh địa tĩnh',String.raw`\[T\approx24\,\text{h},\quad h=0,\quad 赤道面・地球自転と同方向\]`],
-['静止衛星 · 軌道半径','Bán kính quỹ đạo vệ tinh địa tĩnh',String.raw`\[r=\sqrt[3]{\frac{GMT^2}{4\pi^2}}\]`],
 ['第2宇宙速度','Tốc độ vũ trụ cấp 2',String.raw`\[v_2=\sqrt{\frac{2GM}{R}}=\sqrt2\,v_1\]`]
 ];
 el().innerHTML=`<button class="white back" onclick="openChapter(0,3)">← Quay lại Chương 4</button><div class="chapter-head"><div class="small">第4章 · 円運動と万有引力</div><h1>公式 · Công thức Chương 4</h1><p>Chuyển động tròn · Dao động · Quán tính · Kepler · Lực hấp dẫn</p></div><div class="ch2-formula-grid">${rows.map(r=>`<div class="card ch2-formula-card"><h2>${r[0]}</h2><div class="vn ch2-formula-vn">${r[1]}</div><div class="ch2-formula-body" style="text-align:center;font-size:20px">${r[2]}</div></div>`).join('')}</div>`;
 if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([el()]);
 }
 const ch4Vocab=[
-['円運動','えんうんどう','Viên vận động','Chuyển động tròn'],['周期','しゅうき','Chu kỳ','Chu kỳ'],['周波数','しゅうはすう','Chu ba số','Tần số'],['角速度','かくそくど','Giác tốc độ','Vận tốc góc'],['角加速度','かくかそくど','Giác gia tốc','Gia tốc góc'],['中心','ちゅうしん','Trung tâm','Tâm'],['半径','はんけい','Bán kính','Bán kính'],['中心力','ちゅうしんりょく','Trung tâm lực','Lực hướng tâm'],['振動','しんどう','Chấn động','Dao động'],['単振動','たんしんどう','Đơn chấn động','Dao động điều hòa'],['振幅','しんぷく','Chấn phúc','Biên độ'],['変位','へんい','Biến vị','Li độ'],['振動数','しんどうすう','Chấn động số','Tần số dao động'],['角振動数','かくしんどうすう','Giác chấn động số','Tần số góc'],['慣性','かんせい','Quán tính','Quán tính'],['慣性力','かんせいりょく','Quán tính lực','Lực quán tính'],['万有引力','ばんゆういんりょく','Vạn hữu dẫn lực','Lực vạn vật hấp dẫn'],['引力','いんりょく','Dẫn lực','Lực hút'],['重力','じゅうりょく','Trọng lực','Trọng lực'],['重力加速度','じゅうりょくかそくど','Trọng lực gia tốc','Gia tốc trọng trường'],['ケプラーの法則','ケプラーのほうそく','Kepler pháp tắc','Định luật Kepler'],['速度','そくど','Tốc độ','Vận tốc'],['速さ','はやさ','Tốc','Tốc độ'],['第1宇宙速度','だいいちうちゅうそくど','Đệ nhất vũ trụ tốc độ','Tốc độ vũ trụ cấp 1'],['第2宇宙速度','だいにうちゅうそくど','Đệ nhị vũ trụ tốc độ','Tốc độ vũ trụ cấp 2']];
+['円運動','えんうんどう','Viên vận động','Chuyển động tròn','Chuyển động của vật trên quỹ đạo tròn.','物体は円運動をする。','Vật chuyển động tròn.'],
+['周期','しゅうき','Chu kỳ','Chu kỳ','Thời gian để hoàn thành một vòng hoặc một dao động.','円運動の周期を求める。','Tính chu kỳ chuyển động tròn.'],
+['周波数','しゅうはすう','Chu ba số','Tần số','Số chu kỳ trong một đơn vị thời gian.','周波数は1秒間の振動回数である。','Tần số là số dao động trong một giây.'],
+['角速度','かくそくど','Giác tốc độ','Vận tốc góc','Độ biến thiên góc trong một đơn vị thời gian.','角速度は時間とともに変化する。','Vận tốc góc thay đổi theo thời gian.'],
+['角加速度','かくかそくど','Giác gia tốc','Gia tốc góc','Độ biến thiên vận tốc góc trong một đơn vị thời gian.','角加速度を計算する。','Tính gia tốc góc.'],
+['中心','ちゅうしん','Trung tâm','Tâm','Điểm nằm giữa hoặc điểm làm tâm của quỹ đạo.','円の中心を求める。','Xác định tâm đường tròn.'],
+['半径','はんけい','Bán kính','Bán kính','Khoảng cách từ tâm đến đường tròn.','円の半径は2メートルである。','Bán kính đường tròn là 2 mét.'],
+['中心力','ちゅうしんりょく','Trung tâm lực','Lực hướng tâm','Lực hướng về tâm quỹ đạo.','中心力が物体に作用する。','Lực hướng tâm tác dụng lên vật.'],
+['振動','しんどう','Chấn động','Dao động','Chuyển động lặp lại quanh vị trí cân bằng.','物体が振動する。','Vật dao động.'],
+['単振動','たんしんどう','Đơn chấn động','Dao động điều hòa','Dao động có lực hồi phục tỉ lệ với li độ và hướng về vị trí cân bằng.','物体は単振動をする。','Vật thực hiện dao động điều hòa.'],
+['振幅','しんぷく','Chấn phúc','Biên độ','Độ lớn li độ cực đại.','振幅が大きくなる。','Biên độ tăng lên.'],
+['変位','へんい','Biến vị','Li độ','Vị trí của vật so với vị trí tham chiếu hoặc cân bằng.','変位を時間の関数で表す。','Biểu diễn li độ theo hàm thời gian.'],
+['振動数','しんどうすう','Chấn động số','Tần số dao động','Số dao động hoàn thành trong một giây.','振動数を測定する。','Đo tần số dao động.'],
+['角振動数','かくしんどうすう','Giác chấn động số','Tần số góc','Đại lượng biểu thị tốc độ biến thiên pha, đơn vị rad/s.','角振動数は2πfで表される。','Tần số góc được biểu diễn bằng 2πf.'],
+['慣性','かんせい','Quán tính','Quán tính','Tính chất duy trì trạng thái đứng yên hoặc chuyển động thẳng đều.','物体は慣性によって運動を続ける。','Vật tiếp tục chuyển động do quán tính.'],
+['慣性力','かんせいりょく','Quán tính lực','Lực quán tính','Lực biểu kiến xuất hiện khi xét trong hệ quy chiếu gia tốc.','慣性力は加速度と反対方向に働く。','Lực quán tính tác dụng theo hướng ngược gia tốc.'],
+['万有引力','ばんゆういんりょく','Vạn hữu dẫn lực','Lực vạn vật hấp dẫn','Lực hút giữa mọi vật có khối lượng.','地球は物体に万有引力を及ぼす。','Trái Đất tác dụng lực vạn vật hấp dẫn lên vật.'],
+['引力','いんりょく','Dẫn lực','Lực hút','Lực kéo các vật lại gần nhau.','2つの物体の間に引力が働く。','Lực hút tác dụng giữa hai vật.'],
+['重力','じゅうりょく','Trọng lực','Trọng lực','Lực hấp dẫn tác dụng lên vật gần thiên thể.','物体には重力が働く。','Trọng lực tác dụng lên vật.'],
+['重力加速度','じゅうりょくかそくど','Trọng lực gia tốc','Gia tốc trọng trường','Gia tốc do trường hấp dẫn gây ra.','重力加速度を用いて計算する。','Tính toán bằng gia tốc trọng trường.'],
+['ケプラーの法則','ケプラーのほうそく','Kepler pháp tắc','Định luật Kepler','Các định luật mô tả chuyển động của hành tinh.','ケプラーの法則を使って惑星の運動を説明する。','Dùng định luật Kepler giải thích chuyển động hành tinh.'],
+['速度','そくど','Tốc độ','Vận tốc','Đại lượng vectơ biểu thị độ nhanh và hướng chuyển động.','速度の方向を求める。','Xác định hướng vận tốc.'],
+['速さ','はやさ','Tốc','Tốc độ','Độ lớn của vận tốc, không bao gồm hướng.','物体の速さを測定する。','Đo tốc độ của vật.'],
+['第1宇宙速度','だいいちうちゅうそくど','Đệ nhất vũ trụ tốc độ','Tốc độ vũ trụ cấp 1','Tốc độ để vật có thể chuyển động trên quỹ đạo tròn sát bề mặt thiên thể trong mô hình lý tưởng.','第1宇宙速度を計算する。','Tính tốc độ vũ trụ cấp 1.'],
+['第2宇宙速度','だいにうちゅうそくど','Đệ nhị vũ trụ tốc độ','Tốc độ vũ trụ cấp 2','Tốc độ thoát khỏi trường hấp dẫn thiên thể trong mô hình lý tưởng.','第2宇宙速度は脱出速度である。','Tốc độ vũ trụ cấp 2 là tốc độ thoát.']];
+let ch4Card=0,ch4Flip=false,ch4Known=new Set(),ch4Forgot=new Set();
+function renderCh4VocabHome(){el().innerHTML=`<button class="white back" onclick="openChapter(0,3)">← Chương 4</button><div class="chapter-head"><div class="small">第4章 · 円運動と万有引力</div><h1>用語 · Từ vựng</h1><p>${ch4Vocab.length} thẻ từ vựng</p></div><button class="primary" onclick="openCh4Deck()">Bắt đầu học →</button>`;}
+function openCh4Deck(){ch4Card=0;ch4Flip=false;renderCh4Flashcard();}
+function renderCh4Flashcard(){let x=ch4Vocab[ch4Card];let highlighted=x[5].includes(x[0])?x[5].replace(x[0],`<span class="ch1fc-highlight">${x[0]}</span>`):x[5];let body=ch4Flip?`<div class="ch1fc-reading">${x[1]}</div><div class="ch1fc-term">${x[0]}</div><div class="ch1fc-hv">Âm Hán Việt: ${x[2]}</div><div class="ch1fc-meaning">${x[3]}</div><div class="ch1fc-explain">${x[4]}</div><div class="ch1fc-example">${highlighted}</div><div class="ch1fc-example-vn">${x[6]}</div>`:`<div class="ch1fc-reading">${x[1]}</div><div class="ch1fc-term">${x[0]}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để lật</div>`;el().innerHTML=`<button class="white back" onclick="renderCh4VocabHome()">← Bộ từ vựng</button><div class="chapter-head"><div class="small">第4章 · 円運動と万有引力</div><h1>${ch4Card+1}/${ch4Vocab.length}</h1><p>${ch4Known.size} thẻ đã nhớ · ${ch4Forgot.size} thẻ cần ôn</p></div><div class="card"><div class="ch1fc-card ch2fc-card ${ch4Flip?'flipped':''}" onclick="ch4Flip=!ch4Flip;renderCh4Flashcard()">${body}</div><div class="row"><button class="secondary" onclick="ch4Card=Math.max(0,ch4Card-1);ch4Flip=false;renderCh4Flashcard()">← Trước</button><button class="secondary" onclick="ch4Card=Math.min(ch4Vocab.length-1,ch4Card+1);ch4Flip=false;renderCh4Flashcard()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ch4Known.add(ch4Card);ch4Forgot.delete(ch4Card);ch4Card=Math.min(ch4Vocab.length-1,ch4Card+1);ch4Flip=false;renderCh4Flashcard()">✓ Nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ch4Forgot.add(ch4Card);ch4Known.delete(ch4Card);ch4Card=Math.min(ch4Vocab.length-1,ch4Card+1);ch4Flip=false;renderCh4Flashcard()">↻ Quên</button></div></div>`;}
 const ch4Translation=[
 '物体は一定の半径で円運動をする。','円運動の周期は速度と半径によって決まる。','角速度は単位時間あたりの角度の変化である。','円運動をする物体には中心加速度が生じる。','中心力は物体の運動方向を変化させる。','単振動の変位は時間によって変化する。','振幅が大きくなると、最大速度も大きくなる。','単振動の加速度は変位に比例し、反対方向に向く。','慣性力は加速度と反対方向に作用する。','2つの物体の間には万有引力が作用する。','万有引力は物体の質量に比例し、距離の二乗に反比例する。','惑星は太陽の周りを楕円軌道で運動する。','静止衛星は地球の自転周期と同じ周期で運動する。','第1宇宙速度は、地球の周りを円軌道で運動するために必要な速度である。地表では、高さ h=0 とする。'];
-function renderCh4Vocab(){el().innerHTML=`<button class="white back" onclick="openChapter(0,3)">← Chương 4</button><div class="chapter-head"><div class="small">第4章 · 円運動と万有引力</div><h1>用語 · Từ vựng</h1><p>${ch4Vocab.length} từ vựng</p></div><div class="ch2-formula-grid">${ch4Vocab.map((x,i)=>`<div class="card"><h2>${i+1}. ${x[0]}</h2><div class="vn">${x[3]}</div><p>${x[1]}</p><div class="small">Âm Hán Việt: ${x[2]}</div></div>`).join('')}</div>`;}
+function renderCh4Vocab(){renderCh4VocabHome();}
 function renderCh4Translation(){el().innerHTML=`<button class="white back" onclick="openChapter(0,3)">← Chương 4</button><div class="chapter-head"><div class="small">第4章 · 円運動と万有引力</div><h1>翻訳練習 · Tập dịch</h1><p>${ch4Translation.length} câu · Bấm để xem bản dịch tham khảo</p></div>${ch4Translation.map((q,i)=>`<div class="card" style="margin-bottom:12px"><div class="small">Câu ${i+1}</div><p class="jp">${q}</p><button class="secondary" onclick="document.getElementById('ch4vn${i}').classList.toggle('hidden')">Xem dịch</button><div id="ch4vn${i}" class="hidden vn">${['Vật chuyển động tròn với bán kính không đổi.','Chu kỳ chuyển động tròn được xác định bởi vận tốc và bán kính.','Vận tốc góc là sự thay đổi góc trong một đơn vị thời gian.','Vật chuyển động tròn xuất hiện gia tốc hướng tâm.','Lực hướng tâm làm thay đổi hướng chuyển động của vật.','Li độ dao động điều hòa thay đổi theo thời gian.','Khi biên độ tăng, vận tốc cực đại cũng tăng.','Gia tốc dao động điều hòa tỉ lệ với li độ và hướng ngược lại.','Lực quán tính tác dụng theo hướng ngược với gia tốc.','Lực vạn vật hấp dẫn tác dụng giữa hai vật.','Lực vạn vật hấp dẫn tỉ lệ với khối lượng các vật và tỉ lệ nghịch với bình phương khoảng cách.','Các hành tinh chuyển động quanh Mặt Trời theo quỹ đạo elip.','Vệ tinh địa tĩnh chuyển động với chu kỳ bằng chu kỳ tự quay của Trái Đất.','Tốc độ vũ trụ cấp 1 là tốc độ cần thiết để chuyển động trên quỹ đạo tròn quanh Trái Đất. Tại mặt đất, lấy độ cao h=0.'][i]}</div></div>`).join('')}`;}
 
 const ch3Vocab=[

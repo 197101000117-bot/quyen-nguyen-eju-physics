@@ -253,24 +253,58 @@ function renderCh2Translation(){const items=[['質量2 kgの物体に、水平�
 
 function renderCh3Formula(){
 const rows=[
-['仕事','Công','\[W=Fs\cos\theta\]'],
-['力学的エネルギー','Cơ năng','\[E=K+U\]'],
-['弾性エネルギー','Thế năng đàn hồi','\[U_e=\frac12kx^2\]'],
-['重力位置エネルギー','Thế năng trọng trường','\[U_g=mgh\]'],
-['運動エネルギー','Động năng','\[K=\frac12mv^2\]'],
-['エネルギー保存','Bảo toàn năng lượng','\[E_1=E_2\quad (K_1+U_1=K_2+U_2)\]'],
-['エネルギーの変化','Biến thiên năng lượng','\[\Delta E=W\]'],
-['運動量','Động lượng','\[p=mv\]'],
-['力積','Xung lượng của lực','\[\vec F\Delta t=m\vec v\prime-m\vec v\]'],
-['反発係数 · 垂直衝突','Hệ số phản xạ · 1 vật đập vuông góc tường','\[e=-\frac{v\prime}{v}\quad (v^{\prime}=-ev)\]'],
-['反発係数 · 斜め衝突','Hệ số phản xạ · đập xiên vào tường','\[v^{\prime}_{垂直}=-e v_{垂直}\quad (v^{\prime}_{平行}=v_{平行})\]'],
-['反発係数 · 2物体','Hệ số phản xạ · 2 vật','\[e=-\frac{v\prime_2-v\prime_1}{v_2-v_1}\]'],
-['運動量保存','Bảo toàn động lượng · 2 vật','\[m_1\vec{v}_1+m_2\vec{v}_2=m_1\vec{v}_1^{\prime}+m_2\vec{v}_2^{\prime}\]']
+['仕事','Công',String.raw`\[W=Fs\cos\theta\]`],
+['力学的エネルギー','Cơ năng',String.raw`\[E=K+U\]`],
+['弾性エネルギー','Thế năng đàn hồi',String.raw`\[U_e=\frac12kx^2\]`],
+['重力位置エネルギー','Thế năng trọng trường',String.raw`\[U_g=mgh\]`],
+['運動エネルギー','Động năng',String.raw`\[K=\frac12mv^2\]`],
+['エネルギー保存','Bảo toàn năng lượng',String.raw`\[E_1=E_2\quad (K_1+U_1=K_2+U_2)\]`],
+['エネルギーの変化','Biến thiên năng lượng',String.raw`\[\Delta E=W\]`],
+['運動量','Động lượng',String.raw`\[p=mv\]`],
+['力積','Xung lượng',String.raw`\[\vec F\Delta t=m\vec v\prime-m\vec v\]`],
+['反発係数 · 垂直衝突','Hệ số phản xạ · 1 vật đập vuông góc tường',String.raw`\[e=-\frac{v\prime}{v}\quad (v^{\prime}=-ev)\]`],
+['反発係数 · 斜め衝突','Hệ số phản xạ · đập xiên vào tường',String.raw`\[e=-\frac{v\prime_{垂直}}{v_{垂直}}\]`],
+['反発係数 · 2物体','Hệ số phản xạ · 2 vật',String.raw`\[e=-\frac{v\prime_2-v\prime_1}{v_2-v_1}\]`],
+['運動量保存','Bảo toàn động lượng · 2 vật',String.raw`\[m_1\vec{v}_1+m_2\vec{v}_2=m_1\vec{v}_1^{\prime}+m_2\vec{v}_2^{\prime}\]`]
 ];
 el().innerHTML=`<button class="white back" onclick="openChapter(0,2)">← Quay lại Chương 3</button><div class="chapter-head"><div class="small">第3章 · エネルギー</div><h1>公式 · Công thức Chương 3</h1><p>Năng lượng · Liệt kê công thức</p></div><div class="ch2-formula-grid">${rows.map(r=>`<div class="card ch2-formula-card"><h2>${r[0]}</h2><div class="vn ch2-formula-vn">${r[1]}</div><div class="ch2-formula-body" style="text-align:center;font-size:20px">${r[2]}</div></div>`).join('')}</div>`;
 if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([el()]);
 }
-function openChapterModule(i){const labels=[['公式','Công thức'],['語','Từ vựng'],['◉','Mô phỏng'],['文','Tập dịch'],['✓','Bài tập']];mIndex=i;if(!courseAccess&&!adminAccess){showLocked();return;}if(pIndex===0&&cIndex===0){if(i===1){renderCh1VocabHome();return;}if(i===0){renderCh1Formula();return;}if(i===2){renderCh1Simulation();return;}if(i===3){renderCh1Translation();return;}if(i===4){renderCh1Exercises();return;}}if(pIndex===0&&cIndex===1){if(i===0){renderCh2Formula();return;}if(i===1){renderCh2VocabHome();return;}if(i===3){renderCh2Translation();return;}if(i===2||i===4){renderCh2ComingSoon(i);return;}}if(pIndex===0&&cIndex===2){if(i===0){renderCh3Formula();return;}}el().innerHTML=`<button class="white back" onclick="openChapter(${pIndex},${cIndex})">← Quay lại chương</button><div class="chapter-head"><div class="small">${parts[pIndex].chapters[cIndex][0]} · ${parts[pIndex].chapters[cIndex][1]}</div><h1>${labels[i][0]}</h1><p>${labels[i][1]}</p></div><div class="card"><h2>${labels[i][0]} · ${labels[i][1]}</h2><p class="vn">Khu vực ${labels[i][1].toLowerCase()} của chương này.</p><div class="chapter-module-grid">${labels.map((x,j)=>`<button class="chapter-module-card" onclick="openChapterModule(${j})"><span class="module-jp">${x[0]}</span><span class="module-vn">${x[1]}</span><span class="module-action">Mở →</span></button>`).join('')}</div></div>`}
+const ch3Vocab=[
+['仕事','しごと','Công','Công','Lực thực hiện công khi làm dịch chuyển vật.','力が物体に仕事をする。','Lực thực hiện công lên vật.'],
+['エネルギー','えねるぎー','—','Năng lượng','Đại lượng biểu thị khả năng thực hiện công.','エネルギーは仕事をする能力である。','Năng lượng là khả năng thực hiện công.'],
+['運動エネルギー','うんどうえねるぎー','Vận động năng','Động năng','Năng lượng do chuyển động.','物体の運動エネルギーは速度によって決まる。','Động năng của vật được xác định bởi vận tốc.'],
+['位置エネルギー','いちえねるぎー','Vị trí năng','Thế năng','Năng lượng do vị trí.','物体は高さによって位置エネルギーを持つ。','Vật có thế năng phụ thuộc vào độ cao.'],
+['重力位置エネルギー','じゅうりょくいちえねるぎー','Trọng lực vị trí năng','Thế năng trọng trường','Thế năng do vị trí trong trường trọng lực.','重力位置エネルギーは高さに比例する。','Thế năng trọng trường tỉ lệ với độ cao.'],
+['弾性エネルギー','だんせいえねるぎー','Đàn tính năng','Thế năng đàn hồi','Năng lượng tích trữ khi biến dạng đàn hồi.','ばねは弾性エネルギーを蓄える。','Lò xo tích trữ thế năng đàn hồi.'],
+['力学的エネルギー','りきがくてきえねるぎー','Lực học năng','Cơ năng','Tổng động năng và thế năng.','力学的エネルギーは運動エネルギーと位置エネルギーの和である。','Cơ năng là tổng động năng và thế năng.'],
+['エネルギー保存','えねるぎーほぞん','Năng lượng bảo tồn','Bảo toàn năng lượng','Năng lượng không đổi trong điều kiện bảo toàn.','力学的エネルギーが保存される。','Cơ năng được bảo toàn.'],
+['エネルギーの変化','えねるぎーのへんか','Năng lượng biến hóa','Biến thiên năng lượng','Sự thay đổi năng lượng.','物体のエネルギーが変化する。','Năng lượng của vật thay đổi.'],
+['効率','こうりつ','Hiệu suất','Hiệu suất','Tỉ lệ năng lượng có ích.','装置の効率を求める。','Tính hiệu suất của thiết bị.'],
+['運動量','うんどうりょう','Vận động lượng','Động lượng','Đại lượng bằng tích khối lượng và vận tốc.','物体の運動量は質量と速度の積である。','Động lượng bằng tích khối lượng và vận tốc.'],
+['力積','りきせき','Lực tích','Xung lượng','Xung lượng bằng độ biến thiên động lượng.','力積は運動量の変化に等しい。','Xung lượng bằng độ biến thiên động lượng.'],
+['衝突','しょうとつ','Xung đột','Va chạm','Sự va chạm giữa các vật.','2つの物体が衝突する。','Hai vật va chạm với nhau.'],
+['反発係数','はねかえりけいすう','Phản phát hệ số','Hệ số phản xạ','Đại lượng mô tả tính đàn hồi khi va chạm.','反発係数は衝突の性質を表す。','Hệ số phản xạ biểu thị tính chất va chạm.'],
+['完全弾性衝突','かんぜんだんせいしょうとつ','Hoàn toàn đàn tính xung đột','Va chạm đàn hồi hoàn toàn','Va chạm bảo toàn động năng.','完全弾性衝突では運動エネルギーが保存される。','Trong va chạm đàn hồi hoàn toàn, động năng được bảo toàn.'],
+['完全非弾性衝突','かんぜんひだんせいしょうとつ','Hoàn toàn phi đàn tính xung đột','Va chạm không đàn hồi hoàn toàn','Sau va chạm hai vật chuyển động cùng nhau.','衝突後、2つの物体は一体となって動く。','Sau va chạm, hai vật chuyển động cùng nhau.'],
+['平行','へいこう','Bình hành','Song song','Hai phương cùng hướng hoặc song song.','速度を平行方向に分解する。','Phân tích vận tốc theo phương song song.'],
+['垂直','すいちょく','Thùy trực','Vuông góc','Phương tạo góc 90 độ.','壁に垂直な方向を考える。','Xét phương vuông góc với tường.'],
+['速度','そくど','Tốc độ','Vận tốc','Vận tốc gồm độ lớn và hướng.','物体の速度が変化する。','Vận tốc của vật thay đổi.'],
+['質量','しつりょう','Chất lượng','Khối lượng','Đại lượng đo lượng vật chất.','物体の質量は2 kgである。','Khối lượng của vật là 2 kg.'],
+['高さ','たかさ','Cao','Độ cao','Khoảng cách theo phương đứng.','物体を高さ3 mまで持ち上げる。','Nâng vật lên độ cao 3 m.'],
+['ばね','ばね','—','Lò xo','Vật đàn hồi có thể biến dạng.','ばねを伸ばす。','Kéo giãn lò xo.'],
+['摩擦','まさつ','Ma sát','Ma sát','Lực cản giữa các bề mặt tiếp xúc.','摩擦力によってエネルギーが失われる。','Năng lượng bị hao hụt do ma sát.'],
+['保存法則','ほぞんほうそく','Bảo tồn pháp tắc','Định luật bảo toàn','Đại lượng toàn hệ được bảo toàn.','運動量保存の法則が成り立つ。','Định luật bảo toàn động lượng được áp dụng.']
+];
+let ch3Card=0,ch3Flip=false,ch3Known=new Set(),ch3Forgot=new Set();
+function renderCh3VocabHome(){el().innerHTML=`<button class="white back" onclick="openChapter(0,2)">← Chương 3</button><div class="chapter-head"><div class="small">第3章 · エネルギー</div><h1>用語 · Từ vựng</h1><p>${ch3Vocab.length} thẻ từ vựng Năng lượng</p></div><button class="primary" onclick="openCh3Deck()">Bắt đầu học →</button>`;}
+function openCh3Deck(){ch3Card=0;ch3Flip=false;renderCh3Flashcard();}
+function renderCh3Flashcard(){let x=ch3Vocab[ch3Card];let highlighted=x[5].includes(x[0])?x[5].replace(x[0],`<span class="ch1fc-highlight">${x[0]}</span>`):x[5];let body=ch3Flip?`<div class="ch1fc-reading">${x[1]}</div><div class="ch1fc-term">${x[0]}</div><div class="ch1fc-hv">Âm Hán Việt: ${x[2]}</div><div class="ch1fc-meaning">${x[3]}</div><div class="ch1fc-explain">${x[4]}</div><div class="ch1fc-example">${highlighted}</div><div class="ch1fc-example-vn">${x[6]}</div>`:`<div class="ch1fc-reading">${x[1]}</div><div class="ch1fc-term">${x[0]}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để lật</div>`;el().innerHTML=`<button class="white back" onclick="renderCh3VocabHome()">← Bộ từ vựng</button><div class="chapter-head"><div class="small">第3章 · エネルギー</div><h1>${ch3Card+1}/${ch3Vocab.length}</h1><p>${ch3Known.size} thẻ đã nhớ · ${ch3Forgot.size} thẻ cần ôn</p></div><div class="card"><div class="ch1fc-card ch2fc-card ${ch3Flip?'flipped':''}" onclick="ch3Flip=!ch3Flip;renderCh3Flashcard()">${body}</div><div class="row"><button class="secondary" onclick="ch3Card=Math.max(0,ch3Card-1);ch3Flip=false;renderCh3Flashcard()">← Trước</button><button class="secondary" onclick="ch3Card=Math.min(ch3Vocab.length-1,ch3Card+1);ch3Flip=false;renderCh3Flashcard()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ch3Known.add(ch3Card);ch3Forgot.delete(ch3Card);ch3Card=Math.min(ch3Vocab.length-1,ch3Card+1);ch3Flip=false;renderCh3Flashcard()">✓ Nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ch3Forgot.add(ch3Card);ch3Known.delete(ch3Card);ch3Card=Math.min(ch3Vocab.length-1,ch3Card+1);ch3Flip=false;renderCh3Flashcard()">↻ Quên</button></div></div>`;}
+const ch3Translation=[`物体に力を加えると、その力は物体に仕事をする。`,`物体を高さ5 mまで持ち上げると、重力位置エネルギーが増加する。`,`物体の運動エネルギーは質量と速度によって決まる。`,`ばねを伸ばすと、ばねに弾性エネルギーが蓄えられる。`,`力学的エネルギーは運動エネルギーと位置エネルギーの和である。`,`摩擦がない場合、力学的エネルギーは保存される。`,`物体に仕事をすると、物体のエネルギーが変化する。`,`エネルギーの変化は、物体に加えられた仕事に等しい。`,`物体の運動量は質量と速度の積で表される。`,`力積は物体の運動量の変化に等しい。`,`物体が壁に垂直に衝突すると、速度の向きが変化する。`,`壁に垂直な方向の速度成分を用いて反発係数を求める。`,`斜めに壁へ衝突する物体の速度を、垂直方向と平行方向に分解する。`,`2つの物体が衝突するとき、衝突前後の運動量は保存される。`,`外力が作用しない系では、全運動量が保存される。`];
+function renderCh3Translation(){el().innerHTML=`<button class="white back" onclick="openChapter(0,2)">← Chương 3</button><div class="chapter-head"><div class="small">第3章 · エネルギー</div><h1>翻訳練習 · Tập dịch</h1><p>15 câu luyện dịch</p></div>${ch3Translation.map((q,i)=>`<div class="card" style="margin-bottom:12px"><div class="small">Câu ${i+1}</div><p class="jp">${q}</p><button class="secondary" onclick="document.getElementById('ch3vn${i}').classList.toggle('hidden')">Xem dịch</button><div id="ch3vn${i}" class="hidden vn">${[`Khi tác dụng lực lên vật, lực đó thực hiện công lên vật.`,`Khi nâng vật lên độ cao 5 m, thế năng trọng trường tăng.`,`Động năng của vật được xác định bởi khối lượng và vận tốc.`,`Khi kéo giãn lò xo, thế năng đàn hồi được tích trữ trong lò xo.`,`Cơ năng là tổng động năng và thế năng.`,`Khi không có ma sát, cơ năng được bảo toàn.`,`Khi thực hiện công lên vật, năng lượng của vật thay đổi.`,`Độ biến thiên năng lượng bằng công thực hiện lên vật.`,`Động lượng của vật được biểu diễn bằng tích khối lượng và vận tốc.`,`Xung lượng bằng độ biến thiên động lượng của vật.`,`Khi vật va chạm vuông góc với tường, hướng vận tốc thay đổi.`,`Dùng thành phần vận tốc theo phương vuông góc để tính hệ số phản xạ.`,`Phân tích vận tốc của vật va chạm xiên với tường thành phương vuông góc và phương song song.`,`Khi hai vật va chạm, động lượng trước và sau va chạm được bảo toàn.`,`Trong hệ không chịu ngoại lực, tổng động lượng được bảo toàn.`][i]}</div></div>`).join('')}`;}
+function renderModulesComingSoon(i){const label=i===2?'シミュレーション · Mô phỏng':'演習 · Bài tập';el().innerHTML=`<button class="white back" onclick="openChapter(pIndex,cIndex)">← Quay lại chương</button><div class="chapter-head"><h1>${label}</h1></div><div class="card" style="max-width:850px;margin:auto;text-align:center;padding:32px"><h2 style="color:#64748b">🚧 HIỆN ĐANG CẬP NHẬP</h2><p class="vn">Nội dung đang được hoàn thiện.</p></div>`;}
+
+function openChapterModule(i){const labels=[['公式','Công thức'],['語','Từ vựng'],['◉','Mô phỏng'],['文','Tập dịch'],['✓','Bài tập']];mIndex=i;if(!courseAccess&&!adminAccess){showLocked();return;}if(i===2||i===4){renderModulesComingSoon(i);return;}if(pIndex===0&&cIndex===0){if(i===1){renderCh1VocabHome();return;}if(i===0){renderCh1Formula();return;}if(i===2){renderCh1Simulation();return;}if(i===3){renderCh1Translation();return;}if(i===4){renderCh1Exercises();return;}}if(pIndex===0&&cIndex===1){if(i===0){renderCh2Formula();return;}if(i===1){renderCh2VocabHome();return;}if(i===3){renderCh2Translation();return;}if(i===2||i===4){renderCh2ComingSoon(i);return;}}if(pIndex===0&&cIndex===2){if(i===0){renderCh3Formula();return;}}if(pIndex===0&&cIndex===2){if(i===0){renderCh3Formula();return;}if(i===1){renderCh3VocabHome();return;}if(i===3){renderCh3Translation();return;}}el().innerHTML=`<button class="white back" onclick="openChapter(${pIndex},${cIndex})">← Quay lại chương</button><div class="chapter-head"><div class="small">${parts[pIndex].chapters[cIndex][0]} · ${parts[pIndex].chapters[cIndex][1]}</div><h1>${labels[i][0]}</h1><p>${labels[i][1]}</p></div><div class="card"><h2>${labels[i][0]} · ${labels[i][1]}</h2><p class="vn">Khu vực ${labels[i][1].toLowerCase()} của chương này.</p><div class="chapter-module-grid">${labels.map((x,j)=>`<button class="chapter-module-card" onclick="openChapterModule(${j})"><span class="module-jp">${x[0]}</span><span class="module-vn">${x[1]}</span><span class="module-action">Mở →</span></button>`).join('')}</div></div>`}
 function renderCh2ComingSoon(i){const title=i===2?'Mô phỏng · Simulation':'演習 · Bài tập';el().innerHTML=`<button class="white back" onclick="openChapter(0,1)">← Chương 2</button><div class="chapter-head"><div class="small">第2章 · 力と運動</div><h1>${title}</h1></div><div class="card" style="max-width:850px;margin:auto;text-align:center;padding:32px"><h2 style="color:#64748b">🚧 HIỆN ĐANG CẬP NHẬP</h2><p class="vn">Nội dung ${i===2?'mô phỏng':'bài tập'} Chương 2 đang được hoàn thiện.</p></div>`}
 
 async function openModule(m){openChapterModule(m)}

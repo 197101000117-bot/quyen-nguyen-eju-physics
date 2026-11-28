@@ -22,7 +22,7 @@ main{max-width:1050px;margin:auto;padding:24px 18px}.hero{background:linear-grad
 <script>
 /* Supabase connection. If Supabase returns "Invalid API key" while the Publishable key appears correct,
    try the project's LEGACY anon public key from Project Settings > API Keys. Never use Secret/Service Role keys. */
-const SUPABASE_URL="https://tmktoaskcbhfomckqbpt.supabase.co", SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRta3RvYXNrY2JoZm9tY2txYnB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4Mjg0ODIsImV4cCI6MjExMTQwNDQ4Mn0.hK1PWcR4r203LO-Jvsb0xymOcTBgR0iOUZI2XJ4w34c";
+const SUPABASE_URL="https://tmktoaskcbhfomckqbpt.supabase.co", SUPABASE_ANON_KEY="sb_publishable_vh9YktOXKPJlnajseeTAJg_BevhDvld";
 let sb=null, sessionUser=null, courseAccess=false, adminAccess=false;
 if(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
 const parts=[

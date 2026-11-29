@@ -789,7 +789,22 @@ goHome();
       const sub=publicHome.subjects.find(x=>x.id===id)||S.subjects.find(x=>x.id===id);if(!sub)throw new Error('Môn học không tồn tại hoặc đang ẩn.');
       publicHome.activeSubjectId=id;localStorage.setItem('eju_student_subject_id',id);
       const r=await sb.from('eju_chapters').select('*').eq('subject_id',id).order('sort_order');if(r.error)throw r.error;
-      const chapters=r.data||[];window.__ejuSubjectChapterCache=chapters;const courseTitle=ejuPublicSection('home-courses',id);const sbanner=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()))[0];const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const cover=legacyImage?`<span class="eju-student-chapter-cover"><img src="${legacyImage}" alt="${esc(c.title_vi)}"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
+      const chapters=r.data||[];window.__ejuSubjectChapterCache=chapters;
+      // Physics is the original, fully illustrated course. When the user clicks the
+      // Physics subject card or sidebar entry, show the original landing screen exactly:
+      // branded banner + six original illustrated tiles + original home introduction.
+      // Do not replace it with a simplified database-only chapter grid.
+      if(sub.slug==='physics'){
+        window.__ejuCurrentDbChapter=null;
+        window.__ejuCurrentDbLesson=null;
+        window.__ejuDbLessonsForCurrentChapter=[];
+        window.__ejuLegacyPhysicsPartIndex=null;
+        window.__ejuLegacyLessonIndex=-1;
+        legacyGoHome();
+        ejuPublicNavigation();
+        return;
+      }
+      const courseTitle=ejuPublicSection('home-courses',id);const sbanner=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()))[0];const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const cover=legacyImage?`<span class="eju-student-chapter-cover"><img src="${legacyImage}" alt="${esc(c.title_vi)}"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
       ejuPublicNavigation();
     }catch(e){notify('Không mở được môn học: '+(e.message||e))}
   };

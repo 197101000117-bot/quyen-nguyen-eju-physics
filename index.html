@@ -751,7 +751,10 @@ goHome();
     if(!hub){hub=document.createElement('section');hub.id='ejuSubjectHub';hub.className='eju-public-subject-hub';banner.insertAdjacentElement('beforebegin',hub)}
     // The old home page is Physics-only. In the multi-subject layout, keep its source intact
     // but hide it and the old five Physics chapter tiles from the main landing page.
-    banner.style.display='none';
+    // The original branded course banner is part of the requested home layout.
+    // Keep it visible for students and admins; the inline editor adds the admin button later.
+    banner.style.display='block';
+    if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);
     const legacyTitle=document.querySelector('.home-section-title');if(legacyTitle)legacyTitle.style.display='none';
     const legacyGrid=document.querySelector('.course-grid');if(legacyGrid)legacyGrid.style.display='none';
     const active=localStorage.getItem('eju_student_subject_id')||'';
@@ -804,7 +807,7 @@ goHome();
         ejuPublicNavigation();
         return;
       }
-      const courseTitle=ejuPublicSection('home-courses',id);const sbanner=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()))[0];const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const cover=legacyImage?`<span class="eju-student-chapter-cover"><img src="${legacyImage}" alt="${esc(c.title_vi)}"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
+      const courseTitle=ejuPublicSection('home-courses',id);const eligibleBanners=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()));const sbanner=eligibleBanners.find(x=>x.subject_id===id)||eligibleBanners.find(x=>!x.subject_id);const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const cover=legacyImage?`<span class="eju-student-chapter-cover"><img src="${legacyImage}" alt="${esc(c.title_vi)}"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
       ejuPublicNavigation();
     }catch(e){notify('Không mở được môn học: '+(e.message||e))}
   };
@@ -1002,6 +1005,333 @@ goHome();
 .eju-student-chapter b{display:block;margin-top:4px}
 .eju-student-chapter strong{display:block}
 </style>
+<style id="eju-inline-admin-editor-style">
+.eju-inline-admin-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;padding:9px 13px;border:1px dashed #4c8aa8;border-radius:12px;background:#f2f9fc;color:#315d78;font-size:13px}
+.eju-inline-edit-chip{position:absolute!important;z-index:9999!important;top:10px!important;right:10px!important;display:inline-flex!important;align-items:center;gap:5px;padding:7px 10px;border-radius:999px;background:#fff;color:#1e5676;border:1px solid #b8d4e4;box-shadow:0 3px 12px #12344a30;font-size:12px;font-weight:700;cursor:pointer;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.eju-inline-edit-chip:hover{background:#eaf6fc;transform:translateY(-1px)}
+.eju-inline-edit-anchor{position:relative!important}
+.eju-inline-hidden-flag{position:absolute;z-index:7;left:10px;top:10px;padding:5px 8px;border-radius:9px;background:#7f1d1d;color:white;font-size:11px;font-weight:700}
+.eju-inline-modal-backdrop{position:fixed;inset:0;z-index:10020;background:rgba(13,31,45,.56);display:flex;align-items:center;justify-content:center;padding:18px}
+.eju-inline-modal{width:min(620px,100%);max-height:min(90vh,850px);overflow:auto;background:white;border-radius:18px;box-shadow:0 18px 60px #0b253b55;padding:22px;color:#29445e}
+.eju-inline-modal h2{margin:0 0 6px;font-size:21px}.eju-inline-modal .hint{font-size:12px;color:#718592;margin:0 0 14px;line-height:1.55}
+.eju-inline-modal label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px;color:#38556e}
+.eju-inline-modal input,.eju-inline-modal textarea,.eju-inline-modal select{width:100%;padding:10px 12px;border:1px solid #d5e2ea;border-radius:10px;font:inherit;color:#29445e;background:#fbfdff}
+.eju-inline-modal textarea{min-height:76px;resize:vertical}.eju-inline-modal input[type=checkbox]{width:auto;transform:scale(1.15);margin-right:8px}
+.eju-inline-modal .eju-inline-modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px}.eju-inline-modal .eju-inline-upload-note{font-size:11px;color:#718592;margin-top:4px}.eju-inline-generic-chapter-banner{width:100%;max-height:220px;object-fit:cover;border-radius:18px;margin:10px 0 4px;display:block}.eju-inline-empty-subject-banner{background:linear-gradient(105deg,#244968,#5488a5);min-height:150px}.eju-inline-empty-subject-banner>div{min-height:150px}
+@media(max-width:650px){.eju-inline-modal-backdrop{padding:8px}.eju-inline-modal{padding:16px}.eju-inline-admin-bar{font-size:11px}}
+</style>
+<script id="eju-inline-admin-editor-script">
+(function(){
+  'use strict';
+  const isAdmin=()=>{try{return typeof adminAccess!=='undefined'&&!!adminAccess&&typeof sb!=='undefined'&&!!sb}catch(_){return false}};
+  const escInline=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const notifyInline=m=>{if(typeof notify==='function')notify(m);else alert(m)};
+  const cleanUrl=v=>{const x=String(v||'').trim();return /^(https?:\/\/|data:image\/)/i.test(x)?x:''};
+  let activeSubjectId=null, cachedChapters=[], modalRoot=null;
+  const ensureModalRoot=()=>{if(!modalRoot){modalRoot=document.createElement('div');modalRoot.id='ejuInlineAdminModalRoot';document.body.appendChild(modalRoot)}return modalRoot};
+  const field=(key,label,value='',type='text',extra='')=>({key,label,value,type,extra});
+  function openEditor(title,description,fields,onSave){
+    const root=ensureModalRoot();
+    const html=fields.map(f=>{
+      const val=f.value??'';
+      if(f.type==='checkbox')return `<label><input type="checkbox" id="ejuInline_${f.key}" ${val?'checked':''}> ${escInline(f.label)}</label>`;
+      if(f.type==='textarea')return `<label for="ejuInline_${f.key}">${escInline(f.label)}</label><textarea id="ejuInline_${f.key}">${escInline(val)}</textarea>`;
+      if(f.type==='file')return `<label for="ejuInline_${f.key}">${escInline(f.label)}</label><input id="ejuInline_${f.key}" type="file" accept="image/*"><div class="eju-inline-upload-note">Chọn ảnh từ máy tính. Ảnh sẽ được lưu vào kho ảnh Staging nếu đã cài đặt.</div>`;
+      return `<label for="ejuInline_${f.key}">${escInline(f.label)}</label><input id="ejuInline_${f.key}" type="${f.type==='number'?'number':'text'}" value="${escInline(val)}" ${f.extra||''}>`;
+    }).join('');
+    root.innerHTML=`<div class="eju-inline-modal-backdrop" id="ejuInlineBackdrop"><div class="eju-inline-modal" role="dialog" aria-modal="true"><h2>${escInline(title)}</h2><p class="hint">${escInline(description||'Thay đổi sẽ lưu trực tiếp vào Supabase Staging và hiển thị trên giao diện học sinh.')}</p>${html}<div class="eju-inline-modal-actions"><button class="white" id="ejuInlineCancel">Hủy</button><button class="primary" id="ejuInlineSave">Lưu thay đổi</button></div></div></div>`;
+    root.querySelector('#ejuInlineCancel').onclick=()=>root.innerHTML='';
+    root.querySelector('#ejuInlineBackdrop').addEventListener('click',e=>{if(e.target.id==='ejuInlineBackdrop')root.innerHTML=''});
+    root.querySelector('#ejuInlineSave').onclick=async()=>{
+      const btn=root.querySelector('#ejuInlineSave');btn.disabled=true;btn.textContent='Đang lưu…';
+      try{
+        const values={};
+        for(const f of fields){const el=root.querySelector('#ejuInline_'+f.key);values[f.key]=f.type==='checkbox'?!!el?.checked:f.type==='file'?(el?.files?.[0]||null):el?.value??'';}
+        await onSave(values);root.innerHTML='';
+      }catch(e){console.error('EJU inline edit',e);notifyInline('Chưa lưu được: '+(e.message||e));btn.disabled=false;btn.textContent='Lưu thay đổi'}
+    };
+  }
+  async function uploadImage(file,folder){
+    if(!file)return null;
+    if(!file.type.startsWith('image/'))throw new Error('Vui lòng chọn file hình ảnh.');
+    const safe=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-90)||'image';
+    const path=`${folder}/${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safe}`;
+    const r=await sb.storage.from('eju-media').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'3600'});
+    if(r.error)throw new Error('Chưa tải được ảnh. Cần cài kho ảnh eju-media trên Staging. Chi tiết: '+r.error.message);
+    const pub=sb.storage.from('eju-media').getPublicUrl(path);return pub?.data?.publicUrl||null;
+  }
+  function addChip(parent,label,handler){
+    if(!parent||parent.querySelector(':scope > .eju-inline-edit-chip'))return;
+    parent.classList.add('eju-inline-edit-anchor');
+    const b=document.createElement('span');b.className='eju-inline-edit-chip';b.textContent='✎ '+label;b.setAttribute('role','button');b.tabIndex=0;
+    const run=e=>{e.preventDefault();e.stopPropagation();handler()};b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
+  }
+  function addAdminBar(container,text,actionText,action){
+    if(!container||container.querySelector(':scope > .eju-inline-admin-bar'))return;
+    const bar=document.createElement('div');bar.className='eju-inline-admin-bar';bar.innerHTML=`<span>✎ ${escInline(text)}</span>${actionText?`<button class="secondary" type="button">${escInline(actionText)}</button>`:''}`;if(actionText&&action)bar.querySelector('button').onclick=action;container.prepend(bar);
+  }
+  async function getGlobalBanner(){
+    const r=await sb.from('eju_site_banners').select('*').is('subject_id',null).order('sort_order').limit(1).maybeSingle();if(r.error)throw r.error;return r.data||null;
+  }
+  async function getSubjectBanner(subjectId){
+    if(!subjectId)return null;
+    const r=await sb.from('eju_site_banners').select('*').eq('subject_id',subjectId).order('sort_order').limit(1).maybeSingle();
+    if(r.error)throw r.error;return r.data||null;
+  }
+  async function editSubjectBanner(subjectId){
+    if(!isAdmin()||!subjectId)return;
+    const [bannerResult,subjectResult]=await Promise.all([
+      getSubjectBanner(subjectId),sb.from('eju_subjects').select('name_vi,name_jp').eq('id',subjectId).single()
+    ]);
+    const row=bannerResult,subject=subjectResult.data;if(subjectResult.error)throw subjectResult.error;
+    const current=document.querySelector('.home-banner img,.eju-subject-banner img')?.getAttribute('src')||'';
+    openEditor('Sửa banner môn · '+(subject?.name_vi||''),'Banner riêng của môn học. Không làm thay đổi banner chung của trang chủ.',[
+      field('title','Tiêu đề banner',row?.title||subject?.name_vi||''),field('subtitle','Mô tả ngắn',row?.subtitle||subject?.name_jp||''),field('image_url','URL ảnh banner',row?.image_url||''),field('image_file','Tải ảnh banner từ máy',null,'file'),field('link_url','Liên kết khi bấm',row?.link_url||''),field('button_label','Tên nút',row?.button_label||''),field('visible','Hiển thị cho học viên',row?.visible??true,'checkbox')
+    ],async v=>{
+      let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'subject-banners');
+      if(!image)image=row?.image_url||(current.startsWith('http')?current:null);
+      const body={subject_id:subjectId,title:v.title,subtitle:v.subtitle,image_url:cleanUrl(image)||null,link_url:String(v.link_url||'').trim(),button_label:v.button_label,sort_order:row?.sort_order??0,visible:v.visible,updated_at:new Date().toISOString()};
+      const q=row?await sb.from('eju_site_banners').update(body).eq('id',row.id):await sb.from('eju_site_banners').insert(body);
+      if(q.error)throw q.error;notifyInline('Đã lưu banner riêng của môn học.');location.reload();
+    });
+  }
+  async function editGlobalBanner(){
+    if(!isAdmin())return;const row=await getGlobalBanner();
+    const current=document.querySelector('.home-banner img')?.getAttribute('src')||'';
+    openEditor('Sửa banner trang chủ','Thay ảnh banner bằng URL hoặc tải ảnh từ máy tính. Bạn có thể dùng banner đã thiết kế sẵn có đầy đủ chữ và hình.',[
+      field('title','Tên banner / ghi chú',row?.title||'Banner trang chủ'),field('subtitle','Mô tả',row?.subtitle||''),field('image_url','URL ảnh banner',row?.image_url||''),field('image_file','Tải ảnh banner từ máy',null,'file'),field('link_url','Liên kết khi bấm (nếu có)',row?.link_url||''),field('visible','Hiển thị',row?.visible??true,'checkbox')
+    ],async v=>{
+      let imageUrl=String(v.image_url||'').trim();if(v.image_file)imageUrl=await uploadImage(v.image_file,'banners');
+      if(!imageUrl)imageUrl=row?.image_url|| (current.startsWith('http')?current:null);
+      const body={title:v.title,subtitle:v.subtitle,image_url:cleanUrl(imageUrl)||null,link_url:String(v.link_url||'').trim(),visible:v.visible,sort_order:row?.sort_order??0,updated_at:new Date().toISOString()};
+      let q=row?await sb.from('eju_site_banners').update(body).eq('id',row.id):await sb.from('eju_site_banners').insert({subject_id:null,button_label:'',mobile_image_url:null,...body});if(q.error)throw q.error;
+      const img=document.querySelector('.home-banner img');if(img&&body.image_url)img.src=body.image_url;
+      document.querySelectorAll('.home-banner').forEach(x=>addChip(x,'Sửa banner',editGlobalBanner));notifyInline('Đã lưu banner trang chủ.');
+    });
+  }
+  async function editSubject(id){
+    if(!isAdmin())return;const r=await sb.from('eju_subjects').select('*').eq('id',id).single();if(r.error)throw r.error;const x=r.data;
+    openEditor('Sửa ô môn học · '+x.name_vi,'Chỉnh sửa ngay thẻ môn trên trang chủ và thanh Nội dung học tập.',[
+      field('name_vi','Tên môn bằng tiếng Việt',x.name_vi),field('name_jp','Tên tiếng Nhật',x.name_jp),field('description','Mô tả ngắn',x.description,'textarea'),field('icon','Biểu tượng',x.icon),field('accent_color','Màu nền (mã màu)',x.accent_color),field('banner_image_url','URL ảnh ô môn học',x.banner_image_url||''),field('image_file','Tải ảnh ô môn học',null,'file'),field('sort_order','Vị trí hiển thị',x.sort_order,'number'),field('visible','Hiển thị cho học viên',x.visible,'checkbox')
+    ],async v=>{
+      let image=String(v.banner_image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'subjects');
+      const body={name_vi:v.name_vi,name_jp:v.name_jp,description:v.description,icon:v.icon,accent_color:v.accent_color,banner_image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||0,visible:v.visible,updated_at:new Date().toISOString()};
+      const u=await sb.from('eju_subjects').update(body).eq('id',id);if(u.error)throw u.error;notifyInline('Đã lưu ô môn học. Đang cập nhật giao diện…');location.reload();
+    });
+  }
+  async function addSubject(){
+    if(!isAdmin())return;
+    openEditor('Thêm môn học','Môn mới sẽ xuất hiện trên trang chủ và thanh Nội dung học tập nếu bật Hiển thị.',[
+      field('slug','Mã môn (không dấu, ví dụ math3)',''),field('name_vi','Tên môn tiếng Việt',''),field('name_jp','Tên tiếng Nhật',''),field('description','Mô tả','Khóa học EJU','textarea'),field('icon','Biểu tượng','📘'),field('accent_color','Màu nền','#315d78'),field('banner_image_url','URL ảnh ô môn học',''),field('image_file','Tải ảnh ô môn học',null,'file'),field('sort_order','Vị trí hiển thị',10,'number'),field('visible','Hiển thị cho học viên',false,'checkbox')
+    ],async v=>{
+      let image=String(v.banner_image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'subjects');
+      const slug=String(v.slug||'').trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');if(!slug)throw new Error('Bạn cần nhập mã môn.');
+      const q=await sb.from('eju_subjects').insert({slug,name_vi:v.name_vi,name_jp:v.name_jp,description:v.description,icon:v.icon,accent_color:v.accent_color,banner_image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||10,visible:v.visible});if(q.error)throw q.error;location.reload();
+    });
+  }
+  async function editChapter(chapterId,partIndex,legacyPart=true,subjectId=null,refreshMode='subject'){
+    if(!isAdmin())return;let x=null; if(chapterId){const r=await sb.from('eju_chapters').select('*').eq('id',chapterId).single();if(r.error)throw r.error;x=r.data;}else{x=cachedChapters[partIndex];}
+    if(!x)throw new Error('Không tìm thấy chương trong Supabase.');
+    openEditor('Sửa chương · '+(x.title_vi||''),'Thay tên tiếng Nhật, tiếng Việt, ảnh nền/banner và trạng thái hiển thị của chương.',[
+      field('title_jp','Tên chương tiếng Nhật',x.title_jp),field('title_vi','Tên chương tiếng Việt',x.title_vi),field('description','Mô tả chương',x.description,'textarea'),field('icon','Biểu tượng',x.icon),field('image_url','URL ảnh chương',x.image_url||''),field('image_file','Tải ảnh chương từ máy',null,'file'),field('sort_order','Thứ tự chương',x.sort_order,'number'),field('visible','Hiển thị cho học viên',x.visible,'checkbox')
+    ],async v=>{
+      let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'chapters');
+      const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,icon:v.icon,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
+      const u=await sb.from('eju_chapters').update(body).eq('id',x.id);if(u.error)throw u.error;
+      if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]){parts[partIndex].jp=body.title_jp;parts[partIndex].vn=body.title_vi;}
+      notifyInline('Đã lưu thông tin chương.');if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);else if(refreshMode==='chapter'&&typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);else if(subjectId&&typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(subjectId);else location.reload();
+    });
+  }
+  async function editLesson(lessonId,chapterId,lessonIndex,partIndex,legacyPart=true,subjectId=null){
+    if(!isAdmin())return;let x;
+    if(lessonId){const r=await sb.from('eju_lessons').select('*').eq('id',lessonId).single();if(r.error)throw r.error;x=r.data;}else{const r=await sb.from('eju_lessons').select('*').eq('chapter_id',chapterId).eq('sort_order',lessonIndex+1).maybeSingle();if(r.error)throw r.error;x=r.data;}
+    if(!x)throw new Error('Không tìm thấy bài học.');
+    openEditor('Sửa bài học · '+(x.title_vi||''),'Thay tiêu đề và ảnh ngay tại danh sách bài của chương.',[
+      field('title_jp','Tên bài tiếng Nhật',x.title_jp),field('title_vi','Tên bài tiếng Việt',x.title_vi),field('description','Mô tả bài',x.description,'textarea'),field('image_url','URL ảnh bài học',x.image_url||''),field('image_file','Tải ảnh bài học từ máy',null,'file'),field('sort_order','Thứ tự bài',x.sort_order,'number'),field('visible','Hiển thị cho học viên',x.visible,'checkbox')
+    ],async v=>{
+      let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'lessons');
+      const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
+      const u=await sb.from('eju_lessons').update(body).eq('id',x.id);if(u.error)throw u.error;
+      if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]?.chapters?.[lessonIndex]){parts[partIndex].chapters[lessonIndex][0]=body.title_jp;parts[partIndex].chapters[lessonIndex][1]=body.title_vi;}
+      notifyInline('Đã lưu thông tin bài học.');if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);else if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);else location.reload();
+    });
+  }
+  async function editLandingTile(subjectId,tileKey,card){
+    if(!isAdmin()||!subjectId)return;
+    const r=await sb.from('eju_landing_tiles').select('*').eq('subject_id',subjectId).eq('tile_key',tileKey).maybeSingle();
+    if(r.error)throw r.error;const row=r.data;
+    const label=card?.querySelector('.tile-label');const oldImage=card?.querySelector('img')?.getAttribute('src')||'';
+    openEditor('Sửa ô đề mục · '+(tileKey==='past'?'Đề quá khứ EJU':tileKey),'Chỉnh sửa trực tiếp ảnh và tiêu đề của ô trên trang môn học.',[
+      field('title_jp','Tên tiếng Nhật',row?.title_jp||'EJU 過去問'),field('title_vi','Tên tiếng Việt',row?.title_vi||'Đề quá khứ EJU'),field('description','Mô tả',row?.description||'','textarea'),field('image_url','URL ảnh',row?.image_url||''),field('image_file','Tải ảnh từ máy',null,'file'),field('visible','Hiển thị',row?.visible??true,'checkbox')
+    ],async v=>{
+      let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'landing-tiles');
+      const body={subject_id:subjectId,tile_key:tileKey,title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,image_url:cleanUrl(image)||null,sort_order:6,route_type:'past',visible:v.visible,updated_at:new Date().toISOString()};
+      const q=row?await sb.from('eju_landing_tiles').update(body).eq('id',row.id):await sb.from('eju_landing_tiles').insert(body);if(q.error)throw q.error;
+      if(card){const im=card.querySelector('img');if(im&&body.image_url)im.src=body.image_url;const b=label?.querySelector('b'),sm=label?.querySelector('small');if(b)b.textContent=body.title_jp;if(sm)sm.textContent=body.title_vi;}
+      notifyInline('Đã lưu ô đề mục.');
+    });
+  }
+  async function loadPhysicsChapters(){
+    const id=activeSubjectId||window.__ejuSelectedSubjectId;
+    let q=sb.from('eju_chapters').select('*').order('sort_order');
+    if(id)q=q.eq('subject_id',id);else q=q.limit(5);
+    const r=await q;if(r.error)throw r.error;cachedChapters=r.data||[];return cachedChapters;
+  }
+  async function decorateHome(){
+    if(!document.getElementById('ejuSubjectHub'))return;
+    const banner=document.querySelector('.home-banner');const hub=document.getElementById('ejuSubjectHub');
+    // Keep the original banner above the five subject tiles, instead of hiding it.
+    if(banner){banner.style.display='block';if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);if(isAdmin())addChip(banner,'Sửa banner',editGlobalBanner);}
+    const sortedCards=[...document.querySelectorAll('.eju-public-subject-card')];
+    if(isAdmin())sortedCards.forEach(card=>{
+      const m=(card.getAttribute('onclick')||'').match(/ejuOpenStudentSubject\('([^']+)'\)/);if(!m)return;
+      addChip(card,'Sửa ô môn',()=>editSubject(m[1]));
+    });
+    if(isAdmin()&&hub){let head=hub.querySelector('.eju-public-subject-head');if(head&&!head.querySelector('.eju-inline-admin-bar'))addAdminBar(head,'Chế độ chỉnh sửa trực tiếp đang bật — bấm Sửa ngay trên banner hoặc từng ô môn.','＋ Thêm môn',addSubject);}
+    try{const b=await getGlobalBanner();const img=banner?.querySelector('img');if(b?.image_url&&img){img.src=b.image_url;img.dataset.ejuManagedBanner=b.id;}}catch(e){console.warn('banner config',e)}
+  }
+  async function decoratePhysicsLanding(){
+    if(!document.querySelector('.course-grid'))return;
+    const chapters=await loadPhysicsChapters();const subjectId=activeSubjectId||window.__ejuSelectedSubjectId;const banner=document.querySelector('.home-banner');if(banner){banner.style.display='block';if(isAdmin())addChip(banner,'Sửa banner môn Lý',()=>editSubjectBanner(subjectId));try{const managed=await getSubjectBanner(subjectId);const bannerImg=banner.querySelector('img');if(managed?.visible&&managed?.image_url&&bannerImg)bannerImg.src=managed.image_url;}catch(e){console.warn('Physics subject banner',e)}}
+    const cards=[...document.querySelectorAll('.course-grid .course-tile')];
+    const tileResult=subjectId?await sb.from('eju_landing_tiles').select('*').eq('subject_id',subjectId).order('sort_order'):({data:[],error:null});if(tileResult.error)throw tileResult.error;
+    cards.forEach((card,i)=>{
+      const ch=chapters[i];
+      if(ch){
+        if(!ch.visible&&!isAdmin()){card.style.display='none';return;}
+        const img=card.querySelector('img');if(img&&ch.image_url)img.src=ch.image_url;
+        const label=card.querySelector('.tile-label');if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=ch.title_jp||'';if(sm)sm.textContent=ch.title_vi||'';}
+        if(isAdmin()){addChip(card,'Sửa chương',()=>editChapter(ch.id,i));if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}}
+      }else if(i===5){
+        const tile=(tileResult.data||[]).find(x=>x.tile_key==='past');
+        if(tile){const img=card.querySelector('img'),label=card.querySelector('.tile-label');if(tile.image_url&&img)img.src=tile.image_url;if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=tile.title_jp||'';if(sm)sm.textContent=tile.title_vi||'';}if(!tile.visible&&!isAdmin())card.style.display='none';}
+        if(isAdmin())addChip(card,'Sửa đề mục',()=>editLandingTile(subjectId,'past',card));
+        if(isAdmin()&&tile&&!tile.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}
+      }
+    });
+    if(isAdmin()){const title=document.querySelector('.home-section-title');if(title){title.textContent='Chương trình học EJU 物理 · Quản lý trực tiếp';addAdminBar(title.parentElement,'Bấm Sửa trên từng ô chương để đổi ảnh, tên và mô tả.','',()=>{});}}
+  }
+  async function decoratePartPage(partIndex){
+    const head=document.querySelector('.chapter-head-with-image');if(!head)return;
+    try{
+      const chapters=await loadPhysicsChapters();const ch=chapters[partIndex];if(!ch)return;
+      const jp=head.querySelector('h1'),vn=head.querySelector('p'),img=head.querySelector('img');if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';if(img&&ch.image_url)img.src=ch.image_url;
+      if(isAdmin())addChip(head,'Sửa chương',()=>editChapter(ch.id,partIndex));
+      const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;const rows=[...document.querySelectorAll('.chapter-list .chapter-row')];
+      rows.forEach((row,i)=>{const le=r.data?.[i];if(!le)return;if(!le.visible&&!isAdmin()){row.style.display='none';return;}const title=row.querySelector('.chapter-copy b'),sub=row.querySelector('.chapter-copy small'),img=row.querySelector('.chapter-illustration img');if(title)title.textContent=le.title_jp||'';if(sub)sub.textContent=le.title_vi||'';if(img&&le.image_url)img.src=le.image_url;if(isAdmin()){addChip(row,'Sửa bài',()=>editLesson(le.id,ch.id,i,partIndex));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}}});
+      if(isAdmin()){const title=document.querySelector('.chapter-section-title');if(title)addAdminBar(title.parentElement,'Bấm Sửa trên banner chương hoặc từng dòng bài học để thay tên, mô tả và ảnh ngay tại đây.','',null);}
+    }catch(e){console.warn('decorate chapter page',e)}
+  }
+  async function decorateModulePage(partIndex,lessonIndex){
+    if(!isAdmin())return;
+    const head=document.querySelector('.chapter-head');if(!head)return;
+    try{const chapters=await loadPhysicsChapters(),ch=chapters[partIndex];if(!ch)return;const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;const le=r.data?.[lessonIndex];if(!le)return;addChip(head,'Sửa bài',()=>editLesson(le.id,ch.id,lessonIndex,partIndex));}catch(e){console.warn(e)}
+  }
+  async function decorateGenericSubjectCards(subjectId){
+    if(!isAdmin())return;
+    try{
+      let subjectBanner=document.querySelector('.eju-subject-banner');
+      const managedBanner=await getSubjectBanner(subjectId);
+      if(!subjectBanner){subjectBanner=document.createElement('section');subjectBanner.className='eju-subject-banner eju-inline-empty-subject-banner';subjectBanner.innerHTML='<div><b>Banner môn học</b><small>Admin có thể thêm banner cho môn này</small></div>';const hero=document.querySelector('#app .hero');if(hero)hero.insertAdjacentElement('beforebegin',subjectBanner);}
+      if(managedBanner?.visible&&managedBanner.image_url){let im=subjectBanner.querySelector('img');if(!im){im=document.createElement('img');subjectBanner.insertBefore(im,subjectBanner.firstChild)}im.src=managedBanner.image_url;im.alt=managedBanner.title||'Banner môn học';}
+      const bannerCopy=subjectBanner.querySelector('div');if(bannerCopy){const b=bannerCopy.querySelector('b'),sm=bannerCopy.querySelector('small');if(b&&managedBanner?.title)b.textContent=managedBanner.title;if(sm&&managedBanner?.subtitle)sm.textContent=managedBanner.subtitle;}
+      addChip(subjectBanner,'Sửa banner môn',()=>editSubjectBanner(subjectId));
+      const r=await sb.from('eju_chapters').select('*').eq('subject_id',subjectId).order('sort_order');if(r.error)throw r.error;
+      const cards=[...document.querySelectorAll('.eju-student-chapter')];
+      cards.forEach((card,i)=>{const ch=r.data?.[i];if(!ch)return;
+        const cover=card.querySelector('.eju-student-chapter-icon');
+        if(cover&&ch.image_url)cover.outerHTML=`<span class="eju-student-chapter-cover"><img src="${escInline(ch.image_url)}" alt="${escInline(ch.title_vi)}"></span>`;
+        const jp=card.querySelector('b'),vn=card.querySelector('strong');if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';
+        addChip(card,'Sửa chương',()=>editChapter(ch.id,i,false,subjectId,'subject'));
+        if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag)}
+      });
+      const head=document.querySelector('#app .hero');if(head)addAdminBar(head,'Bấm Sửa ngay trên từng thẻ chương để đổi tên và ảnh.','',null);
+    }catch(e){console.warn('decorate generic subject cards',e)}
+  }
+  async function decorateGenericChapterPage(chapterId){
+    if(!isAdmin())return;
+    try{
+      const cr=await sb.from('eju_chapters').select('*').eq('id',chapterId).single();if(cr.error)throw cr.error;const ch=cr.data;
+      const head=document.querySelector('#app .chapter-head');if(head){const sm=head.querySelector('.small'),h=head.querySelector('h1'),p=head.querySelector('p');if(sm)sm.textContent=ch.title_jp||'';if(h)h.textContent=ch.title_vi||'';if(p)p.textContent=ch.description||'Chọn bài học để tiếp tục.';if(ch.image_url&&!head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner')){const img=document.createElement('img');img.className='eju-inline-generic-chapter-banner';img.src=ch.image_url;img.alt=ch.title_vi;head.insertAdjacentElement('beforebegin',img)}else if(ch.image_url&&head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner'))head.previousElementSibling.src=ch.image_url;addChip(head,'Sửa chương',()=>editChapter(ch.id,0,false,ch.subject_id,'chapter'));}
+      const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapterId).order('sort_order');if(lr.error)throw lr.error;const rows=[...document.querySelectorAll('#app .eju-student-lesson-list .chapter-row')];
+      rows.forEach((row,i)=>{const le=lr.data?.[i];if(!le)return;const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}});
+    }catch(e){console.warn('decorate generic chapter',e)}
+  }
+  // Wrap existing navigation: preserve original Physics banners, illustrations and learning UI.
+  if(typeof window.goHome==='function'){
+    const oldHome=window.goHome;window.goHome=function(...args){const r=oldHome.apply(this,args);setTimeout(()=>decorateHome().catch(e=>console.warn(e)),350);return r};
+  }
+  if(typeof window.ejuOpenStudentSubject==='function'){
+    const oldOpen=window.ejuOpenStudentSubject;window.ejuOpenStudentSubject=async function(id,...args){activeSubjectId=id;window.__ejuSelectedSubjectId=id;try{const sr=await sb.from('eju_subjects').select('slug').eq('id',id).single();window.__ejuCurrentSubjectSlug=sr.data?.slug||''}catch(_){}const r=await oldOpen.call(this,id,...args);setTimeout(()=>{if(document.querySelector('.course-grid'))decoratePhysicsLanding().catch(e=>console.warn(e));else if(document.querySelector('.eju-student-chapter'))decorateGenericSubjectCards(id).catch(e=>console.warn(e));else decorateHome().catch(e=>console.warn(e))},160);return r};
+  }
+  if(typeof window.ejuStudentOpenChapter==='function'){
+    const oldStudentChapter=window.ejuStudentOpenChapter;window.ejuStudentOpenChapter=async function(id,...args){const result=await oldStudentChapter.call(this,id,...args);const current=window.__ejuCurrentDbChapter;setTimeout(()=>{if(current?.subject_id){const slug=(window.__ejuCurrentSubjectSlug||'');if(slug!=='physics')decorateGenericChapterPage(id).catch(e=>console.warn(e));}},150);return result};
+  }
+  if(typeof window.openPart==='function'){
+    const oldPart=window.openPart;window.openPart=function(i,...args){const r=oldPart.call(this,i,...args);setTimeout(()=>decoratePartPage(i),120);return r};
+  }
+  if(typeof window.openChapter==='function'){
+    const oldChapter=window.openChapter;window.openChapter=function(p,c,...args){const r=oldChapter.call(this,p,c,...args);setTimeout(()=>decorateModulePage(p,c),150);return r};
+  }
+  window.ejuInlineEditSubject=editSubject;window.ejuInlineAddSubject=addSubject;window.ejuInlineEditBanner=editGlobalBanner;window.ejuInlineEditChapter=editChapter;window.ejuInlineEditLesson=editLesson;
+  // Keep inline controls synchronized with auth restoration and SPA navigation.
+  // The previous one-shot timer often ran before Supabase had restored the Admin session,
+  // leaving a valid Admin with no edit buttons until a manual navigation.
+  let inlineDecorateTimer=null, inlineDecorateBusy=false, inlineLastSignature='';
+  async function decorateCurrentAdminView(){
+    if(!isAdmin()||inlineDecorateBusy)return;
+    const app=document.getElementById('app');if(!app)return;
+    const signature=[
+      !!document.getElementById('ejuSubjectHub'),
+      !!document.querySelector('.course-grid'),
+      !!document.querySelector('.chapter-head-with-image'),
+      !!document.querySelector('.eju-student-chapter'),
+      !!document.querySelector('.eju-student-lesson-list'),
+      app.querySelectorAll('.eju-public-subject-card,.course-tile,.chapter-row,.eju-student-chapter').length
+    ].join('|');
+    if(signature===inlineLastSignature && app.querySelector('.eju-inline-edit-chip'))return;
+    inlineDecorateBusy=true;
+    try{
+      if(document.getElementById('ejuSubjectHub'))await decorateHome();
+      if(document.querySelector('.course-grid'))await decoratePhysicsLanding();
+      if(document.querySelector('.chapter-head-with-image')&&typeof window.openPart==='function'){
+        const idx=Number(window.__ejuLegacyPartIndex??window.__ejuCurrentLegacyPart??0);
+        await decoratePartPage(Number.isFinite(idx)?idx:0);
+      }
+      if(document.querySelector('.eju-student-chapter')&&window.__ejuSelectedSubjectId)await decorateGenericSubjectCards(window.__ejuSelectedSubjectId);
+      inlineLastSignature=signature;
+    }catch(e){console.warn('EJU inline admin decoration:',e)}
+    finally{inlineDecorateBusy=false}
+  }
+  function scheduleInlineAdminDecoration(delay=180){
+    if(inlineDecorateTimer)clearTimeout(inlineDecorateTimer);
+    inlineDecorateTimer=setTimeout(()=>decorateCurrentAdminView(),delay);
+  }
+  // Auth refresh may complete after the first render. Re-run decoration as soon as
+  // updateAuth/refreshPermissions updates the global Admin state.
+  if(typeof window.updateAuth==='function'){
+    const oldUpdateAuth=window.updateAuth;
+    window.updateAuth=function(...args){const r=oldUpdateAuth.apply(this,args);scheduleInlineAdminDecoration(120);return r};
+  }
+  if(typeof window.refreshPermissions==='function'){
+    const oldRefreshPermissions=window.refreshPermissions;
+    window.refreshPermissions=async function(...args){const r=await oldRefreshPermissions.apply(this,args);scheduleInlineAdminDecoration(120);return r};
+  }
+  const appRoot=document.getElementById('app');
+  if(appRoot&&window.MutationObserver){
+    const observer=new MutationObserver(()=>{if(isAdmin())scheduleInlineAdminDecoration(220)});
+    observer.observe(appRoot,{childList:true,subtree:true});
+  }
+  // Retry briefly while Supabase restores the session on a cold page load.
+  let adminRetryCount=0;
+  const adminRetry=setInterval(()=>{
+    adminRetryCount++;
+    if(isAdmin())scheduleInlineAdminDecoration(80);
+    if(adminRetryCount>=40)clearInterval(adminRetry);
+  },500);
+  window.addEventListener('pageshow',()=>scheduleInlineAdminDecoration(100));
+})();
+</script>
 </body></html>
 
 <style>

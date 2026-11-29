@@ -1340,6 +1340,159 @@ goHome();
   window.addEventListener('pageshow',()=>scheduleInlineAdminDecoration(100));
 })();
 </script>
+<style id="eju-sidebar-home-state-v4">
+/* Home displays only the five subjects. The six Physics tiles appear after opening Lý. */
+#app.eju-subject-selector-home .course-grid,
+#app.eju-subject-selector-home .home-section-title,
+#app.eju-subject-selector-home .home-intro{display:none!important}
+#app.eju-physics-subject-open .ejuSubjectHub,
+#app.eju-physics-subject-open #ejuSubjectHub{display:none!important}
+#app.eju-physics-subject-open .course-grid{display:grid!important}
+#app.eju-physics-subject-open .home-section-title,
+#app.eju-physics-subject-open .home-intro{display:block!important}
+
+/* Sidebar controls */
+.app-layout.eju-sidebar-collapsed{grid-template-columns:82px minmax(0,1fr)!important}
+.sidebar{transition:padding .18s ease,width .18s ease}
+.eju-sidebar-toggle{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:42px;margin:0 0 12px;padding:9px 12px;border:1px solid #d3e2e8;border-radius:11px;background:#fff;color:#315d78;font-size:13px;font-weight:650;cursor:pointer;box-shadow:0 2px 7px #193d5d0b}
+.eju-sidebar-toggle:hover{background:#edf6f8}
+.eju-sidebar-toggle .toggle-icon{font-size:20px;line-height:1}
+.sidebar.eju-sidebar-is-collapsed{padding-left:8px!important;padding-right:8px!important}
+.app-layout.eju-sidebar-collapsed .eju-sidebar-toggle{justify-content:center;padding:9px 4px}
+.app-layout.eju-sidebar-collapsed .eju-sidebar-toggle .toggle-text{display:none}
+.app-layout.eju-sidebar-collapsed .side-link{justify-content:center!important;padding-left:5px!important;padding-right:5px!important;gap:0!important}
+.app-layout.eju-sidebar-collapsed .side-link>span:not(.side-icon){display:none!important}
+.app-layout.eju-sidebar-collapsed .side-link .side-icon{font-size:22px!important}
+.app-layout.eju-sidebar-collapsed .side-caret{display:none!important}
+.app-layout.eju-sidebar-collapsed .side-subnav{margin:0!important;padding:4px 0!important}
+.app-layout.eju-sidebar-collapsed .side-subnav:before{display:none!important}
+.app-layout.eju-sidebar-collapsed .eju-sidebar-subject{justify-content:center!important;padding:7px 2px!important;min-height:45px!important}
+.app-layout.eju-sidebar-collapsed .eju-sidebar-subject-copy{display:none!important}
+.app-layout.eju-sidebar-collapsed .eju-sidebar-subject-icon{margin:0!important}
+
+/* Bilingual subject list with an illustration before the text. */
+.eju-sidebar-subject{display:flex!important;align-items:center!important;flex-direction:row!important;gap:11px!important;min-height:56px!important;padding:8px 10px!important;white-space:nowrap!important}
+.eju-sidebar-subject-icon{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;border-radius:9px!important;overflow:hidden!important;background:#eaf1f6!important;font-size:21px!important}
+.eju-sidebar-subject-icon img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+.eju-sidebar-subject-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important}
+.eju-sidebar-subject-copy b{display:block!important;font-size:16px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.eju-sidebar-subject-copy small{display:block!important;font-size:12px!important;font-weight:500!important;color:#728596!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+@media(max-width:760px){
+ .app-layout.eju-sidebar-collapsed{grid-template-columns:1fr!important}
+ .eju-sidebar-toggle{width:auto;min-width:42px;min-height:38px;margin:0 0 8px}
+ .sidebar.eju-sidebar-is-collapsed .side-nav{display:none!important}
+ .eju-sidebar-subject-copy b{font-size:14px!important}
+ .eju-sidebar-subject-copy small{font-size:11px!important}
+}
+</style>
+<script id="eju-sidebar-home-state-v4-script">
+(function(){
+  const app=document.getElementById('app');
+  const layout=document.querySelector('.app-layout');
+  const sidebar=document.querySelector('.sidebar');
+  if(!app||!layout||!sidebar)return;
+
+  // Insert an explicit collapse/expand control at the top of the left toolbar.
+  if(!document.getElementById('ejuSidebarToggle')){
+    const btn=document.createElement('button');
+    btn.type='button';btn.id='ejuSidebarToggle';btn.className='eju-sidebar-toggle';
+    btn.innerHTML='<span class="toggle-icon" aria-hidden="true">☰</span><span class="toggle-text">Thu gọn thanh công cụ</span>';
+    btn.title='Thu gọn / mở rộng thanh công cụ';
+    btn.addEventListener('click',()=>window.toggleEjuSidebar&&window.toggleEjuSidebar());
+    sidebar.insertBefore(btn,sidebar.firstChild);
+  }
+  const isCollapsed=localStorage.getItem('eju_sidebar_collapsed')==='1';
+  function setCollapsed(v){
+    layout.classList.toggle('eju-sidebar-collapsed',!!v);
+    sidebar.classList.toggle('eju-sidebar-is-collapsed',!!v);
+    localStorage.setItem('eju_sidebar_collapsed',v?'1':'0');
+    const b=document.getElementById('ejuSidebarToggle');
+    if(b){const t=b.querySelector('.toggle-text');if(t)t.textContent=v?'Mở thanh công cụ':'Thu gọn thanh công cụ';b.title=v?'Mở rộng thanh công cụ':'Thu gọn thanh công cụ';}
+  }
+  window.toggleEjuSidebar=function(){setCollapsed(!layout.classList.contains('eju-sidebar-collapsed'));};
+  setCollapsed(isCollapsed);
+
+  const jpByVietnamese={'Toán 1':'数学I','Toán 2':'数学II','Lý':'物理','Vật lý':'物理','Hóa':'化学','Hóa học':'化学','Sinh':'生物','Sinh học':'生物'};
+  let sidebarSubjectCache=null, sidebarSubjectLoad=null;
+  async function getSidebarSubjectCache(){
+    if(sidebarSubjectCache)return sidebarSubjectCache;
+    if(!sb)return {};
+    if(!sidebarSubjectLoad)sidebarSubjectLoad=sb.from('eju_subjects').select('id,name_vi,name_jp,banner_image_url,icon').eq('visible',true).then(r=>{if(r.error)throw r.error;sidebarSubjectCache=Object.fromEntries((r.data||[]).map(x=>[x.id,x]));return sidebarSubjectCache}).catch(e=>{console.warn('Sidebar subject details',e);sidebarSubjectCache={};return sidebarSubjectCache});
+    return sidebarSubjectLoad;
+  }
+  async function decorateSidebarSubjectRows(){
+    const cache=await getSidebarSubjectCache();
+    document.querySelectorAll('#studySubnav .eju-sidebar-subject').forEach(row=>{
+      const icon=row.querySelector('.eju-sidebar-subject-icon');const copy=row.querySelector('.eju-sidebar-subject-copy');if(!icon||!copy)return;
+      const name=copy.querySelector('b')?.textContent?.trim()||'';
+      const id=(row.getAttribute('onclick')||'').match(/ejuSidebarOpenSubject\('([^']+)'\)/)?.[1];
+      const meta=(id&&cache[id])||{};const jp=meta.name_jp||jpByVietnamese[name]||'';
+      let small=copy.querySelector('small');if(!small){small=document.createElement('small');copy.appendChild(small)}small.textContent=jp;
+      const image=meta.banner_image_url;
+      if(image&&trustedUrl(image)&&!icon.querySelector('img'))icon.innerHTML=`<img src="${esc(trustedUrl(image))}" alt="${esc(name)}" loading="lazy">`;
+      if(meta.icon&&!icon.querySelector('img'))icon.textContent=meta.icon;
+      icon.title=name+(jp?' · '+jp:'');
+    });
+  }
+
+  function setHomeSelectorMode(){
+    app.classList.add('eju-subject-selector-home');
+    app.classList.remove('eju-physics-subject-open');
+    const grid=app.querySelector('.course-grid');if(grid)grid.style.setProperty('display','none','important');
+    const title=app.querySelector('.home-section-title');if(title)title.style.setProperty('display','none','important');
+    const intro=app.querySelector('.home-intro');if(intro)intro.style.setProperty('display','none','important');
+    decorateSidebarSubjectRows();
+  }
+  function setPhysicsSubjectMode(){
+    app.classList.remove('eju-subject-selector-home');
+    app.classList.add('eju-physics-subject-open');
+    const hub=app.querySelector('#ejuSubjectHub');if(hub)hub.style.display='none';
+    const grid=app.querySelector('.course-grid');if(grid)grid.style.setProperty('display','grid','important');
+    const title=app.querySelector('.home-section-title');if(title)title.style.removeProperty('display');
+    const intro=app.querySelector('.home-intro');if(intro)intro.style.removeProperty('display');
+    decorateSidebarSubjectRows();
+  }
+  function setOtherSubjectMode(){app.classList.remove('eju-subject-selector-home','eju-physics-subject-open');decorateSidebarSubjectRows();}
+
+  // Wrap Home so the legacy Physics chapter cards never leak onto the five-subject selector.
+  if(typeof window.goHome==='function'){
+    const previousGoHome=window.goHome;
+    window.goHome=function(...args){
+      const result=previousGoHome.apply(this,args);
+      setHomeSelectorMode();
+      setTimeout(setHomeSelectorMode,120);
+      setTimeout(setHomeSelectorMode,420);
+      return result;
+    };
+  }
+  // Only open the legacy illustrated Physics landing after a user selects Lý.
+  if(typeof window.ejuOpenStudentSubject==='function'){
+    const previousOpenSubject=window.ejuOpenStudentSubject;
+    window.ejuOpenStudentSubject=async function(id,...args){
+      let slug='';
+      try{const r=await sb.from('eju_subjects').select('slug').eq('id',id).single();slug=r.data?.slug||'';}catch(e){}
+      const result=await previousOpenSubject.call(this,id,...args);
+      if(slug==='physics'){
+        setPhysicsSubjectMode();
+        setTimeout(setPhysicsSubjectMode,180);
+      }else{setOtherSubjectMode();}
+      decorateSidebarSubjectRows();
+      return result;
+    };
+  }
+  // Keep the five-subject selector whenever the original Home navigation is entered.
+  const navHome=document.getElementById('navHome');
+  if(navHome){navHome.addEventListener('click',()=>setTimeout(setHomeSelectorMode,160));}
+
+  // Re-apply bilingual labels after the subject list is rebuilt by Supabase navigation.
+  const observer=new MutationObserver(()=>decorateSidebarSubjectRows());
+  const nav=document.querySelector('.side-nav');if(nav)observer.observe(nav,{childList:true,subtree:true});
+  decorateSidebarSubjectRows();
+  // Initial route is the subject selector, not the embedded Physics course landing.
+  if(!window.__ejuSelectedSubjectId)setTimeout(setHomeSelectorMode,500);
+})();
+</script>
+
 </body></html>
 
 <style>

@@ -214,6 +214,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
 </div>
 <footer>Quyên Nguyễn | EJU · Học tập bằng tiếng Nhật</footer>
 <script>
+/* EJU staging V8: Supabase public reads use apikey query param to avoid browser preflight. */
 /* Supabase connection. If Supabase returns "Invalid API key" while the Publishable key appears correct,
    try the project's LEGACY anon public key from Project Settings > API Keys. Never use Secret/Service Role keys. */
 const SUPABASE_URL="https://rwdwmcllhmenrpjdzfsj.supabase.co", SUPABASE_ANON_KEY="sb_publishable_YCKjxcR40-EC1-0LfikaHA_8VnSaSnm";
@@ -741,14 +742,23 @@ goHome();
     {id:'fallback-support',label:'Hỗ trợ',icon:'◉',route_type:'support',route_value:'',sort_order:4,visible:true,subject_id:null},
     {id:'fallback-settings',label:'Cài đặt',icon:'⚙',route_type:'settings',route_value:'',sort_order:5,visible:true,subject_id:null}
   ];
+  // Public read helper: use the publishable key in the URL query string and
+  // send only CORS-safelisted headers. This avoids an OPTIONS preflight for
+  // anonymous browser reads from Cloudflare Pages. The key is publishable, not secret.
+  async function ejuPublicRestRead(table, query='select=*&order=sort_order.asc'){
+    const safeTable=String(table||'').replace(/[^a-z0-9_]/gi,'');
+    if(!safeTable)throw new Error('Tên bảng không hợp lệ');
+    const sep=query?'&':'';
+    const url=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+safeTable+'?'+query+sep+'apikey='+encodeURIComponent(SUPABASE_ANON_KEY);
+    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'}});
+    const body=await response.text();
+    if(!response.ok)throw new Error('Supabase '+response.status+': '+body.slice(0,350));
+    try{return body?JSON.parse(body):[]}catch(e){throw new Error('Supabase trả về dữ liệu không phải JSON: '+body.slice(0,180))}
+  }
   async function ejuReadPublicTable(table){
     try{
-      // Do not filter boolean columns in PostgREST query params here. Read the public
-      // rows first and apply visibility in JS; this avoids the malformed-filter issue
-      // encountered by the deployed browser client while direct REST reads succeeded.
-      const r=await sb.from(table).select('*').order('sort_order',{ascending:true});
-      if(r.error)throw r.error;
-      return (r.data||[]).filter(x=>x.visible!==false && x.visible!=='false');
+      const rows=await ejuPublicRestRead(table);
+      return (Array.isArray(rows)?rows:[]).filter(x=>x.visible!==false && x.visible!=='false');
     }catch(e){console.warn('EJU public config '+table+':',e);return [];}
   }
   async function ejuLoadPublicHomeConfig(){
@@ -760,22 +770,16 @@ goHome();
     // without waiting for optional banner/menu/section tables.
     try{
       let subjectRows=null;
-      const restUrl=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/eju_subjects?select=*&order=sort_order.asc';
-      const response=await fetch(restUrl,{method:'GET',cache:'no-store',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,Accept:'application/json'}});
-      if(!response.ok){const body=await response.text();throw new Error('Supabase '+response.status+': '+body.slice(0,300));}
-      subjectRows=await response.json();
+      // Use the same simple GET as the manually verified Supabase URL.
+      // Do not attach apikey/Authorization custom headers here: they trigger a
+      // browser preflight; the publishable key is supplied as a query parameter.
+      subjectRows=await ejuPublicRestRead('eju_subjects','select=*&order=sort_order.asc');
       publicHome.subjects=(Array.isArray(subjectRows)?subjectRows:[]).filter(x=>x.visible===true||x.visible==='true'||x.visible===1);
       if(!publicHome.subjects.length)throw new Error('Supabase trả về 0 môn đang hiển thị.');
     }catch(restError){
-      console.warn('EJU subjects REST fallback:',restError);
-      try{
-        const r=await sb.from('eju_subjects').select('*').order('sort_order',{ascending:true});
-        if(r.error)throw r.error;
-        publicHome.subjects=(r.data||[]).filter(x=>x.visible!==false&&x.visible!=='false');
-      }catch(clientError){
-        publicHome.loadError='Không tải được danh sách môn học: '+(clientError.message||restError.message||clientError);
-        console.error(publicHome.loadError,clientError);
-      }
+      publicHome.loadError='Không tải được danh sách môn học: '+(restError?.message||restError);
+      console.error(publicHome.loadError,restError);
+      publicHome.subjects=[];
     }
     // Render the five-subject hub and left navigation immediately, before optional CMS
     // tables are read. A missing banners/navigation/sections table must never hide courses.
@@ -1387,20 +1391,6 @@ goHome();
   window.addEventListener('pageshow',()=>scheduleInlineAdminDecoration(100));
 })();
 </script>
-<script id="eju-force-public-home-init-v6">
-(function(){
-  function boot(){
-    if(typeof window.goHome==='function'){
-      // The initial call in the legacy bundle happens before the multi-subject
-      // loader is attached. Run it again after every script has been registered.
-      window.goHome();
-    }
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,50),{once:true});
-  else setTimeout(boot,50);
-  window.addEventListener('pageshow',()=>setTimeout(boot,100));
-})();
-</script>
 <style id="eju-sidebar-home-state-v4">
 /* Home displays only the five subjects. The six Physics tiles appear after opening Lý. */
 #app.eju-subject-selector-home .course-grid,
@@ -1488,10 +1478,10 @@ goHome();
       const name=copy.querySelector('b')?.textContent?.trim()||'';
       const id=(row.getAttribute('onclick')||'').match(/ejuSidebarOpenSubject\('([^']+)'\)/)?.[1];
       const meta=(id&&cache[id])||{};const jp=meta.name_jp||jpByVietnamese[name]||'';
-      let small=copy.querySelector('small');if(!small){small=document.createElement('small');copy.appendChild(small)}small.textContent=jp;
+      let small=copy.querySelector('small');if(!small){small=document.createElement('small');copy.appendChild(small)}if(small.textContent!==jp)small.textContent=jp;
       const image=meta.banner_image_url;
       if(image&&trustedUrl(image)&&!icon.querySelector('img'))icon.innerHTML=`<img src="${esc(trustedUrl(image))}" alt="${esc(name)}" loading="lazy">`;
-      if(meta.icon&&!icon.querySelector('img'))icon.textContent=meta.icon;
+      if(meta.icon&&!icon.querySelector('img')&&icon.textContent!==meta.icon)icon.textContent=meta.icon;
       icon.title=name+(jp?' · '+jp:'');
     });
   }
@@ -1545,10 +1535,22 @@ goHome();
   const navHome=document.getElementById('navHome');
   if(navHome){navHome.addEventListener('click',()=>setTimeout(setHomeSelectorMode,160));}
 
-  // Re-apply bilingual labels after the subject list is rebuilt by Supabase navigation.
-  const observer=new MutationObserver(()=>decorateSidebarSubjectRows());
-  const nav=document.querySelector('.side-nav');if(nav)observer.observe(nav,{childList:true,subtree:true});
-  decorateSidebarSubjectRows();
+  // Re-apply bilingual labels only when the side-nav's direct children are rebuilt.
+  // Observing the entire subtree here creates a self-triggering MutationObserver loop:
+  // decorateSidebarSubjectRows writes <small> text and the observer immediately calls it again,
+  // eventually freezing Chrome. Child-list changes inside a nav item are deliberately ignored.
+  const nav=document.querySelector('.side-nav');
+  let sidebarDecorateQueued=false;
+  const observer=new MutationObserver(()=>{
+    if(sidebarDecorateQueued)return;
+    sidebarDecorateQueued=true;
+    Promise.resolve().then(async()=>{
+      sidebarDecorateQueued=false;
+      try{await decorateSidebarSubjectRows()}catch(e){console.warn('Sidebar labels:',e)}
+    });
+  });
+  if(nav)observer.observe(nav,{childList:true});
+  decorateSidebarSubjectRows().catch(e=>console.warn('Sidebar labels:',e));
   // Initial route is the subject selector, not the embedded Physics course landing.
   if(!window.__ejuSelectedSubjectId)setTimeout(setHomeSelectorMode,500);
 })();

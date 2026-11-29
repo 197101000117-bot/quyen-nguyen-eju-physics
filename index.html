@@ -201,7 +201,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
     <nav class="side-nav">
       <button class="side-link active" id="navHome" onclick="goHome()"><span class="side-icon">⌂</span><span>Trang chủ</span></button>
       <section class="side-section">
-        <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">▤</span><span>Nội dung học tập</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
+        <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">▤</span><span>Môn học</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
         <div class="side-subnav" id="studySubnav"><small style="padding:10px;color:#718394">Đang tải danh sách môn học…</small></div>
       </section>
       <button class="side-link" onclick="showProgress()"><span class="side-icon">▥</span><span>Tiến độ học tập</span></button>
@@ -772,8 +772,8 @@ goHome();
         const subjects=publicHome.subjects.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
         const activeSubject=subjects.find(y=>y.id===active);
         return `<section class="side-section eju-study-subject-section">
-          <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">${esc(x.icon||'▤')}</span><span>${esc(x.label||'Nội dung học tập')}</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
-          <div class="side-subnav" id="studySubnav">${subjects.map(sub=>`<button type="button" class="eju-sidebar-subject ${sub.id===active?'active':''}" onclick="ejuSidebarOpenSubject('${sub.id}')"><span class="eju-sidebar-subject-icon">${esc(sub.icon||'📘')}</span><span class="eju-sidebar-subject-copy"><b>${esc(sub.name_vi)}</b><small>${esc(sub.name_jp||sub.description||'')}</small></span></button>`).join('')||'<small class="eju-sidebar-empty">Chưa có môn học đang hiển thị.</small>'}</div>
+          <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">${esc(x.icon||'▤')}</span><span>Môn học</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
+          <div class="side-subnav" id="studySubnav">${subjects.map(sub=>`<button type="button" class="eju-sidebar-subject ${sub.id===active?'active':''}" onclick="ejuSidebarOpenSubject('${sub.id}')"><span class="eju-sidebar-subject-icon">${esc(sub.icon||'📘')}</span><span class="eju-sidebar-subject-copy"><b>${esc(sub.name_vi)}</b></span></button>`).join('')||'<small class="eju-sidebar-empty">Chưa có môn học đang hiển thị.</small>'}</div>
         </section>`;
       }
       return `<button class="side-link" id="ejuNav_${x.id}" onclick="ejuRunNavigation('${x.id}')"><span class="side-icon">${esc(x.icon||'•')}</span><span>${esc(x.label)}</span></button>`;
@@ -1047,8 +1047,12 @@ goHome();
       try{
         const values={};
         for(const f of fields){const el=root.querySelector('#ejuInline_'+f.key);values[f.key]=f.type==='checkbox'?!!el?.checked:f.type==='file'?(el?.files?.[0]||null):el?.value??'';}
-        await onSave(values);root.innerHTML='';
-      }catch(e){console.error('EJU inline edit',e);notifyInline('Chưa lưu được: '+(e.message||e));btn.disabled=false;btn.textContent='Lưu thay đổi'}
+        let timeoutId;
+        const timeout = new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error('Quá 30 giây chưa nhận được phản hồi từ Supabase. Hãy kiểm tra kết nối, quyền ghi hoặc kho ảnh eju-media; không bấm Lưu liên tục.')), 30000); });
+        await Promise.race([Promise.resolve().then(()=>onSave(values)), timeout]);
+        clearTimeout(timeoutId);
+        root.innerHTML='';
+      }catch(e){console.error('EJU inline edit',e);const message=e?.message||String(e);notifyInline('Chưa lưu được: '+message);btn.disabled=false;btn.textContent='Lưu thay đổi'}
     };
   }
   async function uploadImage(file,folder){
@@ -1064,7 +1068,7 @@ goHome();
     if(!parent||parent.querySelector(':scope > .eju-inline-edit-chip'))return;
     parent.classList.add('eju-inline-edit-anchor');
     const b=document.createElement('span');b.className='eju-inline-edit-chip';b.textContent='✎ '+label;b.setAttribute('role','button');b.tabIndex=0;
-    const run=e=>{e.preventDefault();e.stopPropagation();handler()};b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
+    const run=e=>{e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>handler()).catch(err=>{console.error('EJU inline action',err);notifyInline('Không mở được chức năng sửa: '+(err?.message||err))})};b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
   }
   function addAdminBar(container,text,actionText,action){
     if(!container||container.querySelector(':scope > .eju-inline-admin-bar'))return;
@@ -1091,8 +1095,8 @@ goHome();
       let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'subject-banners');
       if(!image)image=row?.image_url||(current.startsWith('http')?current:null);
       const body={subject_id:subjectId,title:v.title,subtitle:v.subtitle,image_url:cleanUrl(image)||null,link_url:String(v.link_url||'').trim(),button_label:v.button_label,sort_order:row?.sort_order??0,visible:v.visible,updated_at:new Date().toISOString()};
-      const q=row?await sb.from('eju_site_banners').update(body).eq('id',row.id):await sb.from('eju_site_banners').insert(body);
-      if(q.error)throw q.error;notifyInline('Đã lưu banner riêng của môn học.');location.reload();
+      const q=row?await sb.from('eju_site_banners').update(body).eq('id',row.id).select('id').maybeSingle():await sb.from('eju_site_banners').insert(body).select('id').single();
+      if(q.error)throw q.error;if(!q.data)throw new Error('Banner chưa được lưu. Hãy kiểm tra quyền Admin trong Supabase.');notifyInline('Đã lưu banner riêng của môn học.');location.reload();
     });
   }
   async function editGlobalBanner(){
@@ -1104,7 +1108,7 @@ goHome();
       let imageUrl=String(v.image_url||'').trim();if(v.image_file)imageUrl=await uploadImage(v.image_file,'banners');
       if(!imageUrl)imageUrl=row?.image_url|| (current.startsWith('http')?current:null);
       const body={title:v.title,subtitle:v.subtitle,image_url:cleanUrl(imageUrl)||null,link_url:String(v.link_url||'').trim(),visible:v.visible,sort_order:row?.sort_order??0,updated_at:new Date().toISOString()};
-      let q=row?await sb.from('eju_site_banners').update(body).eq('id',row.id):await sb.from('eju_site_banners').insert({subject_id:null,button_label:'',mobile_image_url:null,...body});if(q.error)throw q.error;
+      let q=row?await sb.from('eju_site_banners').update(body).eq('id',row.id).select('id').maybeSingle():await sb.from('eju_site_banners').insert({subject_id:null,button_label:'',mobile_image_url:null,...body}).select('id').single();if(q.error)throw q.error;if(!q.data)throw new Error('Banner chưa được lưu. Hãy kiểm tra quyền Admin trong Supabase.');
       const img=document.querySelector('.home-banner img');if(img&&body.image_url)img.src=body.image_url;
       document.querySelectorAll('.home-banner').forEach(x=>addChip(x,'Sửa banner',editGlobalBanner));notifyInline('Đã lưu banner trang chủ.');
     });
@@ -1116,7 +1120,7 @@ goHome();
     ],async v=>{
       let image=String(v.banner_image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'subjects');
       const body={name_vi:v.name_vi,name_jp:v.name_jp,description:v.description,icon:v.icon,accent_color:v.accent_color,banner_image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||0,visible:v.visible,updated_at:new Date().toISOString()};
-      const u=await sb.from('eju_subjects').update(body).eq('id',id);if(u.error)throw u.error;notifyInline('Đã lưu ô môn học. Đang cập nhật giao diện…');location.reload();
+      const u=await sb.from('eju_subjects').update(body).eq('id',id).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data)throw new Error('Không có dữ liệu nào được cập nhật. Hãy kiểm tra quyền ghi của tài khoản Admin trên Supabase.');notifyInline('Đã lưu ô môn học. Đang cập nhật giao diện…');location.reload();
     });
   }
   async function addSubject(){
@@ -1137,7 +1141,7 @@ goHome();
     ],async v=>{
       let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'chapters');
       const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,icon:v.icon,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
-      const u=await sb.from('eju_chapters').update(body).eq('id',x.id);if(u.error)throw u.error;
+      const u=await sb.from('eju_chapters').update(body).eq('id',x.id).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data)throw new Error('Chương chưa được cập nhật. Hãy kiểm tra quyền Admin trong Supabase.');
       if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]){parts[partIndex].jp=body.title_jp;parts[partIndex].vn=body.title_vi;}
       notifyInline('Đã lưu thông tin chương.');if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);else if(refreshMode==='chapter'&&typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);else if(subjectId&&typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(subjectId);else location.reload();
     });
@@ -1151,7 +1155,7 @@ goHome();
     ],async v=>{
       let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'lessons');
       const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
-      const u=await sb.from('eju_lessons').update(body).eq('id',x.id);if(u.error)throw u.error;
+      const u=await sb.from('eju_lessons').update(body).eq('id',x.id).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data)throw new Error('Bài học chưa được cập nhật. Hãy kiểm tra quyền Admin trong Supabase.');
       if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]?.chapters?.[lessonIndex]){parts[partIndex].chapters[lessonIndex][0]=body.title_jp;parts[partIndex].chapters[lessonIndex][1]=body.title_vi;}
       notifyInline('Đã lưu thông tin bài học.');if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);else if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);else location.reload();
     });
@@ -1166,7 +1170,7 @@ goHome();
     ],async v=>{
       let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'landing-tiles');
       const body={subject_id:subjectId,tile_key:tileKey,title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,image_url:cleanUrl(image)||null,sort_order:6,route_type:'past',visible:v.visible,updated_at:new Date().toISOString()};
-      const q=row?await sb.from('eju_landing_tiles').update(body).eq('id',row.id):await sb.from('eju_landing_tiles').insert(body);if(q.error)throw q.error;
+      const q=row?await sb.from('eju_landing_tiles').update(body).eq('id',row.id).select('id').maybeSingle():await sb.from('eju_landing_tiles').insert(body).select('id').single();if(q.error)throw q.error;if(!q.data)throw new Error('Ô đề mục chưa được lưu. Hãy kiểm tra quyền Admin trong Supabase.');
       if(card){const im=card.querySelector('img');if(im&&body.image_url)im.src=body.image_url;const b=label?.querySelector('b'),sm=label?.querySelector('small');if(b)b.textContent=body.title_jp;if(sm)sm.textContent=body.title_vi;}
       notifyInline('Đã lưu ô đề mục.');
     });
@@ -1183,6 +1187,10 @@ goHome();
     // Keep the original banner above the five subject tiles, instead of hiding it.
     if(banner){banner.style.display='block';if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);if(isAdmin())addChip(banner,'Sửa banner',editGlobalBanner);}
     const sortedCards=[...document.querySelectorAll('.eju-public-subject-card')];
+    if(isAdmin())document.querySelectorAll('.eju-sidebar-subject').forEach(row=>{
+      const match=(row.getAttribute('onclick')||'').match(/ejuSidebarOpenSubject\('([^']+)'\)/);
+      if(match)addChip(row,'Sửa môn',()=>editSubject(match[1]));
+    });
     if(isAdmin())sortedCards.forEach(card=>{
       const m=(card.getAttribute('onclick')||'').match(/ejuOpenStudentSubject\('([^']+)'\)/);if(!m)return;
       addChip(card,'Sửa ô môn',()=>editSubject(m[1]));
@@ -1362,3 +1370,45 @@ goHome();
 <style id="ch2-final-ui-consistency">.ch2-formula-grid{grid-template-columns:1fr!important;max-width:980px!important;margin:0 auto!important;gap:14px!important}.ch2-formula-card{padding:18px 22px!important}.ch2-formula-card h2{font-size:clamp(18px,2vw,22px)!important;text-align:center!important}.ch2-formula-vn{font-size:16px!important}.ch2-formula-body{text-align:left!important;font-size:16px!important;line-height:1.7!important;padding:14px 18px!important}.force-item{padding:12px 4px!important}.force-item div,.formula-line{font-size:20px!important;font-weight:500!important;text-align:center!important;padding:5px 0!important}.force-item small{display:block;text-align:center!important;font-size:14px!important;line-height:1.6!important}.ch2-front-term{font-size:clamp(36px,5vw,48px)!important;color:#236b9b!important;text-shadow:0 1px 0 #fff!important}@media(max-width:600px){.ch2-formula-body{font-size:15px!important;padding:12px!important}.force-item div,.formula-line{font-size:19px!important}}</style>
 
 <style id="ch2-math-vocab-final">.ch2-formula-body mjx-container[display="true"]{margin:8px auto!important;font-size:1.05em!important}.ch1fc-highlight{color:#287b68!important;font-weight:650!important;text-decoration:underline;text-decoration-color:#287b68!important;text-decoration-thickness:2px!important;text-underline-offset:3px!important}</style>
+
+
+<style id="eju-admin-layout-readability-v3">
+/* Main course selector: three columns; with five subjects this becomes 3 cards + 2 cards. */
+.eju-public-subject-hub{padding:24px!important;margin:12px 0 24px!important;border-radius:22px!important}
+.eju-public-subject-head h2{font-size:clamp(25px,2.5vw,32px)!important;line-height:1.22!important}
+.eju-public-subject-head p{font-size:16px!important;line-height:1.5!important;margin-bottom:20px!important}
+.eju-public-subject-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important;align-items:stretch!important}
+.eju-public-subject-card{position:relative!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;min-width:0!important;min-height:248px!important;padding:13px!important;border-radius:18px!important;overflow:hidden!important}
+.eju-subject-card-cover{width:100%!important;min-height:145px!important;height:145px!important;flex:0 0 145px!important;border-radius:13px!important;background-position:center!important;background-size:cover!important}
+.eju-subject-card-cover>span{width:48px!important;height:48px!important;font-size:29px!important}
+.eju-subject-card-copy{padding:0 5px 4px!important;min-width:0!important}
+.eju-subject-card-copy b{font-size:21px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.eju-subject-card-copy small{font-size:13px!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.eju-public-subject-card .subject-arrow{right:17px!important;top:17px!important;font-size:24px!important;text-shadow:0 1px 4px #17384d80!important}
+
+/* Sidebar: clearer group heading and one-line, larger Vietnamese subject names. */
+.eju-study-subject-section .side-heading .side-link{font-size:19px!important;font-weight:700!important;min-height:54px!important;justify-content:flex-start!important;gap:12px!important}
+.eju-sidebar-subject{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-height:52px!important;width:100%!important;padding:10px 12px!important;border-radius:12px!important;white-space:nowrap!important;overflow:visible!important}
+.eju-sidebar-subject-icon{width:32px!important;height:32px!important;flex:0 0 32px!important;font-size:20px!important;border-radius:9px!important}
+.eju-sidebar-subject-copy{display:flex!important;flex-direction:row!important;align-items:center!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important}
+.eju-sidebar-subject-copy b{display:block!important;font-size:17px!important;font-weight:650!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.eju-sidebar-subject-copy small{display:none!important}
+.eju-sidebar-subject .eju-inline-edit-chip{top:5px!important;right:5px!important;padding:4px 7px!important;font-size:10px!important}
+
+/* Physics home: the six illustrated lesson tiles remain in a 3 × 2 layout and are taller. */
+.course-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:24px 20px!important;align-items:stretch!important}
+.course-tile{min-width:0!important;min-height:205px!important;aspect-ratio:1.58!important;border-radius:20px!important}
+.course-tile img{width:100%!important;height:100%!important;object-fit:cover!important}
+.tile-label{left:24px!important;top:24px!important;max-width:78%!important;gap:7px!important}
+.tile-label b{font-size:clamp(21px,2vw,29px)!important;line-height:1.22!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.tile-label small{font-size:clamp(15px,1.35vw,19px)!important;line-height:1.25!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.tile-go{font-size:15px!important;padding:9px 17px!important;margin-top:12px!important}
+.home-section-title{font-size:clamp(24px,2.4vw,31px)!important;margin:0 0 20px!important;line-height:1.3!important}
+.home-intro{padding:24px 26px!important}
+.home-intro h3{font-size:21px!important}
+.home-intro p{font-size:15px!important}
+
+@media(max-width:1050px){.eju-public-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.course-grid{gap:16px!important}.course-tile{min-height:190px!important}.tile-label{left:17px!important;top:18px!important}}
+@media(max-width:760px){.eju-public-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}.eju-public-subject-card{min-height:205px!important}.eju-subject-card-cover{height:112px!important;min-height:112px!important;flex-basis:112px!important}.eju-subject-card-copy b{font-size:17px!important}.eju-subject-card-copy small{font-size:11px!important}.course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}.course-tile{min-height:165px!important;aspect-ratio:1.35!important}.tile-label b{font-size:19px!important}.tile-label small{font-size:13px!important}.tile-go{font-size:12px!important;padding:7px 12px!important}.eju-sidebar-subject{min-height:45px!important}.eju-sidebar-subject-copy b{font-size:15px!important}}
+@media(max-width:480px){.eju-public-subject-grid{grid-template-columns:1fr!important}.course-grid{grid-template-columns:1fr!important}.course-tile{min-height:205px!important;aspect-ratio:1.7!important}.tile-label b{font-size:22px!important}.tile-label small{font-size:15px!important}}
+</style>

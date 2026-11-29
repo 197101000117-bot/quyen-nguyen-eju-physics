@@ -800,7 +800,42 @@ goHome();
     try{const le=await sb.from('eju_lessons').select('*').eq('id',lessonId).single();if(le.error)throw le.error;const ch=await sb.from('eju_chapters').select('*').eq('id',le.data.chapter_id).single();if(ch.error)throw ch.error;window.__ejuCurrentDbChapter=ch.data;window.__ejuCurrentDbLesson=le.data;const types=[['formula','∑','Công thức'],['vocab','語','Từ vựng'],['simulation','◉','Mô phỏng'],['translation','文','Tập dịch'],['exercise','✓','Bài tập'],['lesson','📖','Bài học']];el().innerHTML=`<button class="white back" onclick="ejuStudentOpenChapter('${ch.data.id}')">← Quay lại chương</button><div class="chapter-head"><div class="small">${esc(ch.data.title_jp)} · ${esc(ch.data.title_vi)}</div><h1>${esc(le.data.title_jp)}</h1><p>${esc(le.data.title_vi)}</p></div><div class="chapter-module-grid">${types.map(([t,ic,label])=>`<button class="chapter-module-card" onclick="ejuStudentLoadItems('${lessonId}','${t}')"><span class="module-jp">${ic}</span><span class="module-vn">${label}</span><span class="module-action">Mở →</span></button>`).join('')}</div>`;}catch(e){notify('Không mở được bài học: '+e.message)}
   };
   window.ejuStudentLoadItems=async function(lessonId,type){
-    try{const r=await sb.rpc('eju_get_student_lesson_items',{p_lesson_id:lessonId,p_item_type:type});if(r.error)throw r.error;const data=r.data||[];if(!data.length){notify('Nội dung đang được cập nhật hoặc chưa hiển thị.');return}window.__ejuStudentBackContext={lessonId,chapterId:window.__ejuCurrentDbChapter?.id};window.__ejuStudentType=type;renderStudentItems(type,data);}catch(e){notify('Không tải được nội dung: '+(e.message||e))}
+    try{
+      const r=await sb.rpc('eju_get_student_lesson_items',{p_lesson_id:lessonId,p_item_type:type});
+      if(r.error)throw r.error;
+      const data=r.data||[];
+      if(data.length){
+        window.__ejuStudentBackContext={lessonId,chapterId:window.__ejuCurrentDbChapter?.id};
+        window.__ejuStudentType=type;
+        renderStudentItems(type,data);
+        return;
+      }
+      // Physics' original course material is embedded in the legacy HTML functions.
+      // The staging database currently contains the 5 chapter/19 lesson outline,
+      // but eju_learning_items is empty. Fall back to the original renderers until
+      // this material is imported into the CMS tables; do not leave students on a blank screen.
+      const chapter=window.__ejuCurrentDbChapter;
+      const lesson=window.__ejuCurrentDbLesson;
+      const subject=publicHome.subjects.find(x=>x.id===chapter?.subject_id);
+      const legacyModuleIndex={formula:0,vocab:1,simulation:2,translation:3,exercise:4}[type];
+      if(subject?.slug==='physics' && chapter && lesson && legacyModuleIndex!==undefined){
+        const legacyPart=Math.max(0,Number(chapter.sort_order)-1);
+        const legacyLesson=(parts[legacyPart]?.chapters||[]).findIndex(x=>x[1]===lesson.title_vi);
+        if(legacyLesson>=0){
+          pIndex=legacyPart;
+          cIndex=legacyLesson;
+          window.__ejuLegacyLessonIndex=legacyLesson;
+          // The subject-specific permission was already checked before the student
+          // entered this subject. Temporarily satisfy the legacy UI's old global gate.
+          const previousCourseAccess=courseAccess;
+          courseAccess=true;
+          try{await window.openChapterModule(legacyModuleIndex);}
+          finally{courseAccess=previousCourseAccess;}
+          return;
+        }
+      }
+      notify('Tài liệu của bài này chưa được nhập vào hệ thống quản lý nội dung. Admin có thể khôi phục hoặc nhập từ Excel.');
+    }catch(e){notify('Không tải được nội dung: '+(e.message||e))}
   };
   window.ejuStudentBackToLesson=()=>ejuStudentOpenLesson(window.__ejuCurrentDbLesson?.id);
     const legacyOpenPart=window.openPart;

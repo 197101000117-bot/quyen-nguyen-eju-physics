@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quyên Nguyễn | EJU 物理</title>
+<title>Quyên Nguyễn | EJU Learning Platform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.MathJax={tex:{inlineMath:[["\\(","\\)"],["$","$"]],displayMath:[["\\[","\\]"],["$$","$$"]]},options:{skipHtmlTags:["script","style","textarea","pre"]}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -192,7 +192,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand-lockup"><div class="brand-atom">⚛</div><div class="brand-title">Quyên Nguyễn | EJU 物理</div></div>
+  <div class="brand-lockup"><div class="brand-atom">⚛</div><div class="brand-title">Quyên Nguyễn | EJU</div></div>
   <label class="search-wrap"><span>⌕</span><input id="siteSearch" type="search" placeholder="Tìm bài giảng, công thức, từ vựng, luyện đề..." oninput="filterHomeCards(this.value)"></label>
   <div class="top-actions"><button class="notification" title="Hỗ trợ và thông báo" onclick="showSupport()">♧</button><button class="profile-btn" id="authBtn" onclick="showAuth()" style="width:auto;min-width:auto;padding:8px 14px"><span style="font-weight:500">Đăng nhập / Đăng ký</span></button></div>
 </header>
@@ -202,9 +202,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
       <button class="side-link active" id="navHome" onclick="goHome()"><span class="side-icon">⌂</span><span>Trang chủ</span></button>
       <section class="side-section">
         <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">▤</span><span>Nội dung học tập</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
-        <div class="side-subnav" id="studySubnav">
-          <button onclick="openPart(0)"><span>物体の運動</span><small>Chuyển động của vật</small></button><button onclick="openPart(1)"><span>熱とエネルギー</span><small>Nhiệt và năng lượng</small></button><button onclick="openPart(2)"><span>波</span><small>Sóng</small></button><button onclick="openPart(3)"><span>電気と磁気</span><small>Điện và từ</small></button><button onclick="openPart(4)"><span>原子と原子核</span><small>Nguyên tử và hạt nhân</small></button><button onclick="openPastPapers()"><span>EJU 過去問</span><small>Đề quá khứ EJU</small></button>
-        </div>
+        <div class="side-subnav" id="studySubnav"><small style="padding:10px;color:#718394">Đang tải danh sách môn học…</small></div>
       </section>
       <button class="side-link" onclick="showProgress()"><span class="side-icon">▥</span><span>Tiến độ học tập</span></button>
       <button class="side-link" onclick="showSupport()"><span class="side-icon">◉</span><span>Hỗ trợ</span></button>
@@ -214,7 +212,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
   </aside>
   <main id="app"></main>
 </div>
-<footer>Quyên Nguyễn | EJU 物理 · Học Vật lý bằng tiếng Nhật</footer>
+<footer>Quyên Nguyễn | EJU · Học tập bằng tiếng Nhật</footer>
 <script>
 /* Supabase connection. If Supabase returns "Invalid API key" while the Publishable key appears correct,
    try the project's LEGACY anon public key from Project Settings > API Keys. Never use Secret/Service Role keys. */
@@ -749,22 +747,39 @@ goHome();
   }
   function ejuPublicSubjectHub(){
     const banner=document.querySelector('.home-banner');if(!banner)return;
-    let hub=document.getElementById('ejuSubjectHub');if(!hub){hub=document.createElement('section');hub.id='ejuSubjectHub';hub.className='eju-public-subject-hub';banner.insertAdjacentElement('afterend',hub)}
+    let hub=document.getElementById('ejuSubjectHub');
+    if(!hub){hub=document.createElement('section');hub.id='ejuSubjectHub';hub.className='eju-public-subject-hub';banner.insertAdjacentElement('beforebegin',hub)}
+    // The old home page is Physics-only. In the multi-subject layout, keep its source intact
+    // but hide it and the old five Physics chapter tiles from the main landing page.
+    banner.style.display='none';
+    const legacyTitle=document.querySelector('.home-section-title');if(legacyTitle)legacyTitle.style.display='none';
+    const legacyGrid=document.querySelector('.course-grid');if(legacyGrid)legacyGrid.style.display='none';
     const active=localStorage.getItem('eju_student_subject_id')||'';
-    hub.innerHTML=`<div class="eju-public-subject-head"><div><span class="small">EJU · LEARNING PLATFORM</span><h2>Chọn môn học</h2><p>Hệ thống học tập theo từng môn. Admin có thể bổ sung môn mới mà không cần tạo website riêng.</p></div></div><div class="eju-public-subject-grid">${publicHome.subjects.map(x=>`<button class="eju-public-subject-card ${x.id===active?'selected':''}" onclick="ejuOpenStudentSubject('${x.id}')"><span class="subject-icon">${esc(x.icon||'📘')}</span><span><b>${esc(x.name_vi)}</b><small>${esc(x.name_jp||'')}${x.description?' · '+esc(x.description):''}</small></span><span class="subject-arrow">→</span></button>`).join('')||'<div class="card">Chưa có môn học đang hiển thị.</div>'}</div>`;
-    const section=ejuPublicSection('home-courses');const title=document.querySelector('.home-section-title');if(section&&title){title.textContent=section.title||title.textContent;}
-    const intro=ejuPublicSection('home-intro');const introEl=document.querySelector('.home-intro');if(intro&&introEl){const h=introEl.querySelector('h3'),p=introEl.querySelector('p');if(h)h.textContent=intro.title||h.textContent;if(p)p.textContent=intro.body||intro.subtitle||p.textContent;}
-    const applicable=publicHome.banners.filter(x=>!x.subject_id||x.subject_id===publicHome.activeSubjectId).filter(x=>(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()));
-    const chosen=applicable[0];if(chosen&&trustedUrl(chosen.image_url)){banner.innerHTML=`<a class="eju-managed-banner" href="${esc(trustedUrl(chosen.link_url)||'#')}" ${chosen.link_url?'target="_blank" rel="noopener"':''}><img src="${esc(trustedUrl(chosen.image_url))}" alt="${esc(chosen.title||'Banner khóa học')}"><span class="eju-managed-banner-copy"><b>${esc(chosen.title||'')}</b><small>${esc(chosen.subtitle||'')}</small>${chosen.button_label?`<em>${esc(chosen.button_label)} →</em>`:''}</span></a>`;}
+    const sorted=publicHome.subjects.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+    hub.innerHTML=`<div class="eju-public-subject-head"><div><span class="small">EJU · LEARNING PLATFORM</span><h2>Chọn môn học</h2><p>Chọn một trong 5 môn để xem chương trình và bài học. Admin có thể thêm môn mới khi cần.</p></div></div><div class="eju-public-subject-grid">${sorted.map(x=>{const image=trustedUrl(x.banner_image_url);const accent=/^#[0-9a-f]{6}$/i.test(x.accent_color||'')?x.accent_color:'#315d78';const cover=image?`background-image:linear-gradient(120deg,rgba(16,43,64,.58),rgba(16,43,64,.12)),url('${esc(image)}')`:`background:linear-gradient(135deg,${accent},${accent}bb)`;return `<button class="eju-public-subject-card ${x.id===active?'selected':''}" onclick="ejuOpenStudentSubject('${x.id}')"><span class="eju-subject-card-cover" style="${cover}"><span>${esc(x.icon||'📘')}</span></span><span class="eju-subject-card-copy"><b>${esc(x.name_vi)}</b><small>${esc(x.name_jp||'')}${x.description?' · '+esc(x.description):''}</small></span><span class="subject-arrow">→</span></button>`}).join('')||'<div class="card">Chưa có môn học đang hiển thị.</div>'}</div>`;
+    const section=ejuPublicSection('home-courses');const title=hub.querySelector('h2');if(section&&title){title.textContent=section.title||title.textContent;const intro=hub.querySelector('p');if(intro)intro.textContent=section.subtitle||'Chọn một trong 5 môn để xem chương trình và bài học.';}
+    const intro=ejuPublicSection('home-intro');const introEl=document.querySelector('.home-intro');if(introEl){const h=introEl.querySelector('h3'),p=introEl.querySelector('p');if(h)h.textContent=intro?.title||'Học tập EJU theo từng môn';if(p)p.textContent=intro?.body||intro?.subtitle||'Chọn Toán 1, Toán 2, Lý, Hóa hoặc Sinh để mở chương trình học. Mỗi môn có nội dung, bài tập và mô phỏng riêng.';}
   }
   function ejuPublicNavigation(){
     const nav=document.querySelector('.side-nav');if(!nav)return;
     const active=publicHome.activeSubjectId;
     const rows=publicHome.navigation.filter(x=>!x.subject_id||x.subject_id===active).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
-    // An intentionally empty CMS menu must really disappear; do not silently restore stale static items.
-    nav.innerHTML=rows.map(x=>`<button class="side-link" id="ejuNav_${x.id}" onclick="ejuRunNavigation('${x.id}')"><span class="side-icon">${esc(x.icon||'•')}</span><span>${esc(x.label)}</span></button>`).join('');
+    nav.innerHTML=rows.map(x=>{
+      if(x.route_type==='custom'&&x.route_value==='study'){
+        const subjects=publicHome.subjects.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+        const activeSubject=subjects.find(y=>y.id===active);
+        return `<section class="side-section eju-study-subject-section">
+          <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">${esc(x.icon||'▤')}</span><span>${esc(x.label||'Nội dung học tập')}</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
+          <div class="side-subnav" id="studySubnav">${subjects.map(sub=>`<button type="button" class="eju-sidebar-subject ${sub.id===active?'active':''}" onclick="ejuSidebarOpenSubject('${sub.id}')"><span class="eju-sidebar-subject-icon">${esc(sub.icon||'📘')}</span><span class="eju-sidebar-subject-copy"><b>${esc(sub.name_vi)}</b><small>${esc(sub.name_jp||sub.description||'')}</small></span></button>`).join('')||'<small class="eju-sidebar-empty">Chưa có môn học đang hiển thị.</small>'}</div>
+        </section>`;
+      }
+      return `<button class="side-link" id="ejuNav_${x.id}" onclick="ejuRunNavigation('${x.id}')"><span class="side-icon">${esc(x.icon||'•')}</span><span>${esc(x.label)}</span></button>`;
+    }).join('');
     nav.hidden=rows.length===0;
+    const menu=document.getElementById('studySubnav');
+    if(menu){menu.style.display='flex';const caret=document.getElementById('studyCaret');if(caret)caret.textContent='⌃'}
   }
+  window.ejuSidebarOpenSubject=async function(id){await ejuOpenStudentSubject(id);const menu=document.getElementById('studySubnav');if(menu)menu.style.display='flex';};
   window.ejuRunNavigation=async function(id){const x=publicHome.navigation.find(y=>y.id===id);if(!x)return;const v=x.route_value||'';if(x.route_type==='home'){goHome();return}if(x.route_type==='progress'){showProgress();return}if(x.route_type==='support'){showSupport();return}if(x.route_type==='settings'){showSettings();return}if(x.route_type==='subject'){const sub=publicHome.subjects.find(y=>y.id===v||y.slug===v);if(sub)await ejuOpenStudentSubject(sub.id);else notify('Không tìm thấy môn học.');return}if(x.route_type==='chapter'){await ejuStudentOpenChapter(v);return}if(x.route_type==='external'){const u=trustedUrl(v);if(u)window.open(u,x.open_new_tab?'_blank':'_self','noopener');return}if(x.route_type==='custom'&&v==='study'){goHome();setTimeout(()=>document.getElementById('ejuSubjectHub')?.scrollIntoView({behavior:'smooth',block:'start'}),180);return}if(x.route_type==='custom'){const sec=ejuPublicSection(v,publicHome.activeSubjectId);if(sec){el().innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>${esc(sec.title)}</h1><p>${esc(sec.subtitle||'')}</p></div><div class="card vn">${renderSafeMarkdown(sec.body||'')}</div>`;return}}notify('Đề mục này chưa được gán chức năng.');};
   window.goHome=function(){window.__ejuCurrentDbChapter=null;window.__ejuCurrentDbLesson=null;publicHome.activeSubjectId=null;legacyGoHome();if(sb)setTimeout(async()=>{try{await ejuLoadPublicHomeConfig();ejuPublicSubjectHub();ejuPublicNavigation()}catch(e){console.warn('Không tải được cấu hình trang chủ:',e)}},80)};
   window.ejuOpenStudentSubject=async function(id){
@@ -856,6 +871,34 @@ goHome();
 .eju-public-subject-hub{margin:16px 0 24px;padding:22px;background:linear-gradient(135deg,#f4f9fc,#eaf3f7);border:1px solid #d7e5ed;border-radius:20px}.eju-public-subject-head h2{margin:3px 0 5px;color:#294e68}.eju-public-subject-head p{margin:0 0 16px;color:#647989}.eju-public-subject-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.eju-public-subject-card{display:flex;align-items:center;gap:12px;text-align:left;padding:16px;border:1px solid #d6e3eb;border-radius:14px;background:white;color:#294e68;cursor:pointer;min-height:84px}.eju-public-subject-card.selected,.eju-public-subject-card:hover{border-color:#76a9c3;background:#f9fdff;box-shadow:0 6px 18px rgba(31,81,110,.09)}.eju-public-subject-card .subject-icon{font-size:30px;flex:0 0 38px}.eju-public-subject-card b,.eju-public-subject-card small{display:block}.eju-public-subject-card small{font-size:12px;color:#6c8190;line-height:1.4;margin-top:3px}.eju-public-subject-card .subject-arrow{margin-left:auto;font-size:22px}.eju-managed-banner{position:relative;display:block;width:100%;height:100%;min-height:180px;overflow:hidden;border-radius:inherit;color:white}.eju-managed-banner img{width:100%;height:100%;min-height:180px;object-fit:cover;display:block}.eju-managed-banner-copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;padding:clamp(20px,5vw,48px);background:linear-gradient(90deg,rgba(15,40,60,.72),rgba(15,40,60,.12));color:#fff}.eju-managed-banner-copy b{font-size:clamp(22px,3vw,34px)}.eju-managed-banner-copy small{font-size:clamp(14px,1.7vw,20px)}.eju-managed-banner-copy em{font-style:normal;padding:8px 14px;border-radius:20px;background:#fff;color:#315d78;font-weight:600}.eju-student-chapter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}.eju-student-chapter{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:20px;border:1px solid #d7e5ed;border-radius:16px;background:linear-gradient(145deg,#fff,#f1f7fa);color:#294e68;min-height:160px;cursor:pointer}.eju-student-chapter>span{font-size:30px}.eju-student-chapter b{font-size:13px;color:#78909e}.eju-student-chapter strong{font-size:20px}.eju-student-chapter small{margin-top:auto;color:#5f8192}.eju-student-lesson-list{display:grid;gap:10px;max-width:980px;margin:0 auto}.eju-subject-banner{position:relative;margin:12px 0 20px;min-height:140px;overflow:hidden;border-radius:18px}.eju-subject-banner img{width:100%;height:180px;object-fit:cover;display:block}.eju-subject-banner>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:26px;color:#fff;background:linear-gradient(90deg,rgba(10,30,50,.68),rgba(10,30,50,.05))}.eju-subject-banner b{font-size:clamp(20px,3vw,30px)}.eju-subject-banner small{font-size:16px}
 @media(max-width:700px){.eju-public-subject-hub{padding:15px}.eju-public-subject-grid,.eju-student-chapter-grid{grid-template-columns:1fr}.eju-managed-banner-copy{padding:18px}}
 </style>
+
+<style id="eju-five-subject-navigation-style">
+.eju-public-subject-hub{margin:8px 0 22px;padding:22px;background:linear-gradient(135deg,#f4f9fc,#eaf3f7);border:1px solid #d7e5ed;border-radius:20px}
+.eju-public-subject-head h2{margin:3px 0 5px;color:#294e68;font-size:clamp(23px,2.5vw,30px)}
+.eju-public-subject-head p{margin:0 0 17px;color:#647989}
+.eju-public-subject-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
+.eju-public-subject-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;min-height:180px;padding:10px 10px 14px;border:1px solid #d6e3eb;border-radius:16px;background:#fff;color:#294e68;text-align:left;cursor:pointer;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.eju-public-subject-card:hover,.eju-public-subject-card.selected{transform:translateY(-2px);border-color:#76a9c3;box-shadow:0 8px 20px rgba(31,81,110,.12)}
+.eju-subject-card-cover{display:flex;align-items:flex-end;min-height:100px;padding:12px;border-radius:11px;background-position:center;background-size:cover;color:#fff}
+.eju-subject-card-cover>span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.2);font-size:26px;backdrop-filter:blur(5px)}
+.eju-subject-card-copy{display:block;padding:0 4px 0;min-width:0}
+.eju-subject-card-copy b{display:block;font-size:17px;font-weight:700;color:#294e68}
+.eju-subject-card-copy small{display:block;margin-top:3px;color:#6c8190;font-size:11px;line-height:1.4}
+.eju-public-subject-card .subject-arrow{position:absolute;right:15px;top:17px;margin:0;font-size:20px;color:#fff}
+.eju-study-subject-section{margin:2px 0 7px}
+.eju-sidebar-subject{display:flex!important;align-items:center;gap:9px;width:100%;padding:8px 9px!important;font-size:13px!important;font-weight:500!important}
+.eju-sidebar-subject.active{background:#e2edf3;color:#244f69}
+.eju-sidebar-subject:before{display:none}
+.eju-sidebar-subject-icon{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:7px;background:#eaf1f6;font-size:16px}
+.eju-sidebar-subject-copy{display:flex;flex-direction:column;min-width:0;gap:1px}
+.eju-sidebar-subject-copy b{font-size:13px;white-space:nowrap}
+.eju-sidebar-subject-copy small{font-size:10px;font-weight:400;color:#738596;white-space:normal;line-height:1.2}
+.eju-sidebar-empty{padding:10px;color:#6b7b8a}
+@media(max-width:1150px){.eju-public-subject-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.eju-public-subject-hub{padding:15px}.eju-public-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eju-public-subject-card{min-height:150px}.eju-subject-card-cover{min-height:80px}.eju-sidebar-subject{justify-content:flex-start!important;flex-direction:row!important}.eju-sidebar-subject-copy{align-items:flex-start}}
+@media(max-width:420px){.eju-public-subject-grid{grid-template-columns:1fr}}
+</style>
+
 </body></html>
 
 <style>

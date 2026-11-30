@@ -2319,3 +2319,25 @@ goHome();
 #ejuInlineContentTable input[data-key="file_url"]{min-width:190px;width:100%}
 #ejuInlineContentTable input[data-simulation-file]{display:block;width:100%;min-width:180px}
 </style>
+<style id="eju-compact-neutral-typography-20261130">
+/* Neutral readable typography everywhere outside vocabulary flashcards */
+:root{--ink:#263442;--muted:#64717e}
+body,main#app,.hero,.chapter-head,.chapter,.module,.card,.admin-content-panel,.eju-student-items,
+.eju-formula-explanation,.eju-formula-vn-title,.formula,.formula-line,.force-item,
+.translation,.translated,.meaning,.vn:not(.ch1fc-meaning),p,li,label,small{color:#263442!important}
+/* Larger, denser content panels to use the viewport and reduce excess whitespace */
+main#app{padding-left:clamp(16px,2vw,32px)!important;padding-right:clamp(16px,2vw,32px)!important}
+.eju-student-items,.lesson-content,.chapter-content,.content-section,.formula-section,.vocab-section,
+.translation-section,.exercise-section,.simulation-section{width:100%!important;max-width:none!important}
+.eju-student-items .card,.lesson-content .card,.chapter-content .card,.content-section .card,
+.formula-section .card,.translation-section .card,.exercise-section .card,.simulation-section .card{width:100%;max-width:none!important}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))!important;gap:16px!important}
+.ch1fc-card,.ch2fc-card{max-width:none!important;width:100%!important}
+/* Preserve green ONLY for vocabulary flashcard flip surfaces and their headword/example */
+.ch1fc-card.flipped,.ch2fc-card.flipped{background:#e5f3e9!important;color:#286b50!important;border-color:#b8d9c5!important}
+.ch1fc-card.flipped .ch1fc-term,.ch1fc-card.flipped .ch1fc-meaning,
+.ch2fc-card.flipped .ch1fc-term,.ch2fc-card.flipped .ch1fc-meaning{color:#286b50!important;-webkit-text-fill-color:#286b50!important}
+.ch1fc-card.flipped .ch1fc-explain,.ch1fc-card.flipped .ch1fc-example,.ch1fc-card.flipped .ch1fc-example-vn,
+.ch2fc-card.flipped .ch1fc-explain,.ch2fc-card.flipped .ch1fc-example,.ch2fc-card.flipped .ch1fc-example-vn{color:#344b3f!important}
+@media(min-width:1100px){.eju-student-items,.lesson-content,.chapter-content,.content-section{padding-bottom:10px}}
+</style>

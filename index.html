@@ -2087,9 +2087,27 @@ goHome();
       toast('Đã tạo bài ở trạng thái nháp. Bài mới có sẵn 5 mục nội dung trống.');await window.ejuStudentOpenChapter(chapterId);
     });
   }
+  async function clonePhysicsStructureToSubject(targetSubjectId){
+    const s=client();if(!s)throw new Error('Chưa kết nối Supabase');
+    const source=(S.subjects||[]).find(x=>x.slug==='physics');
+    if(!source){const q=await s.from('eju_subjects').select('*').eq('slug','physics').maybeSingle();if(q.error)throw q.error;if(!q.data)throw new Error('Không tìm thấy môn Vật lý nguồn');}
+    const src=source?.id||(await s.from('eju_subjects').select('id').eq('slug','physics').single()).data.id;
+    if(src===targetSubjectId)throw new Error('Không thể sao chép Vật lý sang chính Vật lý.');
+    const existing=await s.from('eju_chapters').select('id').eq('subject_id',targetSubjectId);if(existing.error)throw existing.error;
+    if((existing.data||[]).length&&!confirm('Môn này đã có chương. Sao chép sẽ thêm chương Vật lý vào sau các chương hiện có, không ghi đè. Tiếp tục?'))return;
+    const sourceCh=await s.from('eju_chapters').select('*').eq('subject_id',src).order('sort_order');if(sourceCh.error)throw sourceCh.error;
+    const targetMax=await s.from('eju_chapters').select('sort_order').eq('subject_id',targetSubjectId).order('sort_order',{ascending:false}).limit(1).maybeSingle();if(targetMax.error)throw targetMax.error;
+    const chapterMap=new Map();let nextOrder=Number(targetMax.data?.sort_order)||0;
+    for(const c of sourceCh.data||[]){const row={subject_id:targetSubjectId,slug:`copy-${c.slug}-${Date.now()}-${nextOrder+1}`,title_jp:c.title_jp,title_vi:c.title_vi,description:c.description,icon:c.icon,image_url:c.image_url,sort_order:++nextOrder,visible:false};const ins=await s.from('eju_chapters').insert(row).select('*').single();if(ins.error)throw ins.error;chapterMap.set(c.id,ins.data.id);}
+    let lessonMap=new Map();for(const c of sourceCh.data||[]){const lc=await s.from('eju_lessons').select('*').eq('chapter_id',c.id).order('sort_order');if(lc.error)throw lc.error;for(const l of lc.data||[]){const row={chapter_id:chapterMap.get(c.id),slug:`copy-${l.slug}-${Date.now()}-${l.sort_order}`,title_jp:l.title_jp,title_vi:l.title_vi,description:l.description,image_url:l.image_url,sort_order:l.sort_order,visible:false};const ins=await s.from('eju_lessons').insert(row).select('*').single();if(ins.error)throw ins.error;lessonMap.set(l.id,ins.data.id);}}
+    const sourceLessonIds=[...lessonMap.keys()];if(sourceLessonIds.length){const allItems=await s.from('eju_learning_items').select('*').in('lesson_id',sourceLessonIds);if(allItems.error)throw allItems.error;const rows=(allItems.data||[]).map(it=>({chapter_id:chapterMap.get(it.chapter_id),lesson_id:lessonMap.get(it.lesson_id),item_type:it.item_type,title:it.title,sort_order:it.sort_order,visible:false,payload:it.payload,external_key:null}));if(rows.length){const ins=await s.from('eju_learning_items').insert(rows);if(ins.error)throw ins.error;}}
+    toast(`Đã sao chép ${chapterMap.size} chương và ${lessonMap.size} bài từ Vật lý. Nội dung đang ở trạng thái ẩn để bạn tự chỉnh sửa.`);await window.ejuOpenStudentSubject(targetSubjectId);
+  }
   function addSubjectCreateControls(subjectId){
     if(!isAdmin())return;const hero=app()?.querySelector('.hero');if(!hero)return;
     addActionBar(hero,'＋ Thêm chương',()=>createChapter(subjectId).catch(e=>toast(e.message)));
+    if(hero.querySelector('.eju-clone-physics-bar'))return;
+    const bar=document.createElement('div');bar.className='eju-admin-create-bar eju-clone-physics-bar';bar.innerHTML='<button type="button">📋 Sao chép toàn bộ bố cục & nội dung Vật lý sang môn này</button>';bar.querySelector('button').onclick=()=>clonePhysicsStructureToSubject(subjectId).catch(e=>toast('Sao chép lỗi: '+e.message));hero.appendChild(bar);
   }
   function addChapterCreateControls(chapterId){
     if(!isAdmin())return;const head=app()?.querySelector('.chapter-head');if(!head)return;

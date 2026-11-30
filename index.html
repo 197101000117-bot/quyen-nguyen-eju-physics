@@ -1012,6 +1012,12 @@ goHome();
   window.ejuStudentLoadItems=async function(lessonId,type){
     try{
       const data=await readStudentItemsDirect(lessonId,type);
+      if(data.some(item=>item?.payload?._eju_legacy_clear_marker===true)){
+        window.__ejuStudentBackContext={lessonId,chapterId:window.__ejuCurrentDbChapter?.id};
+        window.__ejuStudentType=type;
+        el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><h1>${esc(TYPE_META[type]?.label||type)}</h1><p>${esc(window.__ejuCurrentDbLesson?.title_vi||'')}</p></div><div class="card">Nội dung mục này đã được Admin làm trống. Tên bài và hình ảnh vẫn được giữ nguyên.</div>`;
+        return;
+      }
       if(data.length){
         window.__ejuStudentBackContext={lessonId,chapterId:window.__ejuCurrentDbChapter?.id};
         window.__ejuStudentType=type;
@@ -1217,6 +1223,12 @@ goHome();
       const lesson=window.__ejuCurrentDbLesson?{data:window.__ejuCurrentDbLesson}:{data:(await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.data.id).eq('sort_order',cIndex+1).eq('visible',true).maybeSingle()).data};
       if(!lesson.data||lesson.data.visible===false)return callLegacyPhysicsModule(i);
       const rows=await readStudentItemsDirect(lesson.data.id,type);
+      if(rows.some(item=>item?.payload?._eju_legacy_clear_marker===true)){
+        window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};
+        window.__ejuStudentType=type;
+        el().innerHTML=`<button class="white back" onclick="openChapter(${pIndex},${cIndex})">← Quay lại danh sách bài</button><div class="chapter-head"><h1>${esc(TYPE_META[type]?.label||type)}</h1><p>${esc(window.__ejuCurrentDbLesson?.title_vi||'')}</p></div><div class="card">Nội dung mục này đã được Admin làm trống. Tên bài và hình ảnh vẫn được giữ nguyên.</div>`;
+        return;
+      }
       if(rows.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};window.__ejuStudentType=type;if(type==='vocab')renderCmsVocabFlashcards(rows);else if(type==='formula')renderCmsFormulaFlashcards(rows);else renderStudentItems(type,rows);return;}
       if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return;}
       if(type==='vocab'){const legacyVocab=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyVocab.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsVocabFlashcards(legacyVocab);return;}}
@@ -1656,7 +1668,89 @@ goHome();
       if(isAdmin())addChip(head,'Sửa chương',()=>editChapter(ch.id,partIndex));
       const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;const rows=[...document.querySelectorAll('.chapter-list .chapter-row')];
       rows.forEach((row,i)=>{const le=r.data?.[i];if(!le)return;if(!le.visible&&!isAdmin()){row.style.display='none';return;}const title=row.querySelector('.chapter-copy b'),sub=row.querySelector('.chapter-copy small'),img=row.querySelector('.chapter-illustration img');if(title)title.textContent=le.title_jp||'';if(sub)sub.textContent=le.title_vi||'';if(img&&le.image_url)img.src=le.image_url;if(isAdmin()){addChip(row,'Sửa bài',()=>editLesson(le.id,ch.id,i,partIndex));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,ch.id,ch.subject_id,true,partIndex));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}}});
-      if(isAdmin()){const title=document.querySelector('.chapter-section-title');if(title)addAdminBar(title.parentElement,'Bấm Sửa trên banner chương hoặc từng dòng bài học để thay tên, mô tả và ảnh ngay tại đây.','',null);}
+      if(isAdmin()){
+        const title=document.querySelector('.chapter-section-title');
+        if(title){
+          addAdminBar(title.parentElement,'Bấm Sửa trên banner chương hoặc từng dòng bài học để thay tên, mô tả và ảnh ngay tại đây.','',null);
+          if(Number(partIndex)===0){
+            const host=title.parentElement;
+            let clearButton=document.getElementById('ejuClearPhysicsLesson234Contents');
+            if(!clearButton){
+              clearButton=document.createElement('button');
+              clearButton.id='ejuClearPhysicsLesson234Contents';
+              clearButton.type='button';
+              clearButton.className='danger';
+              clearButton.style.cssText='display:inline-flex;align-items:center;gap:8px;margin:10px 0 14px;padding:10px 15px;border-radius:12px;font-weight:700';
+              clearButton.textContent='🧹 Xóa nội dung bài 2, 3, 4 (giữ tên và ảnh)';
+              const list=host.querySelector('.chapter-list');
+              if(list)host.insertBefore(clearButton,list);else title.insertAdjacentElement('afterend',clearButton);
+            }
+            clearButton.onclick=async()=>{
+              if(!isAdmin())return;
+              clearButton.disabled=true;
+              const oldText=clearButton.textContent;
+              try{
+                const fresh=await sb.from('eju_lessons').select('id,chapter_id,sort_order,title_jp,title_vi,image_url,visible').eq('chapter_id',ch.id).in('sort_order',[2,3,4]).order('sort_order');
+                if(fresh.error)throw fresh.error;
+                const targets=fresh.data||[];
+                if(!targets.length)throw new Error('Không tìm thấy bài có thứ tự 2, 3, 4 trong chương này.');
+                const listText=targets.map(le=>`${Number(le.sort_order)} · ${le.title_jp||''} — ${le.title_vi||''}`).join('\n');
+                const missing=[2,3,4].filter(n=>!targets.some(le=>Number(le.sort_order)===n));
+                const warning=missing.length?`\n\nLưu ý: không tìm thấy bài thứ tự ${missing.join(', ')}; chỉ các bài đang tồn tại mới được xử lý.`:'';
+                const ok=window.confirm('XÁC NHẬN XÓA NỘI DUNG BÀI 2, 3, 4\n\nSẽ xóa từ vựng, công thức, tập dịch, bài học, mô phỏng, bài tập và mọi nội dung CMS khác thuộc các bài sau:\n\n'+listText+'\n\nTên bài, ảnh minh họa, ID và thứ tự bài sẽ ĐƯỢC GIỮ NGUYÊN.\nKhông xóa chương cha hoặc bài 1.\nThao tác xóa nội dung không thể tự hoàn tác.'+warning+'\n\nBạn có chắc chắn muốn tiếp tục?');
+                if(!ok)return;
+                clearButton.textContent='Đang xóa nội dung…';
+                const types=['vocab','formula','translation','lesson','simulation','exercise'];
+                const completed=[];
+                for(const lesson of targets){
+                  const read=await sb.from('eju_learning_items').select('id,item_type,payload').eq('lesson_id',lesson.id);
+                  if(read.error)throw new Error(`Không đọc được nội dung bài ${lesson.sort_order}: ${read.error.message}`);
+                  const current=read.data||[];
+                  const existingMarkers=current.filter(item=>item?.payload?._eju_legacy_clear_marker===true);
+                  const markerTypes=new Set(existingMarkers.map(item=>item.item_type));
+                  const markerRows=types.filter(type=>!markerTypes.has(type)).map(type=>({
+                    chapter_id:ch.id,
+                    lesson_id:lesson.id,
+                    item_type:type,
+                    title:'Dữ liệu gốc đã được Admin làm trống',
+                    sort_order:999999,
+                    visible:true,
+                    payload:{_eju_legacy_clear_marker:true,cleared_by_admin:true,cleared_at:new Date().toISOString()},
+                    updated_at:new Date().toISOString()
+                  }));
+                  // Insert legacy-blocking markers first. If this fails, do not delete original content.
+                  if(markerRows.length){
+                    const inserted=await sb.from('eju_learning_items').insert(markerRows).select('id');
+                    if(inserted.error)throw new Error(`Không tạo được dấu làm trống cho bài ${lesson.sort_order}: ${inserted.error.message}`);
+                  }
+                  const contentIds=current.filter(item=>item?.payload?._eju_legacy_clear_marker!==true).map(item=>item.id).filter(Boolean);
+                  if(contentIds.length){
+                    const deleted=await sb.from('eju_learning_items').delete().in('id',contentIds).select('id');
+                    if(deleted.error)throw new Error(`Không xóa được nội dung bài ${lesson.sort_order}: ${deleted.error.message}`);
+                    if((deleted.data||[]).length!==contentIds.length)throw new Error(`Bài ${lesson.sort_order}: Supabase chỉ xác nhận xóa ${(deleted.data||[]).length}/${contentIds.length} mục. Kiểm tra quyền DELETE/RLS.`);
+                  }
+                  const verify=await sb.from('eju_learning_items').select('id,item_type,payload').eq('lesson_id',lesson.id);
+                  if(verify.error)throw new Error(`Không xác minh được bài ${lesson.sort_order}: ${verify.error.message}`);
+                  const left=(verify.data||[]).filter(item=>item?.payload?._eju_legacy_clear_marker!==true);
+                  const marked=new Set((verify.data||[]).filter(item=>item?.payload?._eju_legacy_clear_marker===true).map(item=>item.item_type));
+                  const missingTypes=types.filter(type=>!marked.has(type));
+                  if(left.length||missingTypes.length)throw new Error(`Bài ${lesson.sort_order}: còn ${left.length} mục hoặc thiếu dấu chặn dữ liệu cũ (${missingTypes.join(', ')}).`);
+                  completed.push(`Bài ${lesson.sort_order}`);
+                }
+                notifyInline(`Đã xóa nội dung ${completed.length}/${targets.length} bài (${completed.join(', ')}). Tên, ảnh và thứ tự bài được giữ nguyên.`);
+                await window.openPart(partIndex);
+              }catch(error){
+                console.error('Clear Physics lessons 2, 3, 4 contents',error);
+                notifyInline(`Chưa hoàn tất thao tác. ${error.message||error}`);
+                try{await window.openPart(partIndex)}catch(refreshError){console.warn('Could not refresh Physics lesson list',refreshError)}
+              }finally{
+                clearButton.disabled=false;
+                clearButton.textContent=oldText;
+              }
+            };
+          }
+        }
+      }
     }catch(e){console.warn('decorate chapter page',e)}
   }
   async function decorateModulePage(partIndex,lessonIndex){
@@ -2471,6 +2565,13 @@ goHome();
 .eju-inline-copy-check{display:flex!important;align-items:center;gap:8px;margin-top:12px!important}.eju-inline-copy-check input{width:auto!important;margin:0!important}
 @media(max-width:760px){.eju-inline-copy-chapter-chip{top:78px!important;right:7px!important;font-size:10px!important;padding:5px 8px!important}}
 </style>
+
+<style id="eju-clear-physics-lessons-234-style">
+#ejuClearPhysicsLesson234Contents{background:#fff1f0!important;color:#a32118!important;border:1px solid #e5aaa5!important;box-shadow:0 2px 8px rgba(155,44,44,.10)!important}
+#ejuClearPhysicsLesson234Contents:hover{background:#ffe3e0!important}
+#ejuClearPhysicsLesson234Contents:disabled{opacity:.65!important;cursor:wait!important}
+</style>
+
 </body></html>
 
 <style>

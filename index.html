@@ -1732,32 +1732,42 @@ goHome();
     renumberRows(tbody);
   }
   function renumberRows(tbody){[...tbody.querySelectorAll('tr')].forEach((r,i)=>{const cell=r.querySelector('.eju-row-index');if(cell)cell.textContent=i+1})}
-  // Recover the original Physics formulas into the new table editor without
-  // writing anything to Supabase until Admin explicitly presses Save.
-  async function legacyPhysicsFormulaRows(ctx,s){
-    if(!ctx||!s||!Array.isArray(parts)||!parts[0]?.chapters||ctx.lesson==null)return [];
+  // Recover legacy Physics content (formula, vocabulary, translation) into the
+  // spreadsheet editor. These rows are drafts only until Admin presses Save.
+  async function legacyPhysicsLessonIndex(ctx,s){
+    if(!ctx||!s||!Array.isArray(parts)||!parts[0]?.chapters||!ctx.lesson)return -1;
+    if(Number(ctx.chapter?.sort_order)!==1)return -1;
     const subject=await s.from('eju_subjects').select('slug').eq('id',ctx.subjectId).maybeSingle();
     if(subject.error)throw subject.error;
-    if(subject.data?.slug!=='physics')return [];
-    const lessonIndex=parts[0].chapters.findIndex(x=>String(x[1]||'').trim()===String(ctx.lesson.title_vi||'').trim());
-    if(lessonIndex<0||lessonIndex>3)return [];
-    const renderers=[renderCh1Formula,renderCh2Formula,renderCh3Formula,renderCh4Formula];
-    const renderer=renderers[lessonIndex];if(typeof renderer!=='function')return [];
-    const mount=app();if(!mount)return [];
+    if(subject.data?.slug!=='physics')return -1;
+    return parts[0].chapters.findIndex(x=>String(x[1]||'').trim()===String(ctx.lesson.title_vi||'').trim());
+  }
+  function legacyRenderToScratch(renderer,lessonIndex){
+    const mount=app();if(!mount||typeof renderer!=='function')return null;
     const savedHtml=mount.innerHTML,oldP=pIndex,oldC=cIndex,oldVisibility=mount.style.visibility;
-    let scratch;
+    const mathJax=window.MathJax,oldTypeset=mathJax?.typesetPromise,oldClear=mathJax?.typesetClear;
+    let scratch=null;
     try{
-      mount.style.visibility='hidden';pIndex=0;cIndex=lessonIndex;renderer();
-      scratch=document.createElement('div');scratch.innerHTML=mount.innerHTML;
+      mount.style.visibility='hidden';pIndex=0;cIndex=lessonIndex;
+      // Capture the raw TeX markup; do not let MathJax typeset the live admin page.
+      if(mathJax){mathJax.typesetPromise=()=>Promise.resolve();mathJax.typesetClear=()=>{}}
+      renderer();scratch=document.createElement('div');scratch.innerHTML=mount.innerHTML;
     }finally{
+      if(mathJax){mathJax.typesetPromise=oldTypeset;mathJax.typesetClear=oldClear}
       mount.innerHTML=savedHtml;pIndex=oldP;cIndex=oldC;mount.style.visibility=oldVisibility;
     }
-    const mathParts=node=>{
-      const raw=node?.innerHTML||'';const found=[...raw.matchAll(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g)]
-        .map(m=>(m[1]??m[2]??'').trim()).filter(Boolean);
-      if(found.length>1)return '\\begin{gathered}'+found.join('\\\\')+'\\end{gathered}';
-      return found[0]||'';
-    };
+    return scratch;
+  }
+  function legacyMathParts(node){
+    const raw=node?.innerHTML||'';
+    const found=[...raw.matchAll(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g)]
+      .map(m=>(m[1]??m[2]??'').trim()).filter(Boolean);
+    if(found.length>1)return '\\begin{gathered}'+found.join('\\\\')+'\\end{gathered}';
+    return found[0]||'';
+  }
+  function legacyFormulaRows(lessonIndex){
+    const renderers=[renderCh1Formula,renderCh2Formula,renderCh3Formula,renderCh4Formula];
+    const scratch=legacyRenderToScratch(renderers[lessonIndex],lessonIndex);if(!scratch)return [];
     const rows=[];
     const push=(jp,vi,latex,explanation='',variables='',units='',notes='')=>{
       if(!latex&&!explanation&&!variables&&!units)return;
@@ -1767,42 +1777,75 @@ goHome();
       const cards=[...scratch.querySelectorAll('div.card')];let sharedVariables='',sharedUnits='',sharedNotes='';
       const unitCard=cards.find(card=>card.querySelector(':scope > h2')?.textContent.includes('Đại lượng và đơn vị'));
       if(unitCard){
-        const unitRows=[...unitCard.querySelectorAll('tbody tr')];
         const vars=[],units=[];
-        unitRows.forEach(tr=>{const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.trim());if(cells.length>=4){vars.push(`${cells[0]}: ${cells[2]}`);units.push(`${cells[0]}: ${cells[3]}`)}});
+        [...unitCard.querySelectorAll('tbody tr')].forEach(tr=>{const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.trim());if(cells.length>=4){vars.push(`${cells[0]}: ${cells[2]}`);units.push(`${cells[0]}: ${cells[3]}`)}});
         sharedVariables=vars.join('; ');sharedUnits=units.join('; ');
-        const note=unitCard.querySelector('p')?.textContent?.trim();if(note)sharedNotes=note;
+        sharedNotes=unitCard.querySelector('p')?.textContent?.trim()||'';
       }
       cards.forEach(card=>{
         const h=card.querySelector(':scope > h2');if(!h||card===unitCard)return;
         const divs=[...card.querySelectorAll(':scope > div')];
         const jp=h.textContent.trim().replace(/^\d+\.\s*/,'');const vi=divs[0]?.textContent?.trim()||jp;
-        const latex=mathParts(divs[1]);
-        if(latex){push(jp,vi,latex,'',rows.length===0?sharedVariables:'',rows.length===0?sharedUnits:'',rows.length===0?sharedNotes:'');}
+        const latex=legacyMathParts(divs[1]);
+        if(latex)push(jp,vi,latex,'',rows.length===0?sharedVariables:'',rows.length===0?sharedUnits:'',rows.length===0?sharedNotes:'');
       });
     }else{
-      const cards=[...scratch.querySelectorAll('.ch2-formula-card')];
-      cards.forEach(card=>{
+      [...scratch.querySelectorAll('.ch2-formula-card')].forEach(card=>{
         const jp=card.querySelector(':scope > h2')?.textContent?.trim()||'';
         const vi=card.querySelector(':scope > .ch2-formula-vn')?.textContent?.trim()||jp;
         const body=card.querySelector('.ch2-formula-body');if(!body)return;
         const forceItems=[...body.querySelectorAll('.force-item')];
-        const formulaLines=[...body.querySelectorAll('.formula-line')];
-        if(forceItems.length||formulaLines.length){
-          formulaLines.forEach(line=>push(jp,vi,mathParts(line),body.querySelector(':scope > small')?.textContent||''));
+        if(forceItems.length){
+          const lines=[...body.querySelectorAll(':scope > .formula-line')];
+          lines.forEach(line=>push(jp,vi,legacyMathParts(line),body.querySelector(':scope > small')?.textContent||''));
           forceItems.forEach(item=>{
             const label=item.querySelector('b')?.textContent?.trim()||vi;
             const pair=label.split(/\s*[·•]\s*/);const subJp=pair.length>1?pair[0]:jp;const subVi=pair.length>1?pair.slice(1).join(' · '):label;
-            const formulaNode=item.querySelector('div');const explanation=item.querySelector('small')?.textContent?.trim()||'';
-            push(subJp,subVi,mathParts(formulaNode),explanation);
+            push(subJp,subVi,legacyMathParts(item.querySelector('div')),item.querySelector('small')?.textContent?.trim()||'');
           });
         }else{
-          const small=[...body.querySelectorAll('small')].map(x=>x.textContent.trim()).filter(Boolean).join('\n');
-          push(jp,vi,mathParts(body),small);
+          const explanation=[...body.querySelectorAll('small')].map(x=>x.textContent.trim()).filter(Boolean).join('\n');
+          push(jp,vi,legacyMathParts(body),explanation);
         }
       });
     }
     return rows;
+  }
+  function legacyVocabRows(lessonIndex){
+    let lists=[];
+    if(lessonIndex===0)lists=[{rows:ch1PhysicsVocab,kind:'Thuật ngữ Vật lý'},{rows:ch1AuxVocab,kind:'Từ vựng bổ trợ dịch đề'}];
+    else if(lessonIndex===1)lists=[{rows:ch2PhysicsVocab,kind:'Thuật ngữ Vật lý'}];
+    else if(lessonIndex===2)lists=[{rows:ch3Vocab,kind:'Thuật ngữ Vật lý'}];
+    else if(lessonIndex===3)lists=[{rows:ch4Vocab,kind:'Thuật ngữ Vật lý'}];
+    const out=[];
+    lists.forEach(group=>(group.rows||[]).forEach(x=>{
+      const aux=group.rows===ch1AuxVocab;
+      const payload=aux
+        ?{japanese:x[0]||'',kana:x[1]||'',hanviet:'',meaning:x[2]||'',part_of_speech:'',explanation:'',example_jp:x[3]||'',example_vi:x[4]||'',notes:group.kind,image_url:''}
+        :{japanese:x[0]||'',kana:x[1]||'',hanviet:x[2]||'',meaning:x[3]||'',part_of_speech:'',explanation:x[4]||'',example_jp:x[5]||'',example_vi:x[6]||'',notes:group.kind,image_url:''};
+      if(payload.japanese||payload.meaning)out.push({payload,sort_order:out.length+1,visible:true});
+    }));
+    return out;
+  }
+  function legacyTranslationRows(lessonIndex){
+    const renderers=[renderCh1Translation,renderCh2Translation,renderCh3Translation,renderCh4Translation];
+    const scratch=legacyRenderToScratch(renderers[lessonIndex],lessonIndex);if(!scratch)return [];
+    const out=[];
+    [...scratch.querySelectorAll('.card')].forEach(card=>{
+      const jp=card.querySelector('.jp')?.textContent?.trim()||'';
+      const vi=card.querySelector('.translation-large.vn,.vn')?.textContent?.trim()||'';
+      if(!jp&&!vi)return;
+      out.push({payload:{japanese:jp,kana:'',vietnamese:vi,vocab_hanviet:'',grammar:'',notes:'Câu dịch từ nội dung Vật lý cũ',image_url:''},sort_order:out.length+1,visible:true});
+    });
+    return out;
+  }
+  async function legacyPhysicsContentRows(ctx,s,type){
+    const lessonIndex=await legacyPhysicsLessonIndex(ctx,s);
+    if(lessonIndex<0||lessonIndex>3)return [];
+    if(type==='formula')return legacyFormulaRows(lessonIndex);
+    if(type==='vocab')return legacyVocabRows(lessonIndex);
+    if(type==='translation')return legacyTranslationRows(lessonIndex);
+    return [];
   }
   async function openTableEditor(lessonId,type){
     if(!isAdmin())throw new Error('Chỉ Admin mới được chỉnh sửa nội dung.');
@@ -1811,8 +1854,8 @@ goHome();
     const q=await s.from('eju_learning_items').select('*').eq('lesson_id',lessonId).eq('item_type',type).order('sort_order');if(q.error)throw q.error;
     const label=MODULES.find(x=>x.type===type)?.label||type;
     let rows=q.data||[];let recoveredLegacy=false;
-    if(!rows.length&&type==='formula'){
-      const legacyRows=await legacyPhysicsFormulaRows(ctx,s);
+    if(!rows.length&&['formula','vocab','translation'].includes(type)){
+      const legacyRows=await legacyPhysicsContentRows(ctx,s,type);
       if(legacyRows.length){rows=legacyRows;recoveredLegacy=true;}
     }
     let root=document.getElementById('ejuInlineContentEditorRoot');if(!root){root=document.createElement('div');root.id='ejuInlineContentEditorRoot';document.body.appendChild(root)}
@@ -1842,7 +1885,11 @@ goHome();
           const sortOrder=Math.max(1,Number(tr.querySelector('[data-key="sort_order"]')?.value)||1),visible=!!tr.querySelector('[data-key="visible"]')?.checked;
           const body={chapter_id:ctx.chapter.id,lesson_id:ctx.lesson.id,item_type:type,title:titleFor(type,payload),sort_order:sortOrder,visible,payload,updated_at:new Date().toISOString()};
           const r=id?await s.from('eju_learning_items').update(body).eq('id',id).select('id').maybeSingle():await s.from('eju_learning_items').insert(body).select('id').single();
-          if(r.error)throw r.error;if(id&&!r.data)throw new Error('Không có dòng nào được cập nhật; kiểm tra chính sách ghi Admin trong Supabase.');saved++;
+          if(r.error)throw r.error;
+          if(id&&!r.data)throw new Error('Không có dòng nào được cập nhật; kiểm tra chính sách ghi Admin trong Supabase.');
+          // Remember each successful insert in the open table so a retry cannot duplicate it.
+          if(!id&&r.data?.id){tr.dataset.id=r.data.id;tr.dataset.new='0'}
+          saved++;
         }
         status.textContent=`Đã lưu ${saved} dòng, xóa ${deleted}, bỏ qua ${skipped} dòng trống.`;toast(`Đã lưu ${label}: ${saved} dòng; xóa ${deleted}.`);close();
         if((app()?.querySelector('.eju-student-items,.ch1fc-card,.eju-student-item'))&&typeof window.ejuStudentLoadItems==='function')await window.ejuStudentLoadItems(lessonId,type);

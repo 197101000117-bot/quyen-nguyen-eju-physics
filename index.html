@@ -2416,3 +2416,13 @@ main#app{padding-left:clamp(16px,2vw,32px)!important;padding-right:clamp(16px,2v
 @media(max-width:1050px){.eju-student-chapter{min-height:260px!important}.eju-student-chapter>b{font-size:22px!important}.eju-student-chapter>strong{font-size:24px!important}}
 @media(max-width:760px){.eju-student-chapter{min-height:220px!important;aspect-ratio:16/9!important;border-radius:14px!important}.eju-student-chapter>b,.eju-student-chapter>strong,.eju-student-chapter>small{left:15px!important;right:12px!important}.eju-student-chapter>b{top:16px!important;font-size:17px!important}.eju-student-chapter>strong{top:49px!important;font-size:19px!important}.eju-student-chapter>small{bottom:14px!important;font-size:12px!important}.course-tile{aspect-ratio:16/9!important;min-height:0!important}.course-tile .tile-label{left:15px!important;top:15px!important;max-width:85%!important}.course-tile .tile-label b{font-size:18px!important}.course-tile .tile-label small{font-size:13px!important}}
 </style>
+
+<style id="eju-overlap-emergency-fix-20261130">
+/* Hard reset spacing and grid sizing for student chapter tiles */
+.eju-student-chapter-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:24px!important;row-gap:24px!important;gap:24px!important;width:100%!important;box-sizing:border-box!important;padding:0 12px!important;margin:24px 0!important;align-items:stretch!important}
+.eju-student-chapter-grid>*{min-width:0!important;width:auto!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important}
+.eju-student-chapter{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;isolation:isolate!important}
+.eju-student-chapter .eju-inline-edit-chip,.eju-student-chapter .eju-inline-hidden-flag,.eju-student-chapter .eju-chapter-delete{box-sizing:border-box!important}
+@media(max-width:1050px){.eju-student-chapter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:20px!important}}
+@media(max-width:650px){.eju-student-chapter-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important;padding:0 6px!important}}
+</style>

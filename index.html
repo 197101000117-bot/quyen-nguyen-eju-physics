@@ -1392,6 +1392,73 @@ goHome();
     const run=e=>{e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>handler()).catch(err=>{console.error('EJU delete record',err);notifyInline('Không xóa được: '+(err?.message||err))})};
     b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
   }
+  function addCopyChapterChip(parent,chapterId,subjectId){
+    if(!parent||parent.querySelector(':scope > .eju-inline-copy-chapter-chip'))return;
+    parent.classList.add('eju-inline-edit-anchor');
+    const b=document.createElement('button');b.type='button';b.className='eju-inline-copy-chapter-chip';b.textContent='⧉ Sao chép chương';
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();copyChapterFromLanding(chapterId,subjectId).catch(err=>{console.error('EJU copy chapter',err);notifyInline('Không sao chép được: '+(err?.message||err))})});
+    parent.appendChild(b);
+  }
+  const copySlug=value=>String(value||'chapter').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'chapter';
+  function getCopyModal(){let host=document.getElementById('ejuInlineCopyChapterModal');if(!host){host=document.createElement('div');host.id='ejuInlineCopyChapterModal';document.body.appendChild(host)}return host}
+  async function copyChapterFromLanding(chapterId,sourceSubjectId){
+    if(!isAdmin())throw new Error('Chỉ Admin mới được sao chép chương.');
+    if(!sb)throw new Error('Chưa kết nối Supabase.');
+    const [chapterResult,subjectsResult]=await Promise.all([
+      sb.from('eju_chapters').select('*').eq('id',chapterId).single(),
+      sb.from('eju_subjects').select('id,name_vi,name_jp,slug').order('sort_order')
+    ]);
+    if(chapterResult.error)throw chapterResult.error;
+    if(subjectsResult.error)throw subjectsResult.error;
+    const source=chapterResult.data,subjects=subjectsResult.data||[];
+    if(!subjects.length)throw new Error('Không tải được danh sách môn học đích.');
+    const host=getCopyModal();
+    const options=subjects.map(x=>`<option value="${escInline(x.id)}" ${String(x.id)===String(sourceSubjectId||source.subject_id)?'selected':''}>${escInline(x.name_vi||x.name_jp||'Môn học')}</option>`).join('');
+    host.innerHTML=`<div class="eju-inline-modal-backdrop" data-eju-copy-backdrop><div class="eju-inline-modal" role="dialog" aria-modal="true" aria-labelledby="ejuInlineCopyTitle"><h2 id="ejuInlineCopyTitle">Sao chép chương</h2><p class="hint">Sao chép toàn bộ bài học và nội dung trong chương sang môn được chọn. Dữ liệu gốc sẽ được giữ nguyên.</p><label>Chương nguồn<input value="${escInline(source.title_vi||source.title_jp||'')}" disabled></label><label>Môn học đích<select id="ejuInlineCopyTarget">${options}</select></label><label class="eju-inline-copy-check"><input id="ejuInlineCopySuffix" type="checkbox" checked> Thêm “(Bản sao)” vào tên chương</label><div class="eju-inline-modal-actions"><button type="button" class="primary" id="ejuInlineCopyConfirm">Sao chép toàn bộ</button><button type="button" class="secondary" id="ejuInlineCopyCancel">Hủy</button></div><div id="ejuInlineCopyStatus" class="hint" aria-live="polite"></div></div></div>`;
+    const close=()=>{host.innerHTML=''};
+    host.querySelector('[data-eju-copy-backdrop]').addEventListener('click',e=>{if(e.target===e.currentTarget)close()});
+    host.querySelector('#ejuInlineCopyCancel').addEventListener('click',close);
+    host.querySelector('#ejuInlineCopyConfirm').addEventListener('click',async()=>{
+      const confirmButton=host.querySelector('#ejuInlineCopyConfirm'),status=host.querySelector('#ejuInlineCopyStatus');
+      const targetId=host.querySelector('#ejuInlineCopyTarget')?.value;
+      const addSuffix=!!host.querySelector('#ejuInlineCopySuffix')?.checked;
+      if(!targetId){status.textContent='Hãy chọn môn học đích.';return}
+      confirmButton.disabled=true;confirmButton.textContent='Đang sao chép…';status.textContent='Đang sao chép chương, bài học và nội dung…';
+      let createdChapter=null;const createdLessonIds=[];
+      try{
+        const lessonResult=await sb.from('eju_lessons').select('*').eq('chapter_id',source.id).order('sort_order');
+        if(lessonResult.error)throw lessonResult.error;
+        const sourceLessons=lessonResult.data||[];
+        const oldLessonIds=sourceLessons.map(x=>x.id);
+        let sourceItems=[];
+        if(oldLessonIds.length){const itemResult=await sb.from('eju_learning_items').select('*').in('lesson_id',oldLessonIds).order('sort_order');if(itemResult.error)throw itemResult.error;sourceItems=itemResult.data||[];}
+        const maxResult=await sb.from('eju_chapters').select('sort_order').eq('subject_id',targetId).order('sort_order',{ascending:false}).limit(1);
+        if(maxResult.error)throw maxResult.error;
+        const strip=row=>{const x={...row};delete x.id;delete x.created_at;delete x.updated_at;return x};
+        const chapterBody=strip(source);chapterBody.subject_id=targetId;chapterBody.slug=`${copySlug(source.slug||source.title_vi)}-copy-${Date.now()}`;chapterBody.sort_order=(Number(maxResult.data?.[0]?.sort_order)||0)+1;
+        if(addSuffix)chapterBody.title_vi=`${source.title_vi||source.title_jp||'Chương'} (Bản sao)`;
+        const ci=await sb.from('eju_chapters').insert(chapterBody).select('*').single();if(ci.error)throw ci.error;createdChapter=ci.data;
+        const newLessonByOldId={};
+        for(let i=0;i<sourceLessons.length;i++){
+          const old=sourceLessons[i],body=strip(old);body.chapter_id=createdChapter.id;body.slug=`${copySlug(old.slug||old.title_vi)}-copy-${Date.now()}-${i+1}`;
+          const li=await sb.from('eju_lessons').insert(body).select('*').single();if(li.error)throw li.error;
+          newLessonByOldId[old.id]=li.data.id;createdLessonIds.push(li.data.id);
+        }
+        if(sourceItems.length){
+          const cloned=sourceItems.map(item=>{const body=strip(item);body.chapter_id=createdChapter.id;body.lesson_id=newLessonByOldId[item.lesson_id];if(Object.prototype.hasOwnProperty.call(body,'subject_id'))body.subject_id=targetId;return body}).filter(x=>x.lesson_id);
+          if(cloned.length){const ir=await sb.from('eju_learning_items').insert(cloned);if(ir.error)throw ir.error;}
+        }
+        close();
+        const target=subjects.find(x=>String(x.id)===String(targetId));
+        notifyInline(`Đã sao chép chương cùng ${sourceLessons.length} bài học và ${sourceItems.length} mục nội dung đến ${target?.name_vi||'môn đã chọn'}.`);
+        if(typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(targetId);
+        else if(typeof window.ejuContentHome==='function'&&document.getElementById('ejuAdminBody')){try{await window.ejuContentHome()}catch(_){location.reload()}}
+      }catch(err){
+        try{if(createdChapter){await sb.from('eju_learning_items').delete().eq('chapter_id',createdChapter.id);if(createdLessonIds.length)await sb.from('eju_lessons').delete().in('id',createdLessonIds);await sb.from('eju_chapters').delete().eq('id',createdChapter.id)}}catch(rollbackErr){console.warn('EJU copy rollback failed',rollbackErr)}
+        confirmButton.disabled=false;confirmButton.textContent='Thử sao chép lại';status.textContent='Chưa sao chép được: '+(err?.message||err);throw err;
+      }
+    });
+  }
   async function deleteChapterRecord(chapterId,subjectId){
     if(!isAdmin())return;
     if(!window.confirm('Xóa chương này khỏi môn học? Thao tác có thể xóa hoặc bị ràng buộc bởi các bài học và nội dung liên quan theo cấu hình Supabase. Bạn có chắc chắn muốn tiếp tục?'))return;
@@ -1571,7 +1638,7 @@ goHome();
         if(!ch.visible&&!isAdmin()){card.style.display='none';return;}
         const img=card.querySelector('img');if(img&&ch.image_url)img.src=ch.image_url;
         const label=card.querySelector('.tile-label');if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=ch.title_jp||'';if(sm)sm.textContent=ch.title_vi||'';}
-        if(isAdmin()){addChip(card,'Sửa chương',()=>editChapter(ch.id,i));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}}
+        if(isAdmin()){addChip(card,'Sửa chương',()=>editChapter(ch.id,i));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));addCopyChapterChip(card,ch.id,subjectId);if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}}
       }else if(i===5){
         const tile=(tileResult.data||[]).find(x=>x.tile_key==='past');
         if(tile){const img=card.querySelector('img'),label=card.querySelector('.tile-label');if(tile.image_url&&img)img.src=tile.image_url;if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=tile.title_jp||'';if(sm)sm.textContent=tile.title_vi||'';}if(!tile.visible&&!isAdmin())card.style.display='none';}
@@ -1613,7 +1680,7 @@ goHome();
         const cover=card.querySelector('.eju-student-chapter-icon');
         if(cover&&ch.image_url)cover.outerHTML=`<span class="eju-student-chapter-cover"><img src="${escInline(ch.image_url)}" alt="${escInline(ch.title_vi)}"></span>`;
         const jp=card.querySelector('b'),vn=card.querySelector('strong');if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';
-        addChip(card,'Sửa chương',()=>editChapter(ch.id,i,false,subjectId,'subject'));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));
+        addChip(card,'Sửa chương',()=>editChapter(ch.id,i,false,subjectId,'subject'));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));addCopyChapterChip(card,ch.id,subjectId);
         if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag)}
       });
       const head=document.querySelector('#app .hero');if(head)addAdminBar(head,'Bấm Sửa ngay trên từng thẻ chương để đổi tên và ảnh.','',null);
@@ -2179,6 +2246,13 @@ goHome();
 .eju-formula-choice{align-items:center!important;justify-content:center!important;min-height:70px}
 .eju-formula-choice-math{font-size:22px!important;color:#1b658d!important;text-align:center!important}
 @media(max-width:700px){.eju-vocab-quiz-card,.eju-formula-quiz-card{padding:14px!important}.eju-quiz-term{font-size:32px}.eju-vocab-choice{font-size:17px!important}.eju-formula-choice-math{font-size:18px!important}}
+</style>
+
+<style id="eju-inline-copy-chapter-style">
+.eju-inline-copy-chapter-chip{position:absolute!important;z-index:10002!important;top:82px!important;right:10px!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:29px;padding:6px 11px!important;border-radius:999px!important;background:#eaf6ff!important;color:#155b85!important;border:1px solid #9fc9e2!important;box-shadow:0 3px 12px #12344a30!important;font-size:11px!important;font-weight:700!important;cursor:pointer!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;white-space:nowrap!important}
+.eju-inline-copy-chapter-chip:hover{background:#d8edfb!important;transform:translateY(-1px)}
+.eju-inline-copy-check{display:flex!important;align-items:center;gap:8px;margin-top:12px!important}.eju-inline-copy-check input{width:auto!important;margin:0!important}
+@media(max-width:760px){.eju-inline-copy-chapter-chip{top:78px!important;right:7px!important;font-size:10px!important;padding:5px 8px!important}}
 </style>
 </body></html>
 

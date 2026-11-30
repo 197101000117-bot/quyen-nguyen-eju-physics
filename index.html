@@ -204,7 +204,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
       <button class="side-link active" id="navHome" onclick="goHome()"><span class="side-icon">⌂</span><span>Trang chủ</span></button>
       <section class="side-section">
         <div class="side-heading"><button class="side-link" type="button" onclick="toggleStudyMenu()"><span class="side-icon">▤</span><span>Môn học</span></button><span class="side-caret" id="studyCaret">⌃</span></div>
-        <div class="side-subnav" id="studySubnav"><small style="padding:10px;color:#718394">Đang tải danh sách môn học…</small></div>
+        <div class="side-subnav" id="studySubnav"><small style="padding:10px;color:#718394">Đang kết nối danh sách môn học…</small></div>
       </section>
       <button class="side-link" onclick="showProgress()"><span class="side-icon">▥</span><span>Tiến độ học tập</span></button>
       <button class="side-link" onclick="showSupport()"><span class="side-icon">◉</span><span>Hỗ trợ</span></button>
@@ -216,7 +216,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
 </div>
 <footer>EJU 数学 物理 化学 生物 · Học tập bằng tiếng Nhật</footer>
 <script>
-/* EJU staging V8: Supabase public reads use apikey query param to avoid browser preflight. */
+/* EJU staging V8: Supabase public reads use the Supabase JS client. */
 /* Supabase connection. If Supabase returns "Invalid API key" while the Publishable key appears correct,
    try the project's LEGACY anon public key from Project Settings > API Keys. Never use Secret/Service Role keys. */
 const SUPABASE_URL="https://rwdwmcllhmenrpjdzfsj.supabase.co", SUPABASE_ANON_KEY="sb_publishable_YCKjxcR40-EC1-0LfikaHA_8VnSaSnm";
@@ -531,7 +531,43 @@ async function approveRequest(id,email){if(!confirm('Cấp quyền cho '+email+'
 async function adminAdd(){let raw=document.getElementById('newEmail').value.trim(),n=document.getElementById('newNote').value.trim(),m=document.getElementById('adminMsg');if(!raw){m.innerText='Nhập email trước.';return}let emails=[...new Set(raw.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))];let invalid=emails.filter(e=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));if(invalid.length){m.innerText='Email chưa hợp lệ: '+invalid.join(', ');return}m.innerText='Đang cấp quyền cho '+emails.length+' email...';let failed=[];for(let e of emails){let r=await sb.rpc('admin_add_email',{p_email:e,p_note:n});if(r.error)failed.push(e+' — '+r.error.message)}if(failed.length){m.innerText='Đã xử lý '+(emails.length-failed.length)+'/'+emails.length+' email. Lỗi: '+failed.join(' | ');await showAdmin()}else{m.innerText='Đã cấp quyền thành công cho '+emails.length+' học viên cùng lớp/ghi chú: '+(n||'(không ghi chú)');await showAdmin()}}
 async function adminDeactivate(e){if(!confirm('Khóa quyền truy cập email '+e+'?'))return;let r=await sb.rpc('admin_deactivate_email',{p_email:e});if(r.error)alert(r.error.message);else showAdmin()}
 async function adminActivate(e){if(!confirm('Mở lại quyền truy cập email '+e+'?'))return;let r=await sb.rpc('admin_add_email',{p_email:e,p_note:'Kích hoạt lại'});if(r.error)alert(r.error.message);else showAdmin()}
-if(sb){sb.auth.onAuthStateChange((event,s)=>{sessionUser=s?.user||null;setTimeout(()=>refreshPermissions(),0)});sb.auth.getSession().then(({data})=>{sessionUser=data.session?.user||null;refreshPermissions()})}
+let ejuAuthHandlersBound=false;
+function ejuBindSupabaseAuthHandlers(){
+  if(!sb||ejuAuthHandlersBound)return;
+  ejuAuthHandlersBound=true;
+  sb.auth.onAuthStateChange((event,s)=>{sessionUser=s?.user||null;setTimeout(()=>refreshPermissions(),0)});
+  sb.auth.getSession().then(({data,error})=>{
+    if(error)console.warn('Không đọc được phiên Supabase:',error);
+    sessionUser=data?.session?.user||null;
+    return refreshPermissions();
+  }).catch(e=>console.warn('Không khởi tạo được phiên đăng nhập:',e));
+}
+async function ejuEnsureSupabaseClient(){
+  if(!window.supabase?.createClient){
+    const sources=[
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+      'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+    ];
+    for(const src of sources){
+      if(window.supabase?.createClient)break;
+      await new Promise(resolve=>{
+        let done=false;
+        const finish=()=>{if(done)return;done=true;resolve()};
+        const script=document.createElement('script');
+        script.src=src;script.async=true;script.onload=finish;script.onerror=finish;
+        document.head.appendChild(script);
+        setTimeout(finish,9000);
+      });
+    }
+  }
+  if(!sb&&window.supabase?.createClient){
+    try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}
+    catch(e){console.error('Không tạo được Supabase client:',e);sb=null}
+  }
+  ejuBindSupabaseAuthHandlers();
+  return sb;
+}
+ejuBindSupabaseAuthHandlers();
 
 goHome();
 </script>
@@ -744,16 +780,20 @@ goHome();
     {id:'fallback-support',label:'Hỗ trợ',icon:'◉',route_type:'support',route_value:'',sort_order:4,visible:true,subject_id:null},
     {id:'fallback-settings',label:'Cài đặt',icon:'⚙',route_type:'settings',route_value:'',sort_order:5,visible:true,subject_id:null}
   ];
-  // Public read helper: send the Supabase publishable key using the documented apikey header.
-  // Avoid placing the key in query parameters; PostgREST authenticates API keys via headers.
+  // Public reads use the Supabase JS client so both apikey and Authorization
+  // headers are generated correctly. A missing CDN client is retried before rendering.
   async function ejuPublicRestRead(table, query='select=*&order=sort_order.asc'){
     const safeTable=String(table||'').replace(/[^a-z0-9_]/gi,'');
     if(!safeTable)throw new Error('Tên bảng không hợp lệ');
-    const url=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+safeTable+'?'+query;
-    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json','apikey':SUPABASE_ANON_KEY}});
-    const body=await response.text();
-    if(!response.ok)throw new Error('Supabase '+response.status+': '+body.slice(0,350));
-    try{return body?JSON.parse(body):[]}catch(e){throw new Error('Supabase trả về dữ liệu không phải JSON: '+body.slice(0,180))}
+    await ejuEnsureSupabaseClient();
+    if(!sb)throw new Error('Không tải được thư viện Supabase JS. Kiểm tra kết nối tới CDN hoặc mạng Internet.');
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const result=await sb.from(safeTable).select('*').order('sort_order',{ascending:true}).abortSignal(controller.signal);
+      if(result.error)throw result.error;
+      return result.data||[];
+    }finally{clearTimeout(timer)}
   }
   async function ejuReadPublicTable(table){
     try{
@@ -765,24 +805,18 @@ goHome();
     publicHome.loadError='';
     publicHome.subjects=[];publicHome.banners=[];publicHome.sections=[];
     publicHome.navigation=defaultEjuNavigation();
-    if(!sb){publicHome.loadError='Chưa kết nối Supabase. Kiểm tra URL và Publishable key của Staging.';return;}
-    // Subjects are the critical part of the landing page. Fetch them independently,
-    // without waiting for optional banner/menu/section tables.
     try{
-      let subjectRows=null;
-      // Use the same simple GET as the manually verified Supabase URL.
-      // Do not attach apikey/Authorization custom headers here: they trigger a
-      // browser preflight; the publishable key is supplied as a query parameter.
-      subjectRows=await ejuPublicRestRead('eju_subjects','select=*&order=sort_order.asc');
+      await ejuEnsureSupabaseClient();
+      if(!sb)throw new Error('Không khởi tạo được kết nối Supabase. Có thể trình duyệt đang chặn CDN của thư viện Supabase.');
+      const subjectRows=await ejuPublicRestRead('eju_subjects','select=*&order=sort_order.asc');
       publicHome.subjects=(Array.isArray(subjectRows)?subjectRows:[]).filter(x=>x.visible===true||x.visible==='true'||x.visible===1);
-      if(!publicHome.subjects.length)throw new Error('Supabase trả về 0 môn đang hiển thị.');
-    }catch(restError){
-      publicHome.loadError='Không tải được danh sách môn học: '+(restError?.message||restError);
-      console.error(publicHome.loadError,restError);
+      if(!publicHome.subjects.length)throw new Error('Đã kết nối Supabase nhưng không tìm thấy môn học có trạng thái hiển thị. Kiểm tra cột visible trong bảng eju_subjects.');
+    }catch(loadError){
+      publicHome.loadError='Không tải được danh sách môn học: '+(loadError?.message||loadError);
+      console.error(publicHome.loadError,loadError);
       publicHome.subjects=[];
     }
-    // Render the five-subject hub and left navigation immediately, before optional CMS
-    // tables are read. A missing banners/navigation/sections table must never hide courses.
+    // Always replace the loading placeholder with either the subject list or a clear error.
     ejuPublicSubjectHub();
     ejuPublicNavigation();
     const [banners,navigation,sections]=await Promise.all([
@@ -811,7 +845,7 @@ goHome();
     const active=localStorage.getItem('eju_student_subject_id')||'';
     const sorted=publicHome.subjects.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
     const introData=JSON.parse(localStorage.getItem('eju_home_intro_custom')||'{}');
-    hub.innerHTML=`<section class="eju-home-intro-card"><div class="eju-home-intro-media">${introData.image?`<img src="${esc(introData.image)}" alt="Giới thiệu khóa học">`:''}</div><div class="eju-home-intro-copy"><h2>${esc(introData.title||'Giới thiệu khóa học EJU')}</h2><div class="eju-home-intro-body">${esc(introData.body||'Khóa học giúp xây dựng nền tảng kiến thức, từ vựng chuyên ngành và kỹ năng đọc hiểu đề EJU. Khóa học nâng cao tập trung củng cố kiến thức, luyện vận dụng và chiến lược làm bài.').replace(/\n/g,'<br>')}</div>${isAdmin()?`<button class="eju-home-intro-edit" onclick="ejuEditHomeIntro()">✎ Sửa giới thiệu</button>`:''}</div></section><div class="eju-public-subject-head"><div><span class="small">EJU · LEARNING PLATFORM</span><h2>Chọn môn học</h2><p>Chọn môn để xem chương trình và bài học.</p></div></div><div class="eju-public-subject-grid">${sorted.map(x=>{const image=trustedUrl(x.banner_image_url);const accent=/^#[0-9a-f]{6}$/i.test(x.accent_color||'')?x.accent_color:'#315d78';const cover=image?`background-image:linear-gradient(120deg,rgba(16,43,64,.58),rgba(16,43,64,.12)),url('${esc(image)}')`:`background:linear-gradient(135deg,${accent},${accent}bb)`;return `<button class="eju-public-subject-card ${x.id===active?'selected':''}" onclick="ejuOpenStudentSubject('${x.id}')"><span class="eju-subject-card-cover" style="${cover}"><span>${esc(x.icon||'📘')}</span></span><span class="eju-subject-card-copy"><b>${esc(x.name_vi)}</b><small>${esc(x.name_jp||'')}${x.description?' · '+esc(x.description):''}</small></span><span class="subject-arrow">→</span></button>`}).join('')||`<div class="card">${esc(publicHome.loadError||'Chưa có môn học đang hiển thị.')}</div>`}</div>`;
+    hub.innerHTML=`<section class="eju-home-intro-card"><div class="eju-home-intro-media">${introData.image?`<img src="${esc(introData.image)}" alt="Giới thiệu khóa học">`:''}</div><div class="eju-home-intro-copy"><h2>${esc(introData.title||'Giới thiệu khóa học EJU')}</h2><div class="eju-home-intro-body">${esc(introData.body||'Khóa học giúp xây dựng nền tảng kiến thức, từ vựng chuyên ngành và kỹ năng đọc hiểu đề EJU. Khóa học nâng cao tập trung củng cố kiến thức, luyện vận dụng và chiến lược làm bài.').replace(/\n/g,'<br>')}</div>${isAdmin()?`<button class="eju-home-intro-edit" onclick="ejuEditHomeIntro()">✎ Sửa giới thiệu</button>`:''}</div></section><div class="eju-public-subject-head"><div><span class="small">EJU · LEARNING PLATFORM</span><h2>Chọn môn học</h2><p>Chọn môn để xem chương trình và bài học.</p></div></div><div class="eju-public-subject-grid">${sorted.map(x=>{const image=trustedUrl(x.banner_image_url);const accent=/^#[0-9a-f]{6}$/i.test(x.accent_color||'')?x.accent_color:'#315d78';const cover=image?`background-image:linear-gradient(120deg,rgba(16,43,64,.58),rgba(16,43,64,.12)),url('${esc(image)}')`:`background:linear-gradient(135deg,${accent},${accent}bb)`;return `<button class="eju-public-subject-card ${x.id===active?'selected':''}" onclick="ejuOpenStudentSubject('${x.id}')"><span class="eju-subject-card-cover" style="${cover}"><span>${esc(x.icon||'📘')}</span></span><span class="eju-subject-card-copy"><b>${esc(x.name_vi)}</b><small>${esc(x.name_jp||'')}${x.description?' · '+esc(x.description):''}</small></span><span class="subject-arrow">→</span></button>`}).join('')||`<div class="card"><p>${esc(publicHome.loadError||'Chưa có môn học đang hiển thị.')}</p><button class="secondary" type="button" onclick="goHome()">Thử tải lại</button></div>`}</div>`;
     const section=ejuPublicSection('home-courses');const title=hub.querySelector('h2');if(section&&title){title.textContent=section.title||title.textContent;const intro=hub.querySelector('p');if(intro)intro.textContent=section.subtitle||'Chọn một trong 5 môn để xem chương trình và bài học.';}
     const intro=ejuPublicSection('home-intro');const introEl=document.querySelector('.home-intro');if(introEl){const h=introEl.querySelector('h3'),p=introEl.querySelector('p');if(h)h.textContent=intro?.title||'Học tập EJU theo từng môn';if(p)p.textContent=intro?.body||intro?.subtitle||'Chọn Toán 1, Toán 2, Lý, Hóa hoặc Sinh để mở chương trình học. Mỗi môn có nội dung, bài tập và mô phỏng riêng.';}
   }

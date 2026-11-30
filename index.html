@@ -667,7 +667,7 @@ goHome();
   window.ejuCloseModal=()=>{const m=$('#ejuContentModal');if(m)m.innerHTML='';window.__ejuFormSave=null};
   window.ejuSaveModal=async()=>{try{await window.__ejuFormSave?.();ejuCloseModal();await renderContentNav()}catch(e){notify('Không lưu được: '+e.message)}};
   const simpleFields=[['title_jp','Tên tiếng Nhật'],['title_vi','Tên tiếng Việt'],['description','Mô tả',1]];
-  window.ejuAddChapter=()=>{const next=Math.max(0,...S.chapters.map(x=>Number(x.sort_order)||0))+1;formModal('Thêm chương',simpleFields,{title_jp:'',title_vi:'',description:''},async()=>{const v=readFields(simpleFields);if(!v.title_vi.trim())throw new Error('Cần nhập tên chương tiếng Việt');const r=await sb.from('eju_chapters').insert({subject_id:S.subjectId,slug:slug(v.title_vi)+'-'+Date.now(),title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,sort_order:next,visible:true});if(r.error)throw r.error;await refreshContentSeed()})};
+  window.ejuAddChapter=()=>{const next=Math.max(0,...S.chapters.map(x=>Number(x.sort_order)||0))+1;const fields=[...simpleFields,['starter','Mẫu bố cục (physics / chemistry / biology / blank)']];formModal('Thêm chương · có mẫu bố cục',fields,{title_jp:'',title_vi:'',description:'',starter:'physics'},async()=>{const v=readFields(fields);if(!v.title_vi.trim())throw new Error('Cần nhập tên chương tiếng Việt');const r=await sb.from('eju_chapters').insert({subject_id:S.subjectId,slug:slug(v.title_vi)+'-'+Date.now(),title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,sort_order:next,visible:true}).select().single();if(r.error)throw r.error;const template=String(v.starter||'blank').toLowerCase();if(template!=='blank'){const starterLessons=[['語彙','Từ vựng'],['公式','Công thức'],['翻訳','Luyện dịch'],['演習','Bài tập ứng dụng'],['実験','Thí nghiệm mô phỏng']];const inserts=starterLessons.map((x,i)=>({chapter_id:r.data.id,slug:slug(x[1])+'-'+Date.now()+'-'+i,title_jp:x[0],title_vi:x[1],description:'Mục mẫu — có thể sửa hoặc xóa',sort_order:i+1,visible:true}));const lr=await sb.from('eju_lessons').insert(inserts);if(lr.error)throw lr.error;}await refreshContentSeed()})};
   window.ejuEditChapter=(id)=>{const x=S.chapters.find(y=>y.id===id);formModal('Sửa chương',simpleFields,x,async()=>{const v=readFields(simpleFields);const r=await sb.from('eju_chapters').update({...v,updated_at:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error;await refreshContentSeed()})};
   window.ejuToggleChapter=async(id,v)=>{const r=await sb.from('eju_chapters').update({visible:v,updated_at:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error;await refreshContentSeed();renderContentNav()};
   window.ejuDeleteChapter=async(id)=>{if(!confirm('Xóa chương và toàn bộ bài/nội dung bên trong? Không thể hoàn tác.'))return;const r=await sb.from('eju_chapters').delete().eq('id',id);if(r.error)throw r.error;await refreshContentSeed();renderContentNav()};
@@ -2201,6 +2201,18 @@ goHome();
 .eju-formula-display mjx-container[display="true"]{margin:0.35em auto!important}
 .eju-formula-flashcard.flipped{background:linear-gradient(145deg,#e9f6ed,#dff1e6 55%,#e7f4eb)!important;border-color:#b9ddc8!important;color:#245b4b!important}
 @media(max-width:650px){.eju-student-item{padding:16px!important}.eju-formula-intro{padding:17px!important}}
+</style>
+<script id="eju-global-latex-fix">window.cleanLatexForDisplay=window.cleanLatexForDisplay||function(value){let tex=String(value??'').trim().replace(/<br\s*\/?\s*>/gi,'\\');let prev='';while(tex!==prev){prev=tex;tex=tex.trim().replace(/^\\\((?:\s*)/,'').replace(/(?:\s*)\\\)$/,'').replace(/^\\\[(?:\s*)/,'').replace(/(?:\s*)\\\]$/,'').replace(/^\$\$(?:\s*)/,'').replace(/(?:\s*)\$\$$/,'').replace(/^\$(?:\s*)/,'').replace(/(?:\s*)\$$/,'')}return tex.trim()};</script>
+<style id="eju-requested-ui-tweaks">/* Vocabulary alone uses green; formulas and other cards remain neutral */
+.eju-formula-flashcard,.eju-formula-flashcard.flipped,.ch2-formula-card,.eju-formula-flashcard .eju-formula-display{background:#f3f5f6!important;color:#26343d!important;border-color:#d8dee2!important}
+.eju-formula-flashcard{box-shadow:0 10px 24px rgba(0,0,0,.06)!important}
+.eju-formula-flash-jp,.eju-formula-flash-vn{color:#303b43!important}
+.eju-inline-generic-chapter-banner{width:100%!important;max-height:none!important;height:auto!important;aspect-ratio:1600/420!important;object-fit:cover!important;display:block!important}
+.eju-subject-banner img{height:auto!important;aspect-ratio:1600/420!important;object-fit:cover!important}
+.eju-student-chapter-cover{width:100%!important;display:block!important;overflow:hidden!important;border-radius:12px!important}
+.eju-student-chapter-cover img{width:100%!important;height:auto!important;aspect-ratio:1600/420!important;object-fit:cover!important;display:block!important}
+.eju-student-chapter{padding:12px!important}
+@media(max-width:700px){.eju-inline-generic-chapter-banner,.eju-subject-banner img,.eju-student-chapter-cover img{aspect-ratio:16/9!important}}
 </style>
 </body></html>
 

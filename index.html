@@ -744,15 +744,13 @@ goHome();
     {id:'fallback-support',label:'Hỗ trợ',icon:'◉',route_type:'support',route_value:'',sort_order:4,visible:true,subject_id:null},
     {id:'fallback-settings',label:'Cài đặt',icon:'⚙',route_type:'settings',route_value:'',sort_order:5,visible:true,subject_id:null}
   ];
-  // Public read helper: use the publishable key in the URL query string and
-  // send only CORS-safelisted headers. This avoids an OPTIONS preflight for
-  // anonymous browser reads from Cloudflare Pages. The key is publishable, not secret.
+  // Public read helper: send the Supabase publishable key using the documented apikey header.
+  // Avoid placing the key in query parameters; PostgREST authenticates API keys via headers.
   async function ejuPublicRestRead(table, query='select=*&order=sort_order.asc'){
     const safeTable=String(table||'').replace(/[^a-z0-9_]/gi,'');
     if(!safeTable)throw new Error('Tên bảng không hợp lệ');
-    const sep=query?'&':'';
-    const url=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+safeTable+'?'+query+sep+'apikey='+encodeURIComponent(SUPABASE_ANON_KEY);
-    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'}});
+    const url=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+safeTable+'?'+query;
+    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json','apikey':SUPABASE_ANON_KEY}});
     const body=await response.text();
     if(!response.ok)throw new Error('Supabase '+response.status+': '+body.slice(0,350));
     try{return body?JSON.parse(body):[]}catch(e){throw new Error('Supabase trả về dữ liệu không phải JSON: '+body.slice(0,180))}

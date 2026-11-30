@@ -192,6 +192,45 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style id="eju-subject-banner-large-and-delete-controls">
+/* Make every subject banner as wide and prominent as the original Physics banner. */
+.eju-subject-banner{
+  position:relative!important;display:block!important;width:100%!important;
+  aspect-ratio:1600/364!important;min-height:180px!important;height:auto!important;
+  margin:12px 0 20px!important;overflow:hidden!important;border-radius:18px!important;
+  background:#244d6c!important;box-shadow:0 4px 16px rgba(25,62,89,.12)!important;
+}
+.eju-subject-banner>img{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  object-fit:cover!important;object-position:center!important;
+}
+.eju-subject-banner>div{
+  position:absolute!important;inset:0!important;display:flex!important;
+  flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;
+  gap:7px!important;padding:clamp(20px,4vw,44px)!important;
+  background:linear-gradient(90deg,rgba(10,30,50,.72),rgba(10,30,50,.08))!important;
+  color:#fff!important;pointer-events:none!important;
+}
+.eju-subject-banner b{font-size:clamp(22px,3vw,36px)!important;line-height:1.25!important;color:#fff!important}
+.eju-subject-banner small{font-size:clamp(14px,1.6vw,20px)!important;line-height:1.45!important;color:#f0f7fc!important}
+.eju-inline-edit-anchor{position:relative!important}
+.eju-inline-delete-chip{
+  position:absolute!important;z-index:10000!important;top:48px!important;right:10px!important;
+  display:inline-flex!important;align-items:center;justify-content:center;gap:5px;
+  min-height:30px;padding:6px 11px!important;border-radius:999px!important;
+  background:#fff!important;color:#b42318!important;border:1px solid #f0b7b2!important;
+  box-shadow:0 3px 12px #12344a30!important;font-size:12px!important;font-weight:700!important;
+  cursor:pointer!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+.eju-inline-delete-chip:hover{background:#fff1f0!important;transform:translateY(-1px)}
+.eju-subject-banner .eju-inline-edit-chip,.home-banner .eju-inline-edit-chip{top:10px!important;right:10px!important}
+@media(max-width:760px){
+  .eju-subject-banner{aspect-ratio:16/6!important;min-height:150px!important;border-radius:12px!important}
+  .eju-inline-delete-chip{top:46px!important;right:8px!important;font-size:11px!important}
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -1152,6 +1191,25 @@ goHome();
     const b=document.createElement('span');b.className='eju-inline-edit-chip';b.textContent='✎ '+label;b.setAttribute('role','button');b.tabIndex=0;
     const run=e=>{e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>handler()).catch(err=>{console.error('EJU inline action',err);notifyInline('Không mở được chức năng sửa: '+(err?.message||err))})};b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
   }
+  function addDeleteBannerChip(parent,subjectId){
+    if(!parent||!subjectId||parent.querySelector(':scope > .eju-inline-delete-chip'))return;
+    parent.classList.add('eju-inline-edit-anchor');
+    const b=document.createElement('button');b.type='button';b.className='eju-inline-delete-chip';b.textContent='⌫ Xóa banner';
+    b.addEventListener('click',async e=>{
+      e.preventDefault();e.stopPropagation();
+      if(!isAdmin())return;
+      if(!window.confirm('Xóa banner riêng của môn học này? Banner chung của trang chủ và dữ liệu môn học sẽ không bị xóa.'))return;
+      try{
+        const current=await getSubjectBanner(subjectId);
+        if(!current?.id){notifyInline('Môn học này chưa có banner riêng để xóa.');return;}
+        const result=await sb.from('eju_site_banners').delete().eq('id',current.id).select('id').maybeSingle();
+        if(result.error)throw result.error;
+        if(!result.data)throw new Error('Không xóa được banner. Hãy kiểm tra quyền Admin trên Supabase.');
+        notifyInline('Đã xóa banner riêng của môn học.');location.reload();
+      }catch(err){console.error('EJU delete subject banner',err);notifyInline('Chưa xóa được banner: '+(err?.message||err));}
+    });
+    parent.appendChild(b);
+  }
   function addAdminBar(container,text,actionText,action){
     if(!container||container.querySelector(':scope > .eju-inline-admin-bar'))return;
     const bar=document.createElement('div');bar.className='eju-inline-admin-bar';bar.innerHTML=`<span>✎ ${escInline(text)}</span>${actionText?`<button class="secondary" type="button">${escInline(actionText)}</button>`:''}`;if(actionText&&action)bar.querySelector('button').onclick=action;container.prepend(bar);
@@ -1282,7 +1340,7 @@ goHome();
   }
   async function decoratePhysicsLanding(){
     if(!document.querySelector('.course-grid'))return;
-    const chapters=await loadPhysicsChapters();const subjectId=activeSubjectId||window.__ejuSelectedSubjectId;const banner=document.querySelector('.home-banner');if(banner){banner.style.display='block';if(isAdmin())addChip(banner,'Sửa banner môn Lý',()=>editSubjectBanner(subjectId));try{const managed=await getSubjectBanner(subjectId);const bannerImg=banner.querySelector('img');if(managed?.visible&&managed?.image_url&&bannerImg)bannerImg.src=managed.image_url;}catch(e){console.warn('Physics subject banner',e)}}
+    const chapters=await loadPhysicsChapters();const subjectId=activeSubjectId||window.__ejuSelectedSubjectId;const banner=document.querySelector('.home-banner');if(banner){banner.style.display='block';if(isAdmin())addChip(banner,'Sửa banner môn Lý',()=>editSubjectBanner(subjectId));try{const managed=await getSubjectBanner(subjectId);const bannerImg=banner.querySelector('img');if(managed?.visible&&managed?.image_url&&bannerImg)bannerImg.src=managed.image_url;if(isAdmin()&&managed?.id)addDeleteBannerChip(banner,subjectId);}catch(e){console.warn('Physics subject banner',e)}}
     const cards=[...document.querySelectorAll('.course-grid .course-tile')];
     const tileResult=subjectId?await sb.from('eju_landing_tiles').select('*').eq('subject_id',subjectId).order('sort_order'):({data:[],error:null});if(tileResult.error)throw tileResult.error;
     cards.forEach((card,i)=>{
@@ -1326,6 +1384,7 @@ goHome();
       if(managedBanner?.visible&&managedBanner.image_url){let im=subjectBanner.querySelector('img');if(!im){im=document.createElement('img');subjectBanner.insertBefore(im,subjectBanner.firstChild)}im.src=managedBanner.image_url;im.alt=managedBanner.title||'Banner môn học';}
       const bannerCopy=subjectBanner.querySelector('div');if(bannerCopy){const b=bannerCopy.querySelector('b'),sm=bannerCopy.querySelector('small');if(b&&managedBanner?.title)b.textContent=managedBanner.title;if(sm&&managedBanner?.subtitle)sm.textContent=managedBanner.subtitle;}
       addChip(subjectBanner,'Sửa banner môn',()=>editSubjectBanner(subjectId));
+      if(managedBanner?.id)addDeleteBannerChip(subjectBanner,subjectId);
       const r=await sb.from('eju_chapters').select('*').eq('subject_id',subjectId).order('sort_order');if(r.error)throw r.error;
       const cards=[...document.querySelectorAll('.eju-student-chapter')];
       cards.forEach((card,i)=>{const ch=r.data?.[i];if(!ch)return;

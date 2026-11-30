@@ -231,6 +231,12 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
   .eju-inline-delete-chip{top:46px!important;right:8px!important;font-size:11px!important}
 }
 </style>
+
+<style id="eju-formula-overview-fix">
+.eju-formula-overview{margin:12px 0 28px}.eju-formula-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;align-items:start}.eju-formula-overview-card{padding:20px!important;margin:0!important;min-width:0}.eju-formula-overview-card h2{margin:7px 0;font-size:21px;color:#294d67}.eju-formula-overview-card .eju-formula-math{margin:12px 0}.eju-formula-general-section{margin:16px 0;padding:16px;border:1px solid #d6e6ef;border-radius:16px;background:#f5faff}.eju-formula-general-section>h2{font-size:20px;color:#315d78;margin:0 0 12px}.eju-formula-general-card{margin:0 0 10px!important;background:#fff}.eju-formula-study{padding:20px!important}.eju-formula-quiz-card{max-width:1000px;margin:16px auto}.eju-study-toolbar{flex-wrap:wrap}
+@media(max-width:760px){.eju-formula-overview-grid{grid-template-columns:1fr}.eju-formula-overview-card{padding:15px!important}.eju-study-toolbar button{flex:1 1 145px}}
+</style>
+
 </head>
 <body>
 <header class="topbar">
@@ -1000,68 +1006,80 @@ goHome();
   }
   // Formula review mode for every subject: Japanese-name front, MathJax formula + Vietnamese meaning on back.
   function renderCmsFormulaFlashcards(items){
-    let rows=(items||[]).map(x=>({id:x.id,title:x.title||'',payload:x.payload||{}}));
+    // Separate lesson-level explanatory material from individual formula records.
+    // Only actual formulas participate in flashcards and multiple-choice questions.
+    const allRows=(items||[]).map(x=>({id:String(x.id??''),title:x.title||'',payload:x.payload||{}}));
+    const escF=v=>esc(String(v??''));
+    const normalizeLabel=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+    const isGeneralRow=row=>{
+      const p=row?.payload||{};
+      const label=normalizeLabel([row?.title,p.formula_name,p.japanese_name,p.content_type,p.item_type,p.category].filter(Boolean).join(' '));
+      return !!(p.is_general===true||p.is_overview===true||['general','overview','explanation','intro'].includes(String(p.content_type||p.item_type||'').toLowerCase())||label.includes('dien giai chung')||label.includes('giai thich chung')||label.includes('tong quan cong thuc'));
+    };
+    const latex=row=>String(row?.payload?.latex||row?.payload?.formula_latex||row?.payload?.formula_tex||row?.payload?.formula||'').trim();
+    const generalRows=allRows.filter(isGeneralRow);
+    const rows=allRows.filter(x=>!isGeneralRow(x)&&latex(x));
     const lessonId=window.__ejuCurrentDbLesson?.id||'lesson';
     const lessonName=window.__ejuCurrentDbLesson?.title_vi||'';
-    let index=0,flipped=false,quizMode=false,quizAnswered=false,quizOptions=[],correctOption=-1;
+    let index=0,flipped=false,viewMode='list',quizAnswered=false,quizOptions=[],correctOption=-1;
     const storeKey='eju_formula_progress_'+lessonId;
     let saved={known:[],forgot:[]};try{saved=JSON.parse(localStorage.getItem(storeKey)||'{"known":[],"forgot":[]}')}catch(_){}
     const known=new Set(saved.known||[]),forgot=new Set(saved.forgot||[]);
-    const escF=v=>esc(String(v??''));
     const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x};
-    const japaneseName=row=>row?.payload?.japanese_name||row?.payload?.formula_name||row?.title||'公式';
-    const latex=row=>String(row?.payload?.latex||'').trim();
+    const japaneseName=row=>row?.payload?.japanese_name||row?.payload?.formula_name||row?.payload?.name_jp||row?.title||'公式';
+    const vietnameseName=row=>row?.payload?.meaning||row?.payload?.explanation||row?.payload?.description||'';
     const mathMarkup=row=>latex(row)?`<div class="formula eju-formula-math">\\(${escF(latex(row))}\\)</div>`:'<div class="formula eju-formula-math">Chưa nhập công thức</div>';
+    const generalTitle=row=>row?.title||row?.payload?.title||'Diễn giải chung';
     function persist(){try{localStorage.setItem(storeKey,JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(_){}}
     function typeset(){const root=el();if(window.MathJax?.typesetPromise){try{window.MathJax.typesetClear?.([root]);window.MathJax.typesetPromise([root]).catch(e=>console.warn('MathJax formula cards',e));}catch(e){console.warn(e)}}}
     function mark(id,remember){if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}persist()}
+    function renderToolbar(){
+      return `<div class="eju-study-status"><b>${known.size} thẻ đã nhớ · ${forgot.size} thẻ cần ôn</b><div class="row eju-study-toolbar"><button class="secondary" onclick="ejuCmsFormulaShowForgot()">📋 Công thức cần ôn (${forgot.size})</button><button class="secondary" onclick="ejuCmsFormulaShuffle()">🔀 Xáo trộn</button><button class="secondary" onclick="ejuCmsFormulaStudyStart()">📇 Ôn bằng flashcard</button><button class="secondary" onclick="ejuCmsFormulaQuizToggle()">✓ Kiểm tra chọn công thức</button></div></div>`;
+    }
+    function formulaCard(row,i){
+      const p=row.payload||{};
+      return `<article class="card eju-formula-overview-card"><div class="small">Công thức ${i+1}${known.has(row.id)?' · ✓ Đã nhớ':forgot.has(row.id)?' · ↻ Cần ôn':''}</div><h2 class="jp">${escF(japaneseName(row))}</h2>${p.kana?`<p class="small">${escF(p.kana)}</p>`:''}${p.meaning?`<p class="vn">${escF(p.meaning)}</p>`:''}${mathMarkup(row)}${p.explanation?`<p class="vn">${escF(p.explanation)}</p>`:''}${p.variables?`<p class="vn"><b>Ý nghĩa các đại lượng:</b> ${escF(p.variables)}</p>`:''}${p.units?`<p class="small">Đơn vị: ${escF(p.units)}</p>`:''}${p.example?`<p class="vn">Ví dụ: ${escF(p.example)}</p>`:''}<button class="secondary" onclick="ejuCmsFormulaStudyOne(${i})">Ôn công thức này →</button></article>`;
+    }
     function draw(){
-      if(!rows.length){el().innerHTML='<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="card">Chưa có công thức trong bài này.</div>';return}
-      const row=rows[index],p=row.payload||{},name=japaneseName(row),kana=p.kana||'';
-      const front=`<div class="ch1fc-reading">${escF(kana)}</div><div class="ch1fc-term">${escF(name)}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để xem công thức</div>`;
-      const back=`<div class="ch1fc-reading">${escF(kana)}</div><div class="ch1fc-term eju-formula-card-title">${escF(name)}</div>${mathMarkup(row)}<div class="ch1fc-meaning">${escF(p.explanation||p.meaning||'')}</div>${p.variables?`<div class="ch1fc-explain">${escF(p.variables)}</div>`:''}${p.units?`<div class="ch1fc-hv">Đơn vị: ${escF(p.units)}</div>`:''}${p.example?`<div class="ch1fc-example-vn">Ví dụ: ${escF(p.example)}</div>`:''}`;
-      const quizRows=rows.filter(x=>latex(x));
-      let qrow=quizRows[index%Math.max(1,quizRows.length)]||row;
-      if(quizMode){
-        const pool=quizRows.filter(x=>x.id!==qrow.id);
-        quizOptions=shuffle([qrow,...shuffle(pool).slice(0,Math.min(3,pool.length))]);
-        correctOption=quizOptions.findIndex(x=>x.id===qrow.id);
+      const row=rows[index]||null,p=row?.payload||{},name=row?japaneseName(row):'',kana=p.kana||'';
+      const tools=renderToolbar();
+      if(viewMode==='list'){
+        const generalHtml=generalRows.map((x,i)=>{
+          const gp=x.payload||{};
+          return `<article class="card eju-formula-general-card"><h2>${escF(generalTitle(x))}</h2>${gp.content?`<div class="vn eju-rich-content">${renderSafeMarkdown(gp.content)}</div>`:''}${gp.explanation?`<p class="vn">${escF(gp.explanation)}</p>`:''}${latex(x)?mathMarkup(x):''}</article>`;
+        }).join('');
+        const formulasHtml=rows.map(formulaCard).join('');
+        el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Công thức</div><h1>公式 · Danh sách công thức</h1><p>${rows.length} công thức trong bài học</p>${tools}</div>${generalHtml?`<section class="eju-formula-general-section"><h2>Diễn giải chung</h2>${generalHtml}</section>`:''}<section class="eju-formula-overview"><div class="eju-formula-overview-grid">${formulasHtml||'<div class="card">Chưa có công thức hợp lệ trong bài này. Admin có thể kiểm tra trường LaTeX trong phần chỉnh sửa dạng bảng.</div>'}</div></section>`;
+        typeset();return;
       }
-      const tools=`<div class="eju-study-status"><b>${known.size} thẻ đã nhớ · ${forgot.size} thẻ cần ôn</b><div class="row eju-study-toolbar"><button class="secondary" onclick="ejuCmsFormulaShowForgot()">📋 Công thức cần ôn (${forgot.size})</button><button class="secondary" onclick="ejuCmsFormulaShuffle()">🔀 Xáo trộn</button><button class="secondary" onclick="ejuCmsFormulaQuizToggle()">${quizMode?'📇 Flashcard':'✓ Kiểm tra chọn công thức'}</button></div></div>`;
-      if(quizMode){
-        const qName=japaneseName(qrow);
+      if(!rows.length){el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="card">Chưa có công thức để ôn tập hoặc kiểm tra.</div>`;return}
+      if(viewMode==='quiz'){
+        const pool=rows.filter(x=>latex(x));
+        const qrow=pool[index%pool.length];
+        quizOptions=shuffle([qrow,...shuffle(pool.filter(x=>x.id!==qrow.id)).slice(0,Math.min(3,pool.length-1))]);
+        correctOption=quizOptions.findIndex(x=>x.id===qrow.id);
         const optionHtml=quizOptions.map((o,j)=>`<button class="choice eju-formula-choice" onclick="ejuCmsFormulaQuizAnswer(${j})"><span>${String.fromCharCode(65+j)}.</span><span class="eju-formula-choice-math">\\(${escF(latex(o))}\\)</span></button>`).join('');
-        el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Ôn công thức</div><h1>${index+1}/${Math.max(1,quizRows.length)}</h1><p>Chọn công thức đúng với tên tiếng Nhật: <b>${escF(qName)}</b></p>${tools}</div><div class="card eju-formula-quiz-card">${optionHtml}<div id="ejuCmsFormulaQuizResult" class="vn" aria-live="polite"></div><button class="primary" onclick="ejuCmsFormulaNext()">Câu tiếp →</button></div>`;
+        el().innerHTML=`<button class="white back" onclick="ejuCmsFormulaBack()">← Danh sách công thức</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Kiểm tra công thức</div><h1>Câu ${index+1}/${pool.length}</h1><p>Chọn công thức đúng với tên tiếng Nhật: <b>${escF(japaneseName(qrow))}</b></p>${tools}</div><div class="card eju-formula-quiz-card">${optionHtml}<div id="ejuCmsFormulaQuizResult" class="vn" aria-live="polite"></div><button class="primary" onclick="ejuCmsFormulaNext()">Câu tiếp →</button></div>`;
       }else{
-        el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Công thức</div><h1>${index+1}/${rows.length}</h1>${tools}</div><div class="card eju-formula-study"><div class="ch1fc-card ${flipped?'flipped':''}" onclick="ejuCmsFormulaFlip()">${flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuCmsFormulaPrev()">← Trước</button><button class="secondary" onclick="ejuCmsFormulaNext()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ejuCmsFormulaMark(true)">✓ Đã nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ejuCmsFormulaMark(false)">↻ Cần ôn</button></div></div>`;
+        const front=`<div class="ch1fc-reading">${escF(kana)}</div><div class="ch1fc-term">${escF(name)}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để xem công thức</div>`;
+        const back=`<div class="ch1fc-reading">${escF(kana)}</div><div class="ch1fc-term eju-formula-card-title">${escF(name)}</div>${mathMarkup(row)}<div class="ch1fc-meaning">${escF(p.meaning||p.explanation||'')}</div>${p.explanation&&p.meaning?`<div class="ch1fc-explain">${escF(p.explanation)}</div>`:''}${p.variables?`<div class="ch1fc-explain">${escF(p.variables)}</div>`:''}${p.units?`<div class="ch1fc-hv">Đơn vị: ${escF(p.units)}</div>`:''}${p.example?`<div class="ch1fc-example-vn">Ví dụ: ${escF(p.example)}</div>`:''}`;
+        el().innerHTML=`<button class="white back" onclick="ejuCmsFormulaBack()">← Danh sách công thức</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Ôn công thức</div><h1>${index+1}/${rows.length}</h1>${tools}</div><div class="card eju-formula-study"><div class="ch1fc-card ${flipped?'flipped':''}" onclick="ejuCmsFormulaFlip()">${flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuCmsFormulaPrev()">← Trước</button><button class="secondary" onclick="ejuCmsFormulaNext()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ejuCmsFormulaMark(true)">✓ Đã nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ejuCmsFormulaMark(false)">↻ Cần ôn</button></div></div>`;
       }
       typeset();
     }
     window.ejuCmsFormulaFlip=()=>{flipped=!flipped;draw()};
-    window.ejuCmsFormulaPrev=()=>{index=(index-1+rows.length)%rows.length;flipped=false;draw()};
-    window.ejuCmsFormulaNext=()=>{const source=quizMode?rows.filter(x=>latex(x)):rows;index=(index+1)%Math.max(1,source.length);flipped=false;quizAnswered=false;draw()};
+    window.ejuCmsFormulaPrev=()=>{index=(index-1+rows.length)%Math.max(1,rows.length);flipped=false;draw()};
+    window.ejuCmsFormulaNext=()=>{index=(index+1)%Math.max(1,rows.length);flipped=false;quizAnswered=false;draw()};
     window.ejuCmsFormulaMark=remember=>{const id=rows[index]?.id;if(id)mark(id,remember);window.ejuCmsFormulaNext()};
-    window.ejuCmsFormulaShuffle=()=>{rows=shuffle(rows);index=0;flipped=false;draw()};
-    window.ejuCmsFormulaQuizToggle=()=>{if(!quizMode&&rows.filter(x=>latex(x)).length<2){alert('Cần ít nhất 2 công thức có nội dung LaTeX để tạo bài kiểm tra.');return}quizMode=!quizMode;index=0;flipped=false;quizAnswered=false;draw()};
-    window.ejuCmsFormulaQuizAnswer=j=>{if(quizAnswered)return;quizAnswered=true;const ok=j===correctOption,result=document.getElementById('ejuCmsFormulaQuizResult');const correctItem=quizOptions[correctOption];if(correctItem?.id)mark(correctItem.id,ok);if(result)result.innerHTML=ok?`✓ Chính xác! ${mathMarkup(quizOptions[correctOption])}`:`✗ Chưa đúng. Đáp án là: ${mathMarkup(quizOptions[correctOption])}`;const buttons=el().querySelectorAll('.eju-formula-choice');buttons.forEach((b,i)=>{b.disabled=true;if(i===correctOption)b.classList.add('correct');else if(i===j)b.classList.add('incorrect')});typeset()};
-    window.ejuCmsFormulaShowForgot=()=>{const list=rows.filter(x=>forgot.has(x.id));el().innerHTML=`<button class="white back" onclick="ejuCmsFormulaBack()">← Flashcard</button><div class="chapter-head"><h1>Công thức cần ôn (${list.length})</h1></div>${list.map(x=>`<article class="card eju-formula-forgot"><b>${escF(japaneseName(x))}</b>${mathMarkup(x)}<p class="vn">${escF(x.payload?.explanation||'')}</p><button class="primary" onclick="ejuCmsFormulaStudyForgot('${escF(x.id)}')">Ôn lại →</button></article>`).join('')||'<div class="card">Chưa có công thức nào trong danh sách cần ôn.</div>'}`;typeset()};
-    window.ejuCmsFormulaStudyForgot=id=>{const ix=rows.findIndex(x=>x.id===id);if(ix>=0){index=ix;quizMode=false;flipped=true;draw()}};
-    window.ejuCmsFormulaBack=()=>{quizMode=false;draw()};
+    window.ejuCmsFormulaStudyOne=i=>{index=Math.max(0,Math.min(rows.length-1,Number(i)||0));viewMode='flashcard';flipped=false;draw()};
+    window.ejuCmsFormulaStudyStart=()=>{viewMode='flashcard';index=0;flipped=false;draw()};
+    window.ejuCmsFormulaShuffle=()=>{const next=shuffle(rows);rows.splice(0,rows.length,...next);index=0;flipped=false;draw()};
+    window.ejuCmsFormulaQuizToggle=()=>{if(viewMode!=='quiz'&&rows.length<2){alert('Cần ít nhất 2 công thức có nội dung LaTeX để tạo bài kiểm tra.');return}viewMode=viewMode==='quiz'?'list':'quiz';index=0;flipped=false;quizAnswered=false;draw()};
+    window.ejuCmsFormulaQuizAnswer=j=>{if(quizAnswered)return;quizAnswered=true;const ok=j===correctOption,result=document.getElementById('ejuCmsFormulaQuizResult');const correctItem=quizOptions[correctOption];if(correctItem?.id)mark(correctItem.id,ok);if(result)result.innerHTML=ok?`✓ Chính xác! ${mathMarkup(correctItem)}`:`✗ Chưa đúng. Đáp án là: ${mathMarkup(correctItem)}`;const buttons=el().querySelectorAll('.eju-formula-choice');buttons.forEach((b,i)=>{b.disabled=true;if(i===correctOption)b.classList.add('correct');else if(i===j)b.classList.add('incorrect')});typeset()};
+    window.ejuCmsFormulaShowForgot=()=>{const list=rows.filter(x=>forgot.has(x.id));el().innerHTML=`<button class="white back" onclick="ejuCmsFormulaBack()">← Danh sách công thức</button><div class="chapter-head"><h1>Công thức cần ôn (${list.length})</h1></div>${list.map(x=>`<article class="card eju-formula-forgot"><b>${escF(japaneseName(x))}</b>${mathMarkup(x)}<p class="vn">${escF(x.payload?.meaning||x.payload?.explanation||'')}</p><button class="primary" onclick="ejuCmsFormulaStudyForgot('${escF(x.id)}')">Ôn lại →</button></article>`).join('')||'<div class="card">Chưa có công thức nào trong danh sách cần ôn.</div>'}`;typeset()};
+    window.ejuCmsFormulaStudyForgot=id=>{const ix=rows.findIndex(x=>x.id===id);if(ix>=0){index=ix;viewMode='flashcard';flipped=true;draw()}};
+    window.ejuCmsFormulaBack=()=>{viewMode='list';flipped=false;quizAnswered=false;draw()};
     draw();
-  }
-  // Legacy Physics fallback: apply the shared vocabulary/formula review tools to embedded content.
-  function legacyPhysicsVocabRows(partIndex,chapterIndex){
-    if(Number(partIndex)!==0)return [];
-    const mapCore=(list,prefix)=>list.map((x,i)=>({id:`legacy_${prefix}_${i}`,title:String(x[0]||''),payload:{japanese:x[0]||'',kana:x[1]||'',hanviet:x[2]||'',meaning:x[3]||'',explanation:x[4]||'',example_jp:x[5]||'',example_vi:x[6]||''}}));
-    if(Number(chapterIndex)===0){
-      const core=mapCore(typeof ch1PhysicsVocab!=='undefined'?ch1PhysicsVocab:[],'ch1_vocab');
-      const aux=(typeof ch1AuxVocab!=='undefined'?ch1AuxVocab:[]).map((x,i)=>({id:`legacy_ch1_aux_${i}`,title:String(x[0]||''),payload:{japanese:x[0]||'',kana:x[1]||'',meaning:x[2]||'',example_jp:x[3]||'',example_vi:x[4]||''}}));
-      return [...core,...aux];
-    }
-    if(Number(chapterIndex)===1)return mapCore(typeof ch2PhysicsVocab!=='undefined'?ch2PhysicsVocab:[],'ch2_vocab');
-    if(Number(chapterIndex)===2)return mapCore(typeof ch3Vocab!=='undefined'?ch3Vocab:[],'ch3_vocab');
-    if(Number(chapterIndex)===3)return mapCore(typeof ch4Vocab!=='undefined'?ch4Vocab:[],'ch4_vocab');
-    return [];
   }
   function legacyMathExpressions(html){
     const matches=String(html||'').match(/\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g)||[];

@@ -2085,9 +2085,23 @@ goHome();
     const sub=await s.from('eju_subjects').select('slug').eq('id',ctx.subjectId).maybeSingle();
     if(sub.error)throw sub.error;
     if(String(sub.data?.slug||'').toLowerCase()!=='physics')return [];
+    // In the original Physics course, the four study topics (Ch.1–4) are
+    // lessons 1–4 inside the parent chapter `chapter-1` (物体の運動).
+    // Prefer the lesson number for that parent; the old logic used the
+    // parent chapter sort_order (=1) and therefore never reached formula Ch.4.
     const chapterSlug=String(ctx.chapter?.slug||'');
-    const slugMatch=chapterSlug.match(/(?:chapter|ch)[-_ ]?0?([1-4])(?:\b|[-_])/i);
-    const chapterNo=Number(ctx.chapter?.sort_order)||Number(slugMatch?.[1])||Number(ctx.lesson?.sort_order);
+    const chapterLabel=String(ctx.chapter?.title_vi||ctx.chapter?.title_jp||ctx.chapter?.name||'');
+    const lessonSlug=String(ctx.lesson?.slug||'');
+    const lessonLabel=String(ctx.lesson?.title_vi||ctx.lesson?.title_jp||ctx.lesson?.name||'');
+    const chapterText=`${chapterSlug} ${chapterLabel}`;
+    const lessonText=`${lessonSlug} ${lessonLabel}`;
+    const chapterMatch=chapterText.match(/(?:chapter|ch|chuong|chương)[\s_-]*0?([1-4])(?:\b|[-_])|第\s*([1-4])\s*章/i);
+    const lessonMatch=lessonText.match(/(?:lesson|bai|bài)[\s_-]*0?([1-4])(?:\b|[-_])|第\s*([1-4])\s*課/i);
+    const parentNo=Number(ctx.chapter?.sort_order)||Number(chapterMatch?.[1]||chapterMatch?.[2])||0;
+    const lessonNo=Number(ctx.lesson?.sort_order)||Number(lessonMatch?.[1]||lessonMatch?.[2])||0;
+    const chapterNo=(parentNo===1&&lessonNo>=1&&lessonNo<=4)
+      ? lessonNo
+      : (Number(lessonMatch?.[1]||lessonMatch?.[2])||Number(chapterMatch?.[1]||chapterMatch?.[2])||parentNo||lessonNo);
 
     // Keep older Physics vocabulary visible in the table so Admin can edit and save it.
     if(chapterNo===2&&type==='vocab'&&typeof ch2PhysicsVocab!=='undefined'){
@@ -2264,7 +2278,7 @@ goHome();
     const legacyDraftCount=rows.filter(x=>!x.id).length;
     let root=document.getElementById('ejuInlineContentEditorRoot');if(!root){root=document.createElement('div');root.id='ejuInlineContentEditorRoot';document.body.appendChild(root)}
     const headCols=(FIELDS[type]||[]).map(f=>`<th>${esc(f[1])}</th>`).join('');
-    root.innerHTML=`<div class="eju-inline-table-backdrop" id="ejuInlineTableBackdrop"><section class="eju-inline-table-modal" role="dialog" aria-modal="true"><header class="eju-inline-table-head"><div><h2>Quản lý ${esc(label)} · ${esc(ctx.lesson.title_vi)}</h2><p>${esc(ctx.chapter.title_vi)} · ${esc(ctx.subjectId||'')} · Chỉnh như bảng tính; chỉ lưu khi nhấn “Lưu dữ liệu”.</p></div><button class="white" id="ejuInlineTableClose">✕ Đóng</button></header><div class="eju-inline-table-toolbar"><button type="button" id="ejuInlineAddRow">＋ Thêm dòng</button>${['formula','vocab'].includes(type)?`<button type="button" class="danger" id="ejuInlineDeleteAll">🗑 Xóa hết ${type==='formula'?'công thức':'từ vựng'}</button>${legacyMarkerRecord&&legacySourceRows.length?`<button type="button" id="ejuInlineRestoreLegacy">↻ Nạp lại dữ liệu gốc</button>`:''}`:''}<button type="button" id="ejuInlineImport">Nhập Excel</button><button type="button" id="ejuInlineExport">Xuất Excel</button><button type="button" class="primary" id="ejuInlineSave">Lưu dữ liệu</button><input id="ejuInlineXlsxFile" type="file" accept=".xlsx,.xls" style="display:none"></div><div class="eju-inline-table-scroll"><table class="eju-inline-table" id="ejuInlineContentTable"><thead><tr><th>STT</th>${headCols}<th>Thứ tự</th><th>Hiển thị</th><th>Thao tác</th></tr></thead><tbody>${rows.map((x,i)=>rowMarkup(type,x,i)).join('')}</tbody></table></div><footer class="eju-inline-table-foot"><span id="ejuInlineTableStatus">${rows.length} dòng · ${legacyDraftCount?`${legacyDraftCount} dòng dữ liệu cũ đang ở trạng thái nháp, cần nhấn “Lưu dữ liệu” để đưa vào Supabase.`:'Nội dung được lưu vào Supabase.'}</span><span>Gợi ý: nhập Excel theo cột có tên field; ví dụ “japanese”, “kana”, “meaning”.</span></footer></section></div>`;
+    root.innerHTML=`<div class="eju-inline-table-backdrop" id="ejuInlineTableBackdrop"><section class="eju-inline-table-modal" role="dialog" aria-modal="true"><header class="eju-inline-table-head"><div><h2>Quản lý ${esc(label)} · ${esc(ctx.lesson.title_vi)}</h2><p>${esc(ctx.chapter.title_vi)} · ${esc(ctx.subjectId||'')} · Chỉnh như bảng tính; chỉ lưu khi nhấn “Lưu dữ liệu”.</p></div><button class="white" id="ejuInlineTableClose">✕ Đóng</button></header><div class="eju-inline-table-toolbar"><button type="button" id="ejuInlineAddRow">＋ Thêm dòng</button>${['formula','vocab'].includes(type)?`<button type="button" class="danger" id="ejuInlineDeleteAll">🗑 Xóa hết ${type==='formula'?'công thức':'từ vựng'}</button>${legacySourceRows.length?`<button type="button" id="ejuInlineRestoreLegacy">↻ Nạp / khôi phục dữ liệu gốc (${legacySourceRows.length})</button>`:''}`:''}<button type="button" id="ejuInlineImport">Nhập Excel</button><button type="button" id="ejuInlineExport">Xuất Excel</button><button type="button" class="primary" id="ejuInlineSave">Lưu dữ liệu</button><input id="ejuInlineXlsxFile" type="file" accept=".xlsx,.xls" style="display:none"></div><div class="eju-inline-table-scroll"><table class="eju-inline-table" id="ejuInlineContentTable"><thead><tr><th>STT</th>${headCols}<th>Thứ tự</th><th>Hiển thị</th><th>Thao tác</th></tr></thead><tbody>${rows.map((x,i)=>rowMarkup(type,x,i)).join('')}</tbody></table></div><footer class="eju-inline-table-foot"><span id="ejuInlineTableStatus">${rows.length} dòng · ${legacyDraftCount?`${legacyDraftCount} dòng dữ liệu cũ đang ở trạng thái nháp, cần nhấn “Lưu dữ liệu” để đưa vào Supabase.`:'Nội dung được lưu vào Supabase.'}</span><span>Gợi ý: nhập Excel theo cột có tên field; ví dụ “japanese”, “kana”, “meaning”.</span></footer></section></div>`;
     const close=()=>{root.innerHTML=''};
     root.querySelector('#ejuInlineTableClose').onclick=close;
     root.querySelector('#ejuInlineTableBackdrop').addEventListener('click',e=>{if(e.target.id==='ejuInlineTableBackdrop')close()});

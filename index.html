@@ -2089,9 +2089,8 @@ goHome();
   }
   async function clonePhysicsStructureToSubject(targetSubjectId){
     const s=client();if(!s)throw new Error('Chưa kết nối Supabase');
-    const source=(S.subjects||[]).find(x=>x.slug==='physics');
-    if(!source){const q=await s.from('eju_subjects').select('*').eq('slug','physics').maybeSingle();if(q.error)throw q.error;if(!q.data)throw new Error('Không tìm thấy môn Vật lý nguồn');}
-    const src=source?.id||(await s.from('eju_subjects').select('id').eq('slug','physics').single()).data.id;
+    const qSource=await s.from('eju_subjects').select('id').eq('slug','physics').maybeSingle();if(qSource.error)throw qSource.error;if(!qSource.data)throw new Error('Không tìm thấy môn Vật lý nguồn');
+    const src=qSource.data.id;
     if(src===targetSubjectId)throw new Error('Không thể sao chép Vật lý sang chính Vật lý.');
     const existing=await s.from('eju_chapters').select('id').eq('subject_id',targetSubjectId);if(existing.error)throw existing.error;
     if((existing.data||[]).length&&!confirm('Môn này đã có chương. Sao chép sẽ thêm chương Vật lý vào sau các chương hiện có, không ghi đè. Tiếp tục?'))return;
@@ -2106,8 +2105,6 @@ goHome();
   function addSubjectCreateControls(subjectId){
     if(!isAdmin())return;const hero=app()?.querySelector('.hero');if(!hero)return;
     addActionBar(hero,'＋ Thêm chương',()=>createChapter(subjectId).catch(e=>toast(e.message)));
-    if(hero.querySelector('.eju-clone-physics-bar'))return;
-    const bar=document.createElement('div');bar.className='eju-admin-create-bar eju-clone-physics-bar';bar.innerHTML='<button type="button">📋 Sao chép toàn bộ bố cục & nội dung Vật lý sang môn này</button>';bar.querySelector('button').onclick=()=>clonePhysicsStructureToSubject(subjectId).catch(e=>toast('Sao chép lỗi: '+e.message));hero.appendChild(bar);
   }
   function addChapterCreateControls(chapterId){
     if(!isAdmin())return;const head=app()?.querySelector('.chapter-head');if(!head)return;
@@ -2116,7 +2113,7 @@ goHome();
   // Generic subjects use the same five illustrated portals as Physics, but start with empty data.
   const oldOpenSubject=window.ejuOpenStudentSubject;
   if(typeof oldOpenSubject==='function'){
-    window.ejuOpenStudentSubject=async function(id,...args){const result=await oldOpenSubject.call(this,id,...args);setTimeout(()=>addSubjectCreateControls(id),220);return result};
+    window.ejuOpenStudentSubject=async function(id,...args){const result=await oldOpenSubject.call(this,id,...args);setTimeout(async()=>{addSubjectCreateControls(id);try{if(isAdmin()){const db=client();const count=await db.from('eju_chapters').select('id',{count:'exact',head:true}).eq('subject_id',id);if(!count.error&&count.count===0){const subject=await db.from('eju_subjects').select('slug').eq('id',id).maybeSingle();if(!subject.error&&subject.data?.slug!=='physics'){await clonePhysicsStructureToSubject(id);}}}}catch(e){console.warn('Auto copy Physics template:',e);toast('Không tự sao được mẫu Vật lý: '+e.message)}},220);return result};
   }
   const oldOpenChapter=window.ejuStudentOpenChapter;
   if(typeof oldOpenChapter==='function'){
@@ -2359,3 +2356,7 @@ main#app{padding-left:clamp(16px,2vw,32px)!important;padding-right:clamp(16px,2v
 .ch2fc-card.flipped .ch1fc-explain,.ch2fc-card.flipped .ch1fc-example,.ch2fc-card.flipped .ch1fc-example-vn{color:#344b3f!important}
 @media(min-width:1100px){.eju-student-items,.lesson-content,.chapter-content,.content-section{padding-bottom:10px}}
 </style>
+
+/* Subject chapter banners: landscape ratio similar to Physics reference */
+.chapter-head-image{width:100%;height:auto;aspect-ratio:16/4.2;object-fit:cover;object-position:center;border-radius:18px;display:block}
+.chapter-card-image,.chapter-illustration img{aspect-ratio:16/9;object-fit:cover}

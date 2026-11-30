@@ -1077,7 +1077,10 @@ goHome();
       tex=tex.replace(/^\$\$(?:\s*)/,'').replace(/(?:\s*)\$\$$/,'');
       tex=tex.replace(/^\$(?:\s*)/,'').replace(/(?:\s*)\$$/,'');
     }
-    return tex.trim();
+    tex=tex.trim();
+    // Remove accidental literal square brackets surrounding a formula, e.g. [F=mg].
+    if(/^\[[^\[\]]+\]$/.test(tex)) tex=tex.slice(1,-1).trim();
+    return tex;
   }
   function renderSafeMarkdown(value){let h=esc(value);h=h.replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h2>$1</h2>');h=h.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');h=h.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');return h}
   function trustedUrl(u){try{const x=new URL(String(u||''),location.href);return ['https:'].includes(x.protocol)?x.href:''}catch{return ''}}
@@ -2113,7 +2116,11 @@ goHome();
   // Generic subjects use the same five illustrated portals as Physics, but start with empty data.
   const oldOpenSubject=window.ejuOpenStudentSubject;
   if(typeof oldOpenSubject==='function'){
-    window.ejuOpenStudentSubject=async function(id,...args){const result=await oldOpenSubject.call(this,id,...args);setTimeout(async()=>{addSubjectCreateControls(id);try{if(isAdmin()){const db=client();const count=await db.from('eju_chapters').select('id',{count:'exact',head:true}).eq('subject_id',id);if(!count.error&&count.count===0){const subject=await db.from('eju_subjects').select('slug').eq('id',id).maybeSingle();if(!subject.error&&subject.data?.slug!=='physics'){await clonePhysicsStructureToSubject(id);}}}}catch(e){console.warn('Auto copy Physics template:',e);toast('Không tự sao được mẫu Vật lý: '+e.message)}},220);return result};
+    window.ejuOpenStudentSubject=async function(id,...args){const result=await oldOpenSubject.call(this,id,...args);setTimeout(async()=>{addSubjectCreateControls(id);try{if(isAdmin()){const db=client();const count=await db.from('eju_chapters').select('id',{count:'exact',head:true}).eq('subject_id',id);if(!count.error&&count.count===0){const subject=await db.from('eju_subjects').select('slug').eq('id',id).maybeSingle();if(!subject.error&&subject.data?.slug!=='physics'){await clonePhysicsStructureToSubject(id);}}}addChapterDeleteButtons(id);}catch(e){console.warn('Auto copy Physics template:',e);toast('Không tự sao được mẫu Vật lý: '+e.message)}},220);return result};
+  }
+  async function addChapterDeleteButtons(subjectId){
+    if(!isAdmin())return;const grid=app()?.querySelector('.eju-student-chapter-grid');if(!grid)return;
+    grid.querySelectorAll('.eju-student-chapter').forEach(card=>{if(card.querySelector('.eju-chapter-delete'))return;const m=String(card.getAttribute('onclick')||'').match(/ejuStudentOpenChapter\([\'\"]([^\'\"]+)/);if(!m)return;const chapterId=m[1];const del=document.createElement('span');del.className='eju-chapter-delete';del.textContent='✕ Xóa chương';del.title='Xóa chương';del.onclick=async ev=>{ev.stopPropagation();ev.preventDefault();if(!confirm('Xóa chương này cùng toàn bộ bài học và nội dung thuộc chương? Thao tác không thể hoàn tác.'))return;try{const db=client();const lr=await db.from('eju_lessons').select('id').eq('chapter_id',chapterId);if(lr.error)throw lr.error;const lessonIds=(lr.data||[]).map(x=>x.id);if(lessonIds.length){const ir=await db.from('eju_learning_items').delete().in('lesson_id',lessonIds);if(ir.error)throw ir.error;const ldel=await db.from('eju_lessons').delete().eq('chapter_id',chapterId);if(ldel.error)throw ldel.error;}const cdel=await db.from('eju_chapters').delete().eq('id',chapterId);if(cdel.error)throw cdel.error;toast('Đã xóa chương và nội dung liên quan.');await window.ejuOpenStudentSubject(subjectId);}catch(e){toast('Không xóa được chương: '+(e.message||e));}};card.style.position='relative';card.appendChild(del);});
   }
   const oldOpenChapter=window.ejuStudentOpenChapter;
   if(typeof oldOpenChapter==='function'){
@@ -2360,3 +2367,13 @@ main#app{padding-left:clamp(16px,2vw,32px)!important;padding-right:clamp(16px,2v
 /* Subject chapter banners: landscape ratio similar to Physics reference */
 .chapter-head-image{width:100%;height:auto;aspect-ratio:16/4.2;object-fit:cover;object-position:center;border-radius:18px;display:block}
 .chapter-card-image,.chapter-illustration img{aspect-ratio:16/9;object-fit:cover}
+
+<style id="eju-latest-fixes">
+.eju-student-chapter-cover{width:100%!important;height:auto!important;aspect-ratio:16/5!important;min-height:0!important;display:block!important;overflow:hidden!important}
+.eju-student-chapter-cover img{width:100%!important;height:100%!important;object-fit:cover!important}
+.eju-student-chapter-icon{width:100%!important;height:auto!important;aspect-ratio:16/5!important;font-size:40px!important}
+.eju-student-chapter{position:relative!important}
+.eju-chapter-delete{position:absolute;top:8px;right:8px;z-index:8;background:#b42318;color:#fff;border-radius:18px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px #0002}
+.eju-formula-display,.formula{display:block!important;min-height:0!important;height:auto!important;line-height:1.5!important;overflow-x:auto!important;white-space:normal!important;font-size:clamp(20px,2.5vw,28px)!important;text-align:center!important;color:#20252b!important;background:#f3f5f7!important;border:1px solid #e1e5e9!important;border-radius:12px!important;padding:18px!important}
+.eju-student-item{padding:clamp(16px,2vw,28px)!important}
+</style>

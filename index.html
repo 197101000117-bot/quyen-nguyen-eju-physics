@@ -2350,6 +2350,22 @@ goHome();
     exercise:[['title','Tiêu đề bài tập'],['mode','Dạng bài (trắc nghiệm / tự luận)'],['prompt','Đề bài / nội dung',1],['choices','Các lựa chọn (mỗi dòng một lựa chọn)',1],['answer','Đáp án đúng'],['explanation','Giải thích đáp án',1],['points','Điểm'],['image_url','URL hình']]
   };
   const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Keep this helper local to the table-editor IIFE. The legacy renderer lives
+  // in another IIFE, so its private declaration is not visible here.
+  function isMergedLegacyVocabRow(row,sourceRows){
+    if(!row||!Array.isArray(sourceRows)||sourceRows.length<2)return false;
+    const p=row.payload||{};
+    const identity=[row.title,p.japanese].map(v=>Array.isArray(v)?v.join(' '):String(v??'')).join(' ');
+    const normalized=identity.normalize('NFKC').replace(/\s+/g,'');
+    const hits=sourceRows.reduce((n,x)=>{
+      const term=String(x.payload?.japanese||x.title||'').normalize('NFKC').replace(/\s+/g,'');
+      return n+(term&&normalized.includes(term)?1:0);
+    },0);
+    if(hits>=2)return true;
+    const raw=[p.japanese,p.kana].filter(Boolean).map(v=>Array.isArray(v)?v.join('\n'):String(v));
+    return raw.some(v=>v.split(/[\r\n;；|、]/).map(x=>x.trim()).filter(Boolean).length>=2);
+  }
+
   const client=()=>typeof sb!=='undefined'&&sb?sb:null;
   const isAdmin=()=>typeof adminAccess!=='undefined'&&!!adminAccess&&!!(typeof sessionUser!=='undefined'&&sessionUser);
   const app=()=>document.getElementById('app');

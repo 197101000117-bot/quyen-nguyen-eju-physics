@@ -695,7 +695,7 @@ goHome();
   async function renderContent(){const host=$('#ejuAdminBody');if(!host)return;const saved=localStorage.getItem('eju_admin_subject_id');if(saved)S.subjectId=saved;host.innerHTML='<div class="card">Đang tải môn học và nội dung…</div>';await ensureSeed();renderContentNav()}
   function renderContentNav(){const host=$('#ejuAdminBody');if(!host)return;const crumbs=[`<button onclick="ejuContentHome()">${S.chapters.length} chương</button>`];if(S.chapter)crumbs.push(`<button onclick="ejuOpenChapter('${S.chapter.id}')">${esc(S.chapter.title_vi)}</button>`);if(S.lesson)crumbs.push(`<button onclick="ejuOpenLesson('${S.lesson.id}')">${esc(S.lesson.title_vi)}</button>`);if(S.type)crumbs.push(`<span>${TYPE_META[S.type].label}</span>`);host.innerHTML=`<div class="eju-subject-access-toolbar"><div><b>Môn học đang quản lý</b><p class="small">Mỗi môn có chương, bài và nội dung độc lập.</p></div><div class="row"><select class="input" style="min-width:220px" onchange="ejuSelectAdminSubject(this.value)">${S.subjects.map(x=>`<option value="${x.id}" ${x.id===S.subjectId?'selected':''}>${esc(x.icon||'📘')} ${esc(x.name_vi)}${x.visible?'':' · Bản nháp'}</option>`).join('')}</select><button class="secondary" onclick="ejuAddSubject()">＋ Thêm môn</button><button class="secondary" onclick="ejuManageSubjects()">Quản lý môn</button></div></div><div class="eju-content-crumbs">${crumbs.join('<span>›</span>')}</div><div id="ejuContentView"></div><div id="ejuContentModal"></div>`;if(S.contentLevel==='chapters')drawChapterCards();else if(S.contentLevel==='lessons')drawLessonCards();else if(S.contentLevel==='types')drawTypeCards();else drawItems().catch(e=>{const b=$('#ejuContentView');if(b)b.innerHTML=`<div class="card">Không tải được danh sách: ${esc(e.message||e)}</div>`})}
   function drawChapterCards(){const box=$('#ejuContentView');box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(currentSubject()?.name_vi||'Chương trình học')} · ${S.chapters.length} chương</h2><p>Chọn một chương để quản lý bài học và tài liệu như giao diện học viên.</p></div><button class="primary" onclick="ejuAddChapter()">＋ Thêm chương</button></div><div class="eju-chapter-grid">${S.chapters.map(c=>`<article class="eju-chapter-card ${c.visible?'':'is-hidden'}"><button class="eju-chapter-open" onclick="ejuOpenChapter('${c.id}')"><span class="eju-chapter-icon">${esc(c.icon||'📘')}</span><span class="eju-chapter-text"><b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>${S.lessons.filter(l=>l.chapter_id===c.id).length} bài học</small></span><span>›</span></button><div class="eju-card-actions"><button onclick="ejuEditChapter('${c.id}')">Sửa</button><button class="secondary" onclick="ejuCopyChapter('${c.id}')">Sao chép</button><button onclick="ejuToggleChapter('${c.id}',${!c.visible})">${c.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteChapter('${c.id}')">Xóa</button></div></article>`).join('')}</div>`}
-  function drawLessonCards(){const box=$('#ejuContentView'),c=S.chapter;const list=S.lessons.filter(l=>l.chapter_id===c.id);box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(c.title_jp)} · ${esc(c.title_vi)}</h2><p>Chọn bài để mở giao diện nội dung giống học viên.</p></div><button class="primary" onclick="ejuEditChapter('${c.id}')">Sửa chương</button></div><div class="eju-lesson-list">${list.map((l,i)=>`<article class="eju-lesson-card ${l.visible?'':'is-hidden'}"><button class="eju-lesson-open" onclick="ejuOpenLesson('${l.id}')"><span class="eju-lesson-number">${i+1}</span><span><b>${esc(l.title_jp)}</b><strong>${esc(l.title_vi)}</strong><small>${esc(l.description||'Mở bài học')}</small></span><span>›</span></button><div class="eju-card-actions"><button onclick="ejuEditLesson('${l.id}')">Sửa</button><button onclick="ejuToggleLesson('${l.id}',${!l.visible})">${l.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteLesson('${l.id}')">Xóa</button></div></article>`).join('')}<button class="eju-add-card" onclick="ejuAddLesson()">＋ Thêm bài học</button></div>`}
+  function drawLessonCards(){const box=$('#ejuContentView'),c=S.chapter;const list=S.lessons.filter(l=>l.chapter_id===c.id);box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(c.title_jp)} · ${esc(c.title_vi)}</h2><p>Chọn bài để mở giao diện nội dung giống học viên.</p></div><button class="primary" onclick="ejuEditChapter('${c.id}')">Sửa chương</button></div><div class="eju-lesson-list">${list.map((l,i)=>`<article class="eju-lesson-card ${l.visible?'':'is-hidden'}"><button class="eju-lesson-open" onclick="ejuOpenLesson('${l.id}')"><span class="eju-lesson-number">${i+1}</span><span><b>${esc(l.title_jp)}</b><strong>${esc(l.title_vi)}</strong><small>${esc(l.description||'Mở bài học')}</small></span><span>›</span></button><div class="eju-card-actions"><button onclick="ejuEditLesson('${l.id}')">Sửa</button><button class="secondary" onclick="ejuCopyLesson('${l.id}')">⧉ Tạo bản sao</button><button onclick="ejuToggleLesson('${l.id}',${!l.visible})">${l.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteLesson('${l.id}')">Xóa</button></div></article>`).join('')}<button class="eju-add-card" onclick="ejuAddLesson()">＋ Thêm bài học</button></div>`}
   function drawTypeCards(){const box=$('#ejuContentView'),lesson=S.lesson;const types=Object.keys(TYPE_META).filter(t=>t!=='lesson');const counts={};for(const t of types)counts[t]=S.items.filter(x=>x.item_type===t).length;box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(lesson.title_jp)} · ${esc(lesson.title_vi)}</h2><p>Giao diện quản trị dùng cùng phân cấp với trang học viên; chọn loại tài liệu để mở danh sách.</p></div><button class="primary" onclick="ejuEditLesson('${lesson.id}')">Sửa bài</button></div><div class="eju-type-grid">${types.map(t=>`<button class="eju-type-card" onclick="ejuOpenType('${t}')"><span>${TYPE_META[t].icon}</span><b>${TYPE_META[t].label}</b><small>${counts[t]} mục · Mở danh sách →</small></button>`).join('')}</div>`}
   async function drawItems(){const box=$('#ejuContentView'),type=S.type;const r=await sb.from('eju_learning_items').select('*').eq('lesson_id',S.lesson.id).eq('item_type',type).order('sort_order');if(r.error)throw r.error;S.items=(r.data||[]).filter(it=>it.payload?._eju_legacy_clear_marker!==true);box.innerHTML=`<div class="eju-content-heading"><div><h2>${TYPE_META[type].icon} ${TYPE_META[type].label}</h2><p>${esc(S.chapter.title_vi)} / ${esc(S.lesson.title_vi)} · ${S.items.length} mục</p></div><div class="row"><button class="secondary" onclick="ejuDownloadTemplate()">Tải file mẫu</button><button class="secondary" onclick="ejuExportWorkbook()">Xuất toàn khóa</button><label class="secondary eju-file-btn">Nhập Excel<input type="file" accept=".xlsx,.xls" onchange="ejuImportWorkbook(event)"></label><button class="primary" onclick="ejuAddItem()">＋ Thêm thủ công</button></div></div><div class="eju-item-list">${S.items.length?S.items.map((it,i)=>`<article class="eju-item-row ${it.visible?'':'is-hidden'}"><div class="eju-item-order">${i+1}</div><div class="eju-item-copy"><b>${esc(it.title||'(Chưa đặt tiêu đề)')}</b><small>${esc(itemPreview(it))}</small><span>${it.visible?'<i class="eju-vis">Đang hiển thị</i>':'<i class="eju-hide">Đang ẩn</i>'}</span></div><div class="eju-card-actions"><button onclick="ejuEditItem('${it.id}')">Sửa</button><button onclick="ejuToggleItem('${it.id}',${!it.visible})">${it.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteItem('${it.id}')">Xóa</button></div></article>`).join(''):'<div class="eju-empty">Chưa có nội dung. Bấm “Thêm thủ công” hoặc “Nhập Excel”.</div>'}</div>`}
   function itemPreview(it){const p=it.payload||{};return p.japanese||p.latex||p.vietnamese||p.explanation||p.prompt||p.description||p.content||p.embed_url||''}
@@ -780,6 +780,45 @@ goHome();
     await refreshContentSeed();renderContentNav();
     const target=S.subjects.find(x=>x.id===targetId);
     notify(`Đã sao chép chương cùng ${sourceLessons.length} bài và ${sourceItems.length} mục nội dung đến môn ${target?.name_vi||'đã chọn'}.`);
+  };
+  window.ejuCopyLesson=async(lessonId)=>{
+    if(!adminAccess||!sessionUser){notify('Chỉ Admin mới được tạo bản sao bài học.');return}
+    const lr=await sb.from('eju_lessons').select('*').eq('id',lessonId).single();if(lr.error)throw lr.error;
+    const source=lr.data;
+    const cr=await sb.from('eju_chapters').select('*').eq('id',source.chapter_id).single();if(cr.error)throw cr.error;
+    const chapter=cr.data;
+    const list=await sb.from('eju_chapters').select('id,title_jp,title_vi,sort_order').eq('subject_id',chapter.subject_id).order('sort_order');if(list.error)throw list.error;
+    const modal=$('#ejuContentModal');
+    const options=(list.data||[]).map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(chapter.id)?'selected':''}>${esc(x.title_vi||x.title_jp||'Chương')}</option>`).join('');
+    modal.innerHTML=`<div class="eju-modal-backdrop" onclick="if(event.target===this)ejuCloseModal()"><div class="eju-modal"><div class="eju-modal-head"><h2>Tạo bản sao bài học</h2><button onclick="ejuCloseModal()">✕</button></div><p class="small">Sao chép bài học cùng toàn bộ công thức, từ vựng, tập dịch, mô phỏng và bài tập sang chương được chọn. Bài gốc không bị thay đổi.</p><div class="eju-modal-fields"><label>Bài nguồn<input value="${esc(source.title_vi||source.title_jp||'')}" disabled></label><label>Chương đích<select id="ejuCopyLessonTarget">${options}</select></label><label><input id="ejuCopyLessonSuffix" type="checkbox" checked style="width:auto;margin-right:8px">Thêm hậu tố “(Bản sao)” vào tên bài</label></div><div class="row"><button class="primary" id="ejuCopyLessonConfirm">Tạo bản sao</button><button class="secondary" onclick="ejuCloseModal()">Hủy</button></div><p class="small" id="ejuCopyLessonStatus" aria-live="polite"></p></div></div>`;
+    const confirmButton=modal.querySelector('#ejuCopyLessonConfirm');
+    confirmButton.onclick=async()=>{
+      const targetChapterId=modal.querySelector('#ejuCopyLessonTarget')?.value;
+      if(!targetChapterId){notify('Hãy chọn chương đích.');return}
+      const addSuffix=!!modal.querySelector('#ejuCopyLessonSuffix')?.checked;
+      const status=modal.querySelector('#ejuCopyLessonStatus');confirmButton.disabled=true;confirmButton.textContent='Đang sao chép…';status.textContent='Đang đọc nội dung bài học…';
+      let createdLessonId=null;
+      try{
+        const itemsResult=await sb.from('eju_learning_items').select('*').eq('lesson_id',lessonId).order('sort_order');if(itemsResult.error)throw itemsResult.error;
+        const max=await sb.from('eju_lessons').select('sort_order').eq('chapter_id',targetChapterId).order('sort_order',{ascending:false}).limit(1);if(max.error)throw max.error;
+        const body={...source};delete body.id;delete body.created_at;delete body.updated_at;
+        body.chapter_id=targetChapterId;body.slug=`${slug(source.slug||source.title_vi||'bai-hoc')}-copy-${Date.now()}`;body.sort_order=(Number(max.data?.[0]?.sort_order)||0)+1;
+        if(addSuffix)body.title_vi=`${source.title_vi||source.title_jp||'Bài học'} (Bản sao)`;
+        const insertLesson=await sb.from('eju_lessons').insert(body).select('*').single();if(insertLesson.error)throw insertLesson.error;createdLessonId=insertLesson.data.id;
+        const sourceItems=itemsResult.data||[];
+        if(sourceItems.length){
+          const cloned=sourceItems.map((item,i)=>{const x={...item};delete x.id;delete x.created_at;delete x.updated_at;x.lesson_id=createdLessonId;x.chapter_id=targetChapterId;if(Object.prototype.hasOwnProperty.call(x,'sort_order'))x.sort_order=Number(x.sort_order)||i+1;return x});
+          const inserted=await sb.from('eju_learning_items').insert(cloned);if(inserted.error)throw inserted.error;
+        }
+        ejuCloseModal();await refreshContentSeed();
+        if(S.chapter?.id===targetChapterId){S.contentLevel='lessons';renderContentNav()}
+        else{S.chapter=S.chapters.find(x=>String(x.id)===String(targetChapterId))||null;S.lesson=S.type=null;S.contentLevel='lessons';await window.ejuOpenChapter(targetChapterId)}
+        notify(`Đã tạo bản sao bài học cùng ${sourceItems.length} mục nội dung.`);
+      }catch(err){
+        if(createdLessonId){try{await sb.from('eju_learning_items').delete().eq('lesson_id',createdLessonId);await sb.from('eju_lessons').delete().eq('id',createdLessonId)}catch(rollback){console.warn('Lesson copy rollback failed',rollback)}}
+        confirmButton.disabled=false;confirmButton.textContent='Thử lại';status.textContent='Không sao chép được: '+(err?.message||err);throw err;
+      }
+    };
   };
   window.ejuAddLesson=()=>formModal('Thêm bài học',simpleFields,{title_jp:'',title_vi:'',description:''},async()=>{const v=readFields(simpleFields);if(!v.title_vi.trim())throw new Error('Cần nhập tên bài');const r=await sb.from('eju_lessons').insert({chapter_id:S.chapter.id,slug:slug(v.title_vi)+'-'+Date.now(),...v,sort_order:Math.max(0,...S.lessons.filter(x=>x.chapter_id===S.chapter.id).map(x=>Number(x.sort_order)||0))+1,visible:true});if(r.error)throw r.error;await refreshContentSeed()});
   window.ejuEditLesson=(id)=>{const x=S.lessons.find(y=>y.id===id);formModal('Sửa bài học',simpleFields,x,async()=>{const v=readFields(simpleFields);const r=await sb.from('eju_lessons').update({...v,updated_at:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error;await refreshContentSeed()})};
@@ -1056,6 +1095,28 @@ goHome();
     window.ejuCmsVocabShowForgot=()=>{const list=rows.filter(x=>forgot.has(x.id));el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Flashcard</button><div class="chapter-head"><h1>Danh sách từ cần ôn (${list.length})</h1></div>${list.map(x=>`<div class="card"><b>${escV(x.payload.japanese||x.title)}</b><p class="vn">${escV(x.payload.meaning)}</p><button class="primary" onclick="ejuCmsVocabStudyForgot('${x.id}')">Học lại →</button></div>`).join('')||'<div class="card">Chưa có từ nào trong danh sách quên.</div>'}`};
     window.ejuCmsVocabStudyForgot=id=>{const ix=rows.findIndex(x=>x.id===id);if(ix>=0){index=ix;quizMode=false;flipped=false;draw()}};window.ejuCmsVocabBack=()=>draw();draw();
   }
+  // Legacy Physics vocabulary must be mapped as one row per term. This helper is also
+  // the recovery path when old CMS imports accidentally store a whole list in one row.
+  function legacyPhysicsVocabRows(partIndex,chapterIndex){
+    if(Number(partIndex)!==0)return [];
+    const sets={
+      0:typeof ch1PhysicsVocab!=='undefined'?ch1PhysicsVocab:[],
+      1:typeof ch2PhysicsVocab!=='undefined'?ch2PhysicsVocab:[],
+      2:typeof ch3Vocab!=='undefined'?ch3Vocab:[],
+      3:typeof ch4Vocab!=='undefined'?ch4Vocab:[]
+    };
+    const source=sets[Number(chapterIndex)]||[];
+    return source.map((x,i)=>({id:`legacy-physics-vocab-${Number(chapterIndex)+1}-${i+1}`,sort_order:i+1,visible:true,title:x[0],payload:{japanese:x[0],kana:x[1],hanviet:x[2],meaning:x[3],explanation:x[4],example_jp:x[5],example_vi:x[6]}}));
+  }
+  function isMergedLegacyVocabRow(row,sourceRows){
+    if(!row||!Array.isArray(sourceRows)||sourceRows.length<2)return false;
+    const p=row.payload||{};const identity=[row.title,p.japanese].map(v=>Array.isArray(v)?v.join(' '):String(v??'')).join(' ');
+    const normalized=identity.normalize('NFKC').replace(/\s+/g,'');
+    const hits=sourceRows.reduce((n,x)=>{const term=String(x.payload?.japanese||x.title||'').normalize('NFKC').replace(/\s+/g,'');return n+(term&&normalized.includes(term)?1:0)},0);
+    if(hits>=2)return true;
+    const raw=[p.japanese,p.kana].filter(Boolean).map(v=>Array.isArray(v)?v.join('\n'):String(v));
+    return raw.some(v=>v.split(/[\r\n;；|、]/).map(x=>x.trim()).filter(Boolean).length>=2);
+  }
   // Formula review mode for every subject: Japanese-name front, MathJax formula + Vietnamese meaning on back.
   function renderCmsFormulaFlashcards(items){
     // Separate lesson-level explanatory material from individual formula records.
@@ -1216,7 +1277,8 @@ goHome();
       if(!chapter.data)return callLegacyPhysicsModule(i);
       const lesson=window.__ejuCurrentDbLesson?{data:window.__ejuCurrentDbLesson}:{data:(await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.data.id).eq('sort_order',cIndex+1).eq('visible',true).maybeSingle()).data};
       if(!lesson.data||lesson.data.visible===false)return callLegacyPhysicsModule(i);
-      const rows=await readStudentItemsDirect(lesson.data.id,type);
+      let rows=await readStudentItemsDirect(lesson.data.id,type);
+      if(type==='vocab'&&Number(pIndex)===0&&Number(cIndex)===1){const legacyRows=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyRows.length>1&&rows.length===1&&isMergedLegacyVocabRow(rows[0],legacyRows)){rows=legacyRows;}}
       if(rows.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};window.__ejuStudentType=type;if(type==='vocab')renderCmsVocabFlashcards(rows);else if(type==='formula')renderCmsFormulaFlashcards(rows);else renderStudentItems(type,rows);return;}
       if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return;}
       if(type==='vocab'){const legacyVocab=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyVocab.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsVocabFlashcards(legacyVocab);return;}}
@@ -1391,6 +1453,40 @@ goHome();
     const b=document.createElement('span');b.className='eju-inline-record-delete-chip';b.textContent='⌫ '+label;b.setAttribute('role','button');b.setAttribute('aria-label',label);b.tabIndex=0;
     const run=e=>{e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>handler()).catch(err=>{console.error('EJU delete record',err);notifyInline('Không xóa được: '+(err?.message||err))})};
     b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
+  }
+  function addCopyLessonChip(parent,lessonId,chapterId,subjectId){
+    if(!parent||parent.querySelector(':scope > .eju-inline-copy-lesson-chip'))return;
+    parent.classList.add('eju-inline-edit-anchor','eju-has-copy-lesson-actions');
+    const b=document.createElement('span');b.className='eju-inline-copy-lesson-chip';b.textContent='⧉ Tạo bản sao bài';b.setAttribute('role','button');b.tabIndex=0;
+    const run=e=>{e.preventDefault();e.stopPropagation();copyLessonFromLegacyView(lessonId,chapterId,subjectId).catch(err=>{console.error('EJU copy lesson',err);notifyInline('Không tạo được bản sao bài: '+(err?.message||err))})};
+    b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
+  }
+  async function copyLessonFromLegacyView(lessonId,sourceChapterId,subjectId){
+    if(!isAdmin())throw new Error('Chỉ Admin mới được tạo bản sao bài học.');
+    if(!sb)throw new Error('Chưa kết nối Supabase.');
+    const [lessonResult,chapterList]=await Promise.all([
+      sb.from('eju_lessons').select('*').eq('id',lessonId).single(),
+      sb.from('eju_chapters').select('id,title_jp,title_vi,sort_order').eq('subject_id',subjectId).order('sort_order')
+    ]);
+    if(lessonResult.error)throw lessonResult.error;if(chapterList.error)throw chapterList.error;
+    const source=lessonResult.data,chapters=chapterList.data||[];if(!chapters.length)throw new Error('Không tìm thấy chương đích trong môn học.');
+    let host=document.getElementById('ejuInlineCopyLessonModal');if(!host){host=document.createElement('div');host.id='ejuInlineCopyLessonModal';document.body.appendChild(host)}
+    const options=chapters.map(x=>`<option value="${escInline(x.id)}" ${String(x.id)===String(sourceChapterId||source.chapter_id)?'selected':''}>${escInline(x.title_vi||x.title_jp||'Chương')}</option>`).join('');
+    host.innerHTML=`<div class="eju-inline-modal-backdrop" data-eju-copy-lesson-backdrop><div class="eju-inline-modal" role="dialog" aria-modal="true"><h2>Tạo bản sao bài học</h2><p class="hint">Sao chép bài cùng toàn bộ nội dung, không sửa bài gốc.</p><label>Bài nguồn<input value="${escInline(source.title_vi||source.title_jp||'')}" disabled></label><label>Chương đích<select id="ejuInlineCopyLessonTarget">${options}</select></label><label class="eju-inline-copy-check"><input type="checkbox" id="ejuInlineCopyLessonSuffix" checked> Thêm “(Bản sao)” vào tên bài</label><div class="eju-inline-modal-actions"><button type="button" class="primary" id="ejuInlineCopyLessonConfirm">Tạo bản sao</button><button type="button" class="secondary" id="ejuInlineCopyLessonCancel">Hủy</button></div><div class="hint" id="ejuInlineCopyLessonStatus" aria-live="polite"></div></div></div>`;
+    const close=()=>{host.innerHTML=''};host.querySelector('[data-eju-copy-lesson-backdrop]').addEventListener('click',e=>{if(e.target===e.currentTarget)close()});host.querySelector('#ejuInlineCopyLessonCancel').onclick=close;
+    host.querySelector('#ejuInlineCopyLessonConfirm').onclick=async()=>{
+      const btn=host.querySelector('#ejuInlineCopyLessonConfirm'),status=host.querySelector('#ejuInlineCopyLessonStatus'),targetId=host.querySelector('#ejuInlineCopyLessonTarget')?.value,addSuffix=!!host.querySelector('#ejuInlineCopyLessonSuffix')?.checked;
+      if(!targetId){status.textContent='Hãy chọn chương đích.';return}btn.disabled=true;btn.textContent='Đang sao chép…';status.textContent='Đang sao chép bài và nội dung…';let createdId=null;
+      try{
+        const items=await sb.from('eju_learning_items').select('*').eq('lesson_id',lessonId).order('sort_order');if(items.error)throw items.error;
+        const max=await sb.from('eju_lessons').select('sort_order').eq('chapter_id',targetId).order('sort_order',{ascending:false}).limit(1);if(max.error)throw max.error;
+        const body={...source};delete body.id;delete body.created_at;delete body.updated_at;body.chapter_id=targetId;body.slug=`${copySlug(source.slug||source.title_vi||'bai-hoc')}-copy-${Date.now()}`;body.sort_order=(Number(max.data?.[0]?.sort_order)||0)+1;if(addSuffix)body.title_vi=`${source.title_vi||source.title_jp||'Bài học'} (Bản sao)`;
+        const made=await sb.from('eju_lessons').insert(body).select('*').single();if(made.error)throw made.error;createdId=made.data.id;
+        const sourceItems=items.data||[];if(sourceItems.length){const cloned=sourceItems.map((it,i)=>{const x={...it};delete x.id;delete x.created_at;delete x.updated_at;x.lesson_id=createdId;x.chapter_id=targetId;if(Object.prototype.hasOwnProperty.call(x,'sort_order'))x.sort_order=Number(x.sort_order)||i+1;return x});const wr=await sb.from('eju_learning_items').insert(cloned);if(wr.error)throw wr.error;}
+        close();notifyInline(`Đã tạo bản sao bài học cùng ${sourceItems.length} mục nội dung.`);
+        if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(targetId);else location.reload();
+      }catch(err){if(createdId){try{await sb.from('eju_learning_items').delete().eq('lesson_id',createdId);await sb.from('eju_lessons').delete().eq('id',createdId)}catch(rollback){console.warn('EJU lesson copy rollback failed',rollback)}}btn.disabled=false;btn.textContent='Thử lại';status.textContent='Không sao chép được: '+(err?.message||err);throw err;}
+    };
   }
   function addCopyChapterChip(parent,chapterId,subjectId){
     if(!parent||parent.querySelector(':scope > .eju-inline-copy-chapter-chip'))return;
@@ -1655,7 +1751,7 @@ goHome();
       const jp=head.querySelector('h1'),vn=head.querySelector('p'),img=head.querySelector('img');if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';if(img&&ch.image_url)img.src=ch.image_url;
       if(isAdmin())addChip(head,'Sửa chương',()=>editChapter(ch.id,partIndex));
       const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;const rows=[...document.querySelectorAll('.chapter-list .chapter-row')];
-      rows.forEach((row,i)=>{const le=r.data?.[i];if(!le)return;if(!le.visible&&!isAdmin()){row.style.display='none';return;}const title=row.querySelector('.chapter-copy b'),sub=row.querySelector('.chapter-copy small'),img=row.querySelector('.chapter-illustration img');if(title)title.textContent=le.title_jp||'';if(sub)sub.textContent=le.title_vi||'';if(img&&le.image_url)img.src=le.image_url;if(isAdmin()){addChip(row,'Sửa bài',()=>editLesson(le.id,ch.id,i,partIndex));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,ch.id,ch.subject_id,true,partIndex));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}}});
+      rows.forEach((row,i)=>{const le=r.data?.[i];if(!le)return;if(!le.visible&&!isAdmin()){row.style.display='none';return;}const title=row.querySelector('.chapter-copy b'),sub=row.querySelector('.chapter-copy small'),img=row.querySelector('.chapter-illustration img');if(title)title.textContent=le.title_jp||'';if(sub)sub.textContent=le.title_vi||'';if(img&&le.image_url)img.src=le.image_url;if(isAdmin()){addChip(row,'Sửa bài',()=>editLesson(le.id,ch.id,i,partIndex));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,ch.id,ch.subject_id,true,partIndex));addCopyLessonChip(row,le.id,ch.id,ch.subject_id);if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}}});
       if(isAdmin()){const title=document.querySelector('.chapter-section-title');if(title)addAdminBar(title.parentElement,'Bấm Sửa trên banner chương hoặc từng dòng bài học để thay tên, mô tả và ảnh ngay tại đây.','',null);}
     }catch(e){console.warn('decorate chapter page',e)}
   }
@@ -1692,7 +1788,7 @@ goHome();
       const cr=await sb.from('eju_chapters').select('*').eq('id',chapterId).single();if(cr.error)throw cr.error;const ch=cr.data;
       const head=document.querySelector('#app .chapter-head');if(head){const sm=head.querySelector('.small'),h=head.querySelector('h1'),p=head.querySelector('p');if(sm)sm.textContent=ch.title_jp||'';if(h)h.textContent=ch.title_vi||'';if(p)p.textContent=ch.description||'Chọn bài học để tiếp tục.';if(ch.image_url&&!head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner')){const img=document.createElement('img');img.className='eju-inline-generic-chapter-banner';img.src=ch.image_url;img.alt=ch.title_vi;head.insertAdjacentElement('beforebegin',img)}else if(ch.image_url&&head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner'))head.previousElementSibling.src=ch.image_url;addChip(head,'Sửa chương',()=>editChapter(ch.id,0,false,ch.subject_id,'chapter'));}
       const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapterId).order('sort_order');if(lr.error)throw lr.error;const rows=[...document.querySelectorAll('#app .eju-student-lesson-list .chapter-row')];
-      rows.forEach((row,i)=>{const le=lr.data?.[i];if(!le)return;const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,chapterId,ch.subject_id,false));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}});
+      rows.forEach((row,i)=>{const le=lr.data?.[i];if(!le)return;const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,chapterId,ch.subject_id,false));addCopyLessonChip(row,le.id,chapterId,ch.subject_id);if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}});
     }catch(e){console.warn('decorate generic chapter',e)}
   }
   // Wrap existing navigation: preserve original Physics banners, illustrations and learning UI.
@@ -2249,7 +2345,7 @@ goHome();
   }
   function rowMarkup(type,item={},index=0){
     const p=item.payload||{};const cells=(FIELDS[type]||[]).map(([key,label,multi])=>`<td>${multi?`<textarea data-key="${key}" aria-label="${esc(label)}">${esc(p[key]||'')}</textarea>`:`<input type="text" data-key="${key}" aria-label="${esc(label)}" value="${esc(p[key]||'')}">`}</td>`).join('');
-    return `<tr data-id="${esc(item.id||'')}" data-new="${item.id?'0':'1'}" data-legacy-seed="${item._legacySeed?'1':'0'}"><td class="eju-row-index">${index+1}</td>${cells}<td><input type="number" data-key="sort_order" value="${Number(item.sort_order)||index+1}" style="min-width:60px;width:70px"></td><td style="text-align:center"><input type="checkbox" data-key="visible" ${item.visible===false?'':'checked'}></td><td><button type="button" class="eju-row-delete" title="Đánh dấu xóa dòng này">🗑 Xóa dòng</button></td></tr>`;
+    const preDeleted=!!item._preMarkedDeleted;return `<tr class="${preDeleted?'eju-row-deleted':''}" data-id="${esc(item.id||'')}" data-new="${item.id?'0':'1'}" data-deleted="${preDeleted?'1':'0'}" data-legacy-seed="${item._legacySeed?'1':'0'}"><td class="eju-row-index">${index+1}</td>${cells}<td><input type="number" data-key="sort_order" value="${Number(item.sort_order)||index+1}" style="min-width:60px;width:70px"></td><td style="text-align:center"><input type="checkbox" data-key="visible" ${item.visible===false?'':'checked'}></td><td><button type="button" class="eju-row-delete" title="${preDeleted?'Khôi phục dòng này trước khi lưu':'Đánh dấu xóa dòng này'}">${preDeleted?'↩ Khôi phục':'🗑 Xóa dòng'}</button></td></tr>`;
   }
   function buildTableRowsFromJson(type,rawRows){
     const tbody=document.querySelector('#ejuInlineContentTable tbody');if(!tbody)return;
@@ -2271,10 +2367,13 @@ goHome();
     const legacyMarkerRecord=rawRows.find(x=>x.payload?._eju_legacy_clear_marker===true)||null;
     const dbRows=rawRows.filter(x=>x.payload?._eju_legacy_clear_marker!==true);
     const legacySourceRows=await legacySeedRowsForEditor(ctx,type);
+    const mergedVocabRecord=(type==='vocab'&&!legacyMarkerRecord)?dbRows.find(x=>isMergedLegacyVocabRow(x,legacySourceRows))||null:null;
+    const editorDbRows=mergedVocabRecord?dbRows.filter(x=>x.id!==mergedVocabRecord.id):dbRows;
     const legacyRows=legacyMarkerRecord?[]:legacySourceRows;
     const legacySourceAvailable=legacySourceRows.length>0||!!legacyMarkerRecord;
     let legacyClearRequested=!!legacyMarkerRecord;
-    const rows=mergeLegacySeedRows(dbRows,legacyRows,type);
+    const rows=mergeLegacySeedRows(editorDbRows,legacyRows,type);
+    if(mergedVocabRecord)rows.unshift({...mergedVocabRecord,_preMarkedDeleted:true});
     const legacyDraftCount=rows.filter(x=>!x.id).length;
     let root=document.getElementById('ejuInlineContentEditorRoot');if(!root){root=document.createElement('div');root.id='ejuInlineContentEditorRoot';document.body.appendChild(root)}
     const headCols=(FIELDS[type]||[]).map(f=>`<th>${esc(f[1])}</th>`).join('');
@@ -2470,6 +2569,16 @@ goHome();
 .eju-inline-copy-chapter-chip:hover{background:#d8edfb!important;transform:translateY(-1px)}
 .eju-inline-copy-check{display:flex!important;align-items:center;gap:8px;margin-top:12px!important}.eju-inline-copy-check input{width:auto!important;margin:0!important}
 @media(max-width:760px){.eju-inline-copy-chapter-chip{top:78px!important;right:7px!important;font-size:10px!important;padding:5px 8px!important}}
+</style>
+
+<style id="eju-copy-lesson-controls">
+.eju-inline-copy-lesson-chip{position:absolute!important;z-index:10003!important;top:78px!important;right:10px!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:28px;padding:6px 10px!important;border-radius:999px!important;background:#eaf6ff!important;color:#155b85!important;border:1px solid #9fc9e2!important;box-shadow:0 3px 12px #12344a30!important;font-size:11px!important;font-weight:700!important;cursor:pointer!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;white-space:nowrap!important}
+.eju-inline-copy-lesson-chip:hover{background:#d8edfb!important;transform:translateY(-1px)}
+.chapter-row.eju-has-copy-lesson-actions{min-height:116px!important;padding-right:148px!important;overflow:visible!important}
+.chapter-row.eju-has-copy-lesson-actions .eju-inline-edit-chip{top:7px!important;right:10px!important}
+.chapter-row.eju-has-copy-lesson-actions .eju-inline-record-delete-chip{top:42px!important;right:10px!important}
+.chapter-row.eju-has-copy-lesson-actions .eju-inline-copy-lesson-chip{top:77px!important;right:10px!important}
+@media(max-width:760px){.chapter-row.eju-has-copy-lesson-actions{min-height:110px!important;padding-right:132px!important}.chapter-row.eju-has-copy-lesson-actions .eju-inline-edit-chip{top:5px!important;right:7px!important}.chapter-row.eju-has-copy-lesson-actions .eju-inline-record-delete-chip{top:39px!important;right:7px!important}.chapter-row.eju-has-copy-lesson-actions .eju-inline-copy-lesson-chip{top:73px!important;right:7px!important;font-size:10px!important;padding:5px 8px!important}}
 </style>
 </body></html>
 

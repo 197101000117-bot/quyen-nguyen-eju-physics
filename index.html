@@ -929,53 +929,71 @@ goHome();
   };
   // CMS-backed vocabulary still uses the original Physics flip-card experience.
   function renderCmsVocabFlashcards(items){
-    const allRows=(items||[]).map(x=>({id:x.id,title:x.title||'',payload:x.payload||{}}));
-    const groupKey=row=>{
-      const p=row.payload||{},raw=String(p.deck_group||p.notes||'').toLowerCase();
-      if(raw.includes('translation_support')||raw.includes('bổ trợ')||raw.includes('dịch đề'))return 'translation_support';
-      return 'physics_terms';
-    };
-    const groupMeta={
-      physics_terms:{title:'Từ vựng Vật lý',jp:'物理用語',description:'Thuật ngữ và khái niệm chuyên ngành Vật lý'},
-      translation_support:{title:'Từ vựng bổ trợ dịch đề EJU',jp:'問題文の補助語彙',description:'Từ ngữ thường gặp khi đọc và phân tích đề EJU'}
-    };
-    const keys=[...new Set(allRows.map(groupKey))];
-    let activeGroup=keys.length===1?keys[0]:null,rows=[],index=0,flipped=false;
-    const known=new Set(),forgot=new Set();
+    const allRows=(items||[]).map(x=>({id:x.id||('word:'+String(x.title||'')),title:x.title||'',payload:x.payload||{}}));
+    const groupKey=row=>{const p=row.payload||{},raw=String(p.deck_group||p.notes||'').toLowerCase();return raw.includes('translation_support')||raw.includes('bổ trợ')||raw.includes('dịch đề')?'translation_support':'physics_terms'};
+    const groupMeta={physics_terms:{title:'Từ vựng Vật lý',jp:'物理用語',description:'Thuật ngữ và khái niệm chuyên ngành Vật lý'},translation_support:{title:'Từ vựng bổ trợ dịch đề EJU',jp:'問題文の補助語彙',description:'Từ ngữ thường gặp khi đọc và phân tích đề EJU'}};
+    const order=['physics_terms','translation_support'];
+    let activeGroup=null,groupRows=[],rows=[],index=0,flipped=false,mode='all';
+    let known=new Set(),forgot=new Set(),quizRows=[],quizIndex=0,quizScore=0,quizAnswered=false,quizSelected=-1,quizOptions=[];
     const lessonName=window.__ejuCurrentDbLesson?.title_vi||'';
-    function showGroups(){
-      const order=['physics_terms','translation_support'].filter(k=>keys.includes(k));
-      el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${esc(lessonName)} · Từ vựng</div><h1>Chọn bộ từ vựng</h1><p>Hai bộ được quản lý và ôn tập riêng, không trộn chung thẻ.</p></div><div class="chapter-module-grid eju-vocab-deck-grid">${order.map(k=>{const g=groupMeta[k],count=allRows.filter(x=>groupKey(x)===k).length;return `<button class="chapter-module-card" onclick="ejuCmsVocabChooseGroup('${k}')"><span class="module-jp">${esc(g.jp)}</span><span class="module-vn">${esc(g.title)}</span><span class="module-action">${count} thẻ · Mở học →</span><small>${esc(g.description)}</small></button>`}).join('')}</div>`;
-    }
+    const progressKey=key=>'eju_vocab_progress_v2:'+String(window.__ejuCurrentDbLesson?.id||lessonName)+':'+key;
+    const wordId=row=>String(row?.id||row?.title||row?.payload?.japanese||'');
+    function persist(){if(!activeGroup)return;try{localStorage.setItem(progressKey(activeGroup),JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(e){console.warn('Could not persist EJU vocabulary progress:',e)}}
+    function loadProgress(){known=new Set();forgot=new Set();try{const x=JSON.parse(localStorage.getItem(progressKey(activeGroup))||'{}');known=new Set(Array.isArray(x.known)?x.known:[]);forgot=new Set(Array.isArray(x.forgot)?x.forgot:[])}catch(e){}}
+    function showGroups(){el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${esc(lessonName)} · Từ vựng</div><h1>Chọn bộ từ vựng</h1><p>Hai bộ được tách riêng. Chọn bộ muốn học hoặc kiểm tra.</p></div><div class="chapter-module-grid eju-vocab-deck-grid">${order.map(k=>{const g=groupMeta[k],count=allRows.filter(x=>groupKey(x)===k).length;return `<button class="chapter-module-card" onclick="ejuCmsVocabChooseGroup('${k}')"><span class="module-jp">${esc(g.jp)}</span><span class="module-vn">${esc(g.title)}</span><span class="module-action">${count} thẻ · Mở học →</span><small>${esc(g.description)}</small></button>`}).join('')}</div>`}
+    function safeExample(text,term){const safeText=esc(text||''),safeTerm=esc(term||'');return safeTerm?safeText.split(safeTerm).join(`<span class="ch1fc-highlight">${safeTerm}</span>`):safeText}
+    function showNoRows(message='Bộ này chưa có thẻ từ vựng.'){el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Chọn bộ từ vựng</button><div class="card">${esc(message)}</div>`}
     function draw(){
       if(!activeGroup){showGroups();return}
-      if(!rows.length){el().innerHTML='<button class="white back" onclick="ejuCmsVocabBack()">← Chọn bộ từ vựng</button><div class="card">Bộ này chưa có thẻ từ vựng.</div>';return}
-      const row=rows[index],p=row.payload||{};
-      const front=`<div class="ch1fc-reading">${esc(p.kana||'')}</div><div class="ch1fc-term">${esc(p.japanese||row.title||'')}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để lật</div>`;
-      const example=esc(p.example_jp||'');
-      const back=`<div class="ch1fc-reading">${esc(p.kana||'')}</div><div class="ch1fc-term">${esc(p.japanese||row.title||'')}</div>${p.hanviet?`<div class="ch1fc-hv">Âm Hán Việt: ${esc(p.hanviet)}</div>`:''}<div class="ch1fc-meaning">${esc(p.meaning||'')}</div>${p.part_of_speech?`<div class="ch1fc-hv">${esc(p.part_of_speech)}</div>`:''}${p.explanation?`<div class="ch1fc-explain">${esc(p.explanation)}</div>`:''}${example?`<div class="ch1fc-example">${example}</div>`:''}${p.example_vi?`<div class="ch1fc-example-vn">${esc(p.example_vi)}</div>`:''}`;
-      const group=groupMeta[activeGroup]||groupMeta.physics_terms;
-      el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Hai bộ từ vựng</button><div class="chapter-head"><div class="small">${esc(lessonName)} · ${esc(group.title)}</div><h1>${index+1}/${rows.length}</h1><p>${known.size} thẻ đã nhớ · ${forgot.size} thẻ cần ôn</p><button class="secondary" onclick="ejuCmsVocabShowForgot()">📋 Xem danh sách quên (${forgot.size})</button></div><div class="card"><div class="ch1fc-card ${flipped?'flipped':''}" onclick="ejuCmsVocabFlip()">${flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuCmsVocabPrev()">← Trước</button><button class="secondary" onclick="ejuCmsVocabNext()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ejuCmsVocabMark(true)">✓ Nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ejuCmsVocabMark(false)">↻ Quên</button></div></div>`;
+      if(!rows.length){showNoRows(mode==='unknown'?'Không có từ nào trong nhóm này đang chờ học.':'Bộ này chưa có thẻ từ vựng.');return}
+      const row=rows[index],p=row.payload||{},term=p.japanese||row.title||'';
+      const front=`<div class="ch1fc-reading">${esc(p.kana||'')}</div><div class="ch1fc-term">${esc(term)}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để lật</div>`;
+      const example=safeExample(p.example_jp||'',term);
+      const back=`<div class="ch1fc-reading">${esc(p.kana||'')}</div><div class="ch1fc-term">${esc(term)}</div>${p.hanviet?`<div class="ch1fc-hv">Âm Hán Việt: ${esc(p.hanviet)}</div>`:''}<div class="ch1fc-meaning">${esc(p.meaning||'')}</div>${p.part_of_speech?`<div class="ch1fc-hv">${esc(p.part_of_speech)}</div>`:''}${p.explanation?`<div class="ch1fc-explain">${esc(p.explanation)}</div>`:''}${example?`<div class="ch1fc-example">${example}</div>`:''}${p.example_vi?`<div class="ch1fc-example-vn">${esc(p.example_vi)}</div>`:''}`;
+      const group=groupMeta[activeGroup],unknownCount=groupRows.filter(x=>!known.has(wordId(x))).length,forgotCount=groupRows.filter(x=>forgot.has(wordId(x))).length;
+      el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Hai bộ từ vựng</button><div class="chapter-head"><div class="small">${esc(lessonName)} · ${esc(group.title)}</div><h1>${index+1}/${rows.length}</h1><p>${known.size} thẻ đã nhớ · ${forgotCount} thẻ cần ôn</p><div class="eju-vocab-actions"><button class="secondary" onclick="ejuCmsVocabStudyUnknown()">🃏 Flashcard từ chưa thuộc (${unknownCount})</button><button class="secondary" onclick="ejuCmsVocabStartQuiz()">✓ Kiểm tra chọn nghĩa</button><button class="secondary" onclick="ejuCmsVocabShowForgot()">📋 Danh sách từ đã quên (${forgotCount})</button><button class="white" onclick="ejuCmsVocabStudyAll()">Học toàn bộ (${groupRows.length})</button></div></div><div class="card"><div class="ch1fc-card ${flipped?'flipped':''}" onclick="ejuCmsVocabFlip()">${flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuCmsVocabPrev()">← Trước</button><button class="secondary" onclick="ejuCmsVocabNext()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ejuCmsVocabMark(true)">✓ Đã thuộc</button><button style="background:#fee2e2;color:#991b1b" onclick="ejuCmsVocabMark(false)">↻ Chưa thuộc</button></div></div>`;
     }
-    window.ejuCmsVocabChooseGroup=key=>{activeGroup=key;rows=allRows.filter(x=>groupKey(x)===key);index=0;flipped=false;draw()};
+    function drawQuiz(){
+      if(quizIndex>=quizRows.length){el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Hai bộ từ vựng</button><div class="chapter-head"><h1>Hoàn thành bài kiểm tra</h1><p class="eju-vocab-quiz-score">${quizScore}/${quizRows.length} câu đúng</p><button class="primary" onclick="ejuCmsVocabStartQuiz()">Làm bài kiểm tra lại</button><button class="secondary" onclick="ejuCmsVocabStudyUnknown()">Ôn các từ chưa thuộc</button></div>`;return}
+      const q=quizRows[quizIndex],p=q.payload||{},correctIndex=quizOptions.findIndex(x=>wordId(x)===wordId(q));
+      const feedback=quizAnswered?`<div class="eju-vocab-quiz-feedback ${quizSelected===correctIndex?'correct':'incorrect'}">${quizSelected===correctIndex?'Chính xác!':'Chưa đúng.'} Nghĩa đúng: ${esc(p.meaning||'')}</div><button class="primary" onclick="ejuCmsVocabQuizNext()">${quizIndex===quizRows.length-1?'Xem kết quả':'Câu tiếp theo →'}</button>`:'';
+      el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Flashcard từ vựng</button><div class="chapter-head"><div class="small">${esc(groupMeta[activeGroup].title)} · Kiểm tra chọn nghĩa</div><h1>Câu ${quizIndex+1}/${quizRows.length}</h1><p>Điểm hiện tại: ${quizScore}</p></div><div class="card eju-vocab-quiz-card"><div class="ch1fc-reading">${esc(p.kana||'')}</div><div class="ch1fc-term">${esc(p.japanese||q.title||'')}</div><p class="vn">Chọn nghĩa tiếng Việt đúng:</p><div class="eju-vocab-quiz-options">${quizOptions.map((x,i)=>`<button class="secondary ${quizAnswered&&wordId(x)===wordId(q)?'correct':''} ${quizAnswered&&quizSelected===i&&wordId(x)!==wordId(q)?'incorrect':''}" ${quizAnswered?'disabled':''} onclick="ejuCmsVocabQuizAnswer(${i})">${String.fromCharCode(65+i)}. ${esc(x.payload.meaning||'')}</button>`).join('')}</div>${feedback}</div>`;
+    }
+    window.ejuCmsVocabChooseGroup=key=>{activeGroup=order.includes(key)?key:'physics_terms';groupRows=allRows.filter(x=>groupKey(x)===activeGroup);rows=groupRows.slice();index=0;flipped=false;mode='all';loadProgress();draw()};
     window.ejuCmsVocabFlip=()=>{flipped=!flipped;draw()};
     window.ejuCmsVocabPrev=()=>{index=(index-1+rows.length)%rows.length;flipped=false;draw()};
     window.ejuCmsVocabNext=()=>{index=(index+1)%rows.length;flipped=false;draw()};
-    window.ejuCmsVocabMark=remember=>{const id=rows[index]?.id;if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}window.ejuCmsVocabNext()};
-    window.ejuCmsVocabShowForgot=()=>{const list=rows.filter(x=>forgot.has(x.id));el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Flashcard</button><div class="chapter-head"><h1>Danh sách từ cần ôn (${list.length})</h1></div>${list.map(x=>`<div class="card"><b>${esc(x.payload.japanese||x.title)}</b><p class="vn">${esc(x.payload.meaning||'')}</p></div>`).join('')||'<div class="card">Chưa có từ nào trong danh sách quên.</div>'}`};
-    window.ejuCmsVocabBack=()=>{if(activeGroup){activeGroup=null;rows=[];index=0;flipped=false;draw()}else ejuStudentBackToLesson()};
-    if(activeGroup)rows=allRows.filter(x=>groupKey(x)===activeGroup);
-    draw();
+    window.ejuCmsVocabMark=remember=>{const id=wordId(rows[index]);if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}persist();window.ejuCmsVocabNext()};
+    window.ejuCmsVocabStudyAll=()=>{rows=groupRows.slice();mode='all';index=0;flipped=false;draw()};
+    window.ejuCmsVocabStudyUnknown=()=>{rows=groupRows.filter(x=>!known.has(wordId(x)));mode='unknown';index=0;flipped=false;draw()};
+    window.ejuCmsVocabShowForgot=()=>{const list=groupRows.filter(x=>forgot.has(wordId(x)));el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Flashcard</button><div class="chapter-head"><h1>Danh sách từ đã quên (${list.length})</h1><button class="primary" onclick="ejuCmsVocabStudyForgot()">Học lại bằng flashcard</button></div>${list.map(x=>`<div class="card"><b>${esc(x.payload.japanese||x.title)}</b><p class="vn">${esc(x.payload.meaning||'')}</p></div>`).join('')||'<div class="card">Chưa có từ nào được đánh dấu là chưa thuộc.</div>'}`};
+    window.ejuCmsVocabStudyForgot=()=>{rows=groupRows.filter(x=>forgot.has(wordId(x)));mode='forgot';index=0;flipped=false;draw()};
+    window.ejuCmsVocabStartQuiz=()=>{const eligible=groupRows.filter(x=>String(x.payload?.meaning||'').trim());if(eligible.length<2){showNoRows('Cần ít nhất 2 từ có nghĩa tiếng Việt để tạo bài kiểm tra.');return}quizRows=eligible.slice().sort(()=>Math.random()-.5).slice(0,Math.min(10,eligible.length));quizIndex=0;quizScore=0;quizAnswered=false;quizSelected=-1;makeQuizOptions();drawQuiz()};
+    function makeQuizOptions(){const q=quizRows[quizIndex];if(!q)return;const target=String(q.payload?.meaning||'').trim(),seen=new Set([target.toLocaleLowerCase()]),others=groupRows.filter(x=>wordId(x)!==wordId(q)&&String(x.payload?.meaning||'').trim()).slice().sort(()=>Math.random()-.5),distractors=[];for(const x of others){const meaning=String(x.payload?.meaning||'').trim(),key=meaning.toLocaleLowerCase();if(!seen.has(key)){seen.add(key);distractors.push(x)}if(distractors.length===3)break}quizOptions=[q,...distractors].sort(()=>Math.random()-.5)}
+    window.ejuCmsVocabQuizAnswer=i=>{if(quizAnswered)return;quizSelected=i;quizAnswered=true;const q=quizRows[quizIndex],selected=quizOptions[i],correct=wordId(selected)===wordId(q);if(correct){quizScore++;known.add(wordId(q));forgot.delete(wordId(q))}else{forgot.add(wordId(q));known.delete(wordId(q))}persist();drawQuiz()};
+    window.ejuCmsVocabQuizNext=()=>{if(!quizAnswered)return;quizIndex++;quizAnswered=false;quizSelected=-1;if(quizIndex<quizRows.length)makeQuizOptions();drawQuiz()};
+    window.ejuCmsVocabBack=()=>{if(activeGroup){activeGroup=null;groupRows=[];rows=[];index=0;flipped=false;mode='all';draw()}else ejuStudentBackToLesson()};
+    showGroups();
   }
   window.ejuStudentBackToLesson=()=>ejuStudentOpenLesson(window.__ejuCurrentDbLesson?.id);
   const legacyOpenModule=window.openChapterModule || (typeof openChapterModule==='function'?openChapterModule:null);
   const moduleLabels={0:'formula',1:'vocab',2:'simulation',3:'translation',4:'exercise',5:'lesson'};
+  const mountLegacyFormulaFlashcardLauncher=()=>{
+    const host=el();if(!host||host.querySelector('#ejuLegacyFormulaFlashcardLauncher'))return;
+    const button=document.createElement('button');button.id='ejuLegacyFormulaFlashcardLauncher';button.type='button';button.className='primary eju-formula-tools-button';button.textContent='🃏 Ôn tập bằng flashcard công thức';
+    button.onclick=()=>{if(typeof window.ejuOpenLegacyFormulaDeck==='function')window.ejuOpenLegacyFormulaDeck().catch(e=>notify('Không mở được flashcard công thức: '+(e.message||e)));else notify('Flashcard công thức chưa sẵn sàng. Hãy tải lại trang.');};
+    const hero=host.querySelector('.chapter-head');if(hero)hero.insertAdjacentElement('afterend',button);else host.prepend(button);
+    host.querySelectorAll('.ch2-formula-body').forEach(x=>x.classList.add('eju-formula-display'));
+    host.querySelectorAll('.card > div[style*="line-height:2.2"]').forEach(x=>x.classList.add('eju-formula-display'));
+  };
   const callLegacyPhysicsModule=(i)=>{
+    let result;
     if(window.__ejuSubjectAccessGranted&&!courseAccess&&!adminAccess){
       const previous=courseAccess;courseAccess=true;
-      try{return legacyOpenModule(i)}finally{courseAccess=previous}
-    }
-    return legacyOpenModule(i);
+      try{result=legacyOpenModule(i)}finally{courseAccess=previous}
+    }else result=legacyOpenModule(i);
+    if(i===0)mountLegacyFormulaFlashcardLauncher();
+    return result;
   };
   const legacyOpenPart=window.openPart;
   const legacyOpenChapter=window.openChapter;
@@ -999,16 +1017,17 @@ goHome();
     return legacyOpenChapter(p,c);
   };
 
-  window.openChapterModule=async function(i){if(typeof sb==='undefined'||!sb||(!courseAccess&&!adminAccess&&!window.__ejuSubjectAccessGranted))return callLegacyPhysicsModule(i);const type=moduleLabels[i];if(!type)return callLegacyPhysicsModule(i);try{const chapter=window.__ejuCurrentDbChapter?{data:window.__ejuCurrentDbChapter}:{data:(await sb.from('eju_chapters').select('*').eq('sort_order',pIndex+1).eq('visible',true).maybeSingle()).data};if(!chapter.data)return callLegacyPhysicsModule(i);const lesson=window.__ejuCurrentDbLesson?{data:window.__ejuCurrentDbLesson}:{data:(await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.data.id).eq('sort_order',cIndex+1).eq('visible',true).maybeSingle()).data};if(!lesson.data||!lesson.data.visible)return callLegacyPhysicsModule(i);const managed=await sb.rpc('eju_has_managed_content',{p_lesson_id:lesson.data.id,p_item_type:type});if(managed.error)throw managed.error;if(!managed.data){if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return}return legacyOpenModule(i)}const r=await sb.rpc('eju_get_student_lesson_items',{p_lesson_id:lesson.data.id,p_item_type:type});if(r.error)throw r.error;if(!r.data?.length){el().innerHTML=`<button class="white back" onclick="openPart(${pIndex})">← Quay lại chương</button><div class="hero"><h1>${esc(TYPE_META[type].label)}</h1></div><div class="card">Nội dung này hiện đang được ẩn hoặc chưa mở cho học viên.</div>`;return}if(type==='vocab')renderCmsVocabFlashcards(r.data);else renderStudentItems(type,r.data)}catch(e){console.warn('EJU content read:',e);return legacyOpenModule(i)}};
+  window.openChapterModule=async function(i){if(typeof sb==='undefined'||!sb||(!courseAccess&&!adminAccess&&!window.__ejuSubjectAccessGranted))return callLegacyPhysicsModule(i);const type=moduleLabels[i];if(!type)return callLegacyPhysicsModule(i);try{const chapter=window.__ejuCurrentDbChapter?{data:window.__ejuCurrentDbChapter}:{data:(await sb.from('eju_chapters').select('*').eq('sort_order',pIndex+1).eq('visible',true).maybeSingle()).data};if(!chapter.data)return callLegacyPhysicsModule(i);const lesson=window.__ejuCurrentDbLesson?{data:window.__ejuCurrentDbLesson}:{data:(await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.data.id).eq('sort_order',cIndex+1).eq('visible',true).maybeSingle()).data};if(!lesson.data||!lesson.data.visible)return callLegacyPhysicsModule(i);const managed=await sb.rpc('eju_has_managed_content',{p_lesson_id:lesson.data.id,p_item_type:type});if(managed.error)throw managed.error;if(!managed.data){if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return}return callLegacyPhysicsModule(i)}const r=await sb.rpc('eju_get_student_lesson_items',{p_lesson_id:lesson.data.id,p_item_type:type});if(r.error)throw r.error;if(!r.data?.length){el().innerHTML=`<button class="white back" onclick="openPart(${pIndex})">← Quay lại chương</button><div class="hero"><h1>${esc(TYPE_META[type].label)}</h1></div><div class="card">Nội dung này hiện đang được ẩn hoặc chưa mở cho học viên.</div>`;return}if(type==='vocab')renderCmsVocabFlashcards(r.data);else renderStudentItems(type,r.data)}catch(e){console.warn('EJU content read:',e);return callLegacyPhysicsModule(i)}};
 
   function renderStudentItems(type,items){
     const back=`<button class="white back" onclick="${window.__ejuStudentBackContext?'ejuStudentBackToLesson()':`openChapter(${pIndex},${cIndex})`}">← Quay lại bài</button>`;const label=TYPE_META[type].label;
     const introItem=type==='formula'?items.find(x=>(x.payload||{}).record_kind==='module_intro'):null;
     const contentItems=type==='formula'?items.filter(x=>(x.payload||{}).record_kind!=='module_intro'):items;
-    let html=back+`<div class="hero"><h1>${esc(label)}</h1><p>${esc(window.__ejuCurrentDbLesson?.title_vi||parts[pIndex]?.chapters[cIndex]?.[1]||'')}</p></div>${introItem?.payload?.intro_text?`<article class="card eju-formula-intro"><h2>Diễn giải chung</h2><div class="vn eju-rich-content">${renderSafeMarkdown(introItem.payload.intro_text)}</div></article>`:''}<div class="eju-student-items">`;
+    if(type==='formula'){window.__ejuCurrentFormulaItems=contentItems;window.__ejuReturnFromFormulaDeck=()=>renderStudentItems('formula',items)}
+    let html=back+`<div class="hero"><h1>${esc(label)}</h1><p>${esc(window.__ejuCurrentDbLesson?.title_vi||parts[pIndex]?.chapters[cIndex]?.[1]||'')}</p></div>${introItem?.payload?.intro_text?`<article class="card eju-formula-intro"><h2>Diễn giải chung</h2><div class="vn eju-rich-content">${renderSafeMarkdown(introItem.payload.intro_text)}</div></article>`:''}${type==='formula'?`<div class="eju-formula-tools"><button class="primary" onclick="ejuShowCmsFormulaFlashcards()">🃏 Ôn tập bằng flashcard công thức</button></div>`:''}<div class="eju-student-items">`;
     contentItems.forEach((it,ix)=>{const p=it.payload||{};html+=`<article class="card eju-student-item"><div class="small">${esc(label)} · ${ix+1}/${contentItems.length}</div>`;
       if(type==='vocab')html+=`<h2 class="jp">${esc(p.japanese||it.title)}</h2><p class="jp">${esc(p.kana||'')}</p><p class="vn translation-large"><b>${esc(p.hanviet||'')}</b> · ${esc(p.meaning||'')}</p>${p.part_of_speech?`<p class="small">${esc(p.part_of_speech)}</p>`:''}${p.explanation?`<p class="vn">${esc(p.explanation)}</p>`:''}${p.example_jp?`<p class="jp">${esc(p.example_jp)}</p>`:''}${p.example_vi?`<p class="vn translation-large">${esc(p.example_vi)}</p>`:''}`;
-      else if(type==='formula')html+=`<h2>${esc(p.formula_name||it.title)}</h2><p class="jp eju-formula-jp-title">${esc(p.japanese_name||'')} ${esc(p.kana||'')}</p><div class="formula">\\(${esc(p.latex||'')}\\)</div><p class="vn">${esc(p.explanation||'')}</p><p class="vn">${esc(p.variables||'')}</p><small>${esc(p.units||'')}</small>${p.example?`<p class="vn">${esc(p.example)}</p>`:''}`;
+      else if(type==='formula')html+=`<h2 class="jp eju-formula-jp-title">${esc(p.japanese_name||'公式')}</h2>${p.kana?`<p class="jp eju-formula-kana">${esc(p.kana)}</p>`:''}<div class="eju-formula-vn-title">${esc(p.formula_name||it.title)}</div><div class="formula eju-formula-display">\\(${esc(p.latex||'')}\\)</div>${p.explanation?`<p class="vn eju-formula-explanation">${esc(p.explanation)}</p>`:''}${p.variables?`<p class="vn">${esc(p.variables)}</p>`:''}${p.units?`<small>${esc(p.units)}</small>`:''}${p.example?`<p class="vn">${esc(p.example)}</p>`:''}`;
       else if(type==='translation')html+=`<p class="jp">${esc(p.japanese||it.title)}</p><p class="jp">${esc(p.kana||'')}</p><p class="vn translation-large">${esc(p.vietnamese||'')}</p><p class="vn">${esc(p.vocab_hanviet||'')}</p><p class="vn">${esc(p.grammar||'')}</p>`;
       else if(type==='lesson')html+=`<h2>${esc(p.title||it.title)}</h2><div class="vn eju-rich-content">${renderSafeMarkdown(p.content||'')}</div>${p.media_url&&trustedUrl(p.media_url)?`<p><a href="${esc(trustedUrl(p.media_url))}" target="_blank" rel="noopener">Mở tài liệu / video</a></p>`:''}`;
       else if(type==='simulation'){
@@ -1899,6 +1918,31 @@ goHome();
     if(type==='translation')return legacyTranslationRows(lessonIndex);
     return [];
   }
+  let formulaDeckState=null;
+  function showFormulaFlashcards(items,returnToList){
+    const rows=(items||[]).filter(x=>{const p=x.payload||{};return p.japanese_name||p.formula_name||p.latex});
+    if(!rows.length)throw new Error('Bài này chưa có công thức để tạo flashcard.');
+    formulaDeckState={rows,index:0,flipped:false,returnToList};
+    window.ejuFormulaDeckFlip=()=>{if(!formulaDeckState)return;formulaDeckState.flipped=!formulaDeckState.flipped;drawFormulaDeck()};
+    window.ejuFormulaDeckPrev=()=>{if(!formulaDeckState)return;formulaDeckState.index=(formulaDeckState.index-1+formulaDeckState.rows.length)%formulaDeckState.rows.length;formulaDeckState.flipped=false;drawFormulaDeck()};
+    window.ejuFormulaDeckNext=()=>{if(!formulaDeckState)return;formulaDeckState.index=(formulaDeckState.index+1)%formulaDeckState.rows.length;formulaDeckState.flipped=false;drawFormulaDeck()};
+    window.ejuFormulaDeckExit=()=>{const fn=formulaDeckState?.returnToList;formulaDeckState=null;if(typeof fn==='function')fn()};
+    function drawFormulaDeck(){
+      const st=formulaDeckState;if(!st)return;const row=st.rows[st.index],p=row.payload||{};
+      const jp=p.japanese_name||'公式',vi=p.formula_name||row.title||'Công thức';
+      const front=`<div class="eju-formula-flash-jp">${esc(jp)}</div>${p.kana?`<div class="eju-formula-flash-kana">${esc(p.kana)}</div>`:''}<div class="eju-formula-flash-hint">↻ Chạm vào thẻ để xem nghĩa và công thức</div>`;
+      const back=`<div class="eju-formula-flash-jp">${esc(jp)}</div><div class="eju-formula-flash-vn">${esc(vi)}</div><div class="formula eju-formula-display">\(${esc(p.latex||'')}\)</div>${p.explanation?`<p class="vn">${esc(p.explanation)}</p>`:''}${p.variables?`<p class="vn">${esc(p.variables)}</p>`:''}${p.units?`<small>${esc(p.units)}</small>`:''}`;
+      app().innerHTML=`<button class="white back" onclick="ejuFormulaDeckExit()">← Danh sách công thức</button><div class="chapter-head"><div class="small">Flashcard công thức · ${esc(window.__ejuCurrentDbLesson?.title_vi||'')}</div><h1>${st.index+1}/${st.rows.length}</h1><p>Mặt trước: tên tiếng Nhật · Mặt sau: nghĩa và công thức</p></div><div class="card"><div class="eju-formula-flashcard ${st.flipped?'flipped':''}" onclick="ejuFormulaDeckFlip()">${st.flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuFormulaDeckPrev()">← Trước</button><button class="secondary" onclick="ejuFormulaDeckNext()">Tiếp →</button></div></div>`;
+      if(window.MathJax?.typesetPromise)window.MathJax.typesetPromise([app()]).catch(()=>{});
+    }
+    drawFormulaDeck();
+  }
+  window.ejuShowCmsFormulaFlashcards=()=>showFormulaFlashcards(window.__ejuCurrentFormulaItems||[],()=>window.__ejuReturnFromFormulaDeck?.());
+  window.ejuOpenLegacyFormulaDeck=async()=>{
+    const lessonId=window.__ejuCurrentDbLesson?.id;if(!lessonId)throw new Error('Chưa xác định bài học hiện tại.');
+    const ctx=await subjectAndLesson(lessonId),rows=await legacyPhysicsContentRows(ctx,client(),'formula');
+    showFormulaFlashcards(rows,()=>{if(typeof window.openChapterModule==='function')window.openChapterModule(0)});
+  };
   async function uploadSimulationFile(file){
     if(!file)return null;
     const allowed=['html','htm','pdf','mp4','webm','ogg','zip'];
@@ -2074,6 +2118,34 @@ goHome();
   window.addEventListener('pageshow',()=>{if(isAdmin()){const lesson=window.__ejuCurrentDbLesson;if(lesson)decoratePortalGrid(app(),lesson.id,window.__ejuCurrentDbChapter?.subject_id).catch(()=>{})}});
 })();
 </script>
+
+<style id="eju-learning-tools-v4">
+.eju-student-item .eju-formula-jp-title,.eju-formula-flash-jp{display:block;text-align:center!important;font-size:clamp(22px,2.3vw,26px)!important;line-height:1.4!important;font-weight:700!important;color:#315d78!important;margin:3px 0 7px!important}
+.eju-formula-kana,.eju-formula-flash-kana{text-align:center!important;color:#718592!important;font-size:16px!important;margin:0 0 8px!important}
+.eju-formula-vn-title,.eju-formula-flash-vn{display:block;text-align:center!important;font-size:clamp(21px,2.2vw,25px)!important;line-height:1.45!important;font-weight:650!important;color:#287b68!important;margin:0 0 15px!important}
+.eju-formula-display{display:block!important;width:100%;box-sizing:border-box;text-align:center!important;margin:14px auto 17px!important;padding:20px 16px!important;border-radius:14px!important;border:1px solid #c9e3d4!important;background:linear-gradient(135deg,#edf7f0,#e2f1e8)!important;color:#287b68!important;font-size:clamp(22px,2.4vw,27px)!important;line-height:1.9!important;overflow-x:auto!important}
+.eju-formula-display mjx-container[display="true"]{margin:7px auto!important;font-size:1.06em!important}
+.eju-formula-explanation{text-align:center!important;line-height:1.7!important}
+.eju-formula-tools{display:flex;justify-content:center;margin:0 auto 15px;max-width:1000px}
+.eju-formula-tools-button{display:block;margin:12px auto 16px}
+.eju-formula-flashcard{min-height:310px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px 22px;margin:12px 0;border-radius:22px;cursor:pointer;background:linear-gradient(145deg,#edf7f0,#e3f2e9);border:1px solid #c8e4d4;box-shadow:0 12px 28px rgba(48,94,72,.10);color:#2e5e4f}
+.eju-formula-flashcard.flipped{background:linear-gradient(145deg,#eaf5ee,#dcefe4)}
+.eju-formula-flash-hint{font-size:15px;color:#718592;margin-top:15px}
+.eju-formula-flashcard .eju-formula-display{max-width:900px;margin:6px auto 2px!important}
+.eju-vocab-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.eju-vocab-actions button{font-size:13px}
+.eju-vocab-quiz-card{max-width:820px;margin:0 auto;padding:24px;text-align:center}
+.eju-vocab-quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}
+.eju-vocab-quiz-options button{min-height:52px;text-align:left;white-space:normal}
+.eju-vocab-quiz-options button.correct{background:#dcfce7!important;border-color:#78b99a!important;color:#166534!important}
+.eju-vocab-quiz-options button.incorrect{background:#fee2e2!important;border-color:#e5a0a0!important;color:#991b1b!important}
+.eju-vocab-quiz-feedback{padding:12px;border-radius:10px;margin:12px 0;font-weight:650}
+.eju-vocab-quiz-feedback.correct{background:#e2f4e8;color:#166534}
+.eju-vocab-quiz-feedback.incorrect{background:#fff0f0;color:#991b1b}
+.eju-vocab-quiz-score{font-size:26px;font-weight:700;color:#287b68}
+.ch1fc-highlight{color:#287b68!important;font-weight:800!important;text-decoration:underline!important;text-decoration-color:#287b68!important;text-decoration-thickness:2px!important;text-underline-offset:3px!important}
+@media(max-width:650px){.eju-vocab-quiz-options{grid-template-columns:1fr}.eju-formula-flashcard{min-height:270px;padding:22px 15px}.eju-formula-display{padding:15px 10px!important}.eju-vocab-actions{flex-direction:column}.eju-vocab-actions button{width:100%}}
+</style>
 </body></html>
 
 <style>

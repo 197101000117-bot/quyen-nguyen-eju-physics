@@ -2080,18 +2080,87 @@ goHome();
   // Seed that existing content into the inline table as unsaved rows so Admin can edit it
   // and explicitly save it to eju_learning_items without losing the legacy material.
   async function legacySeedRowsForEditor(ctx,type){
-    if(!['formula','vocab'].includes(type))return [];
+    if(!['formula','vocab','translation'].includes(type))return [];
     const s=client();if(!s)return [];
     const sub=await s.from('eju_subjects').select('slug').eq('id',ctx.subjectId).maybeSingle();
     if(sub.error)throw sub.error;
     if(String(sub.data?.slug||'').toLowerCase()!=='physics')return [];
-    const chapterNo=Number(ctx.lesson?.sort_order);
+    const chapterSlug=String(ctx.chapter?.slug||'');
+    const slugMatch=chapterSlug.match(/(?:chapter|ch)[-_ ]?0?([1-4])(?:\b|[-_])/i);
+    const chapterNo=Number(ctx.chapter?.sort_order)||Number(slugMatch?.[1])||Number(ctx.lesson?.sort_order);
+
+    // Keep older Physics vocabulary visible in the table so Admin can edit and save it.
     if(chapterNo===2&&type==='vocab'&&typeof ch2PhysicsVocab!=='undefined'){
       return ch2PhysicsVocab.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{japanese:x[0],kana:x[1],hanviet:x[2],meaning:x[3],explanation:x[4],example_jp:x[5],example_vi:x[6]}}));
     }
     if(chapterNo===3&&type==='vocab'&&typeof ch3Vocab!=='undefined'){
       return ch3Vocab.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{japanese:x[0],kana:x[1],hanviet:x[2],meaning:x[3],explanation:x[4],example_jp:x[5],example_vi:x[6]}}));
     }
+
+    // Existing legacy translation exercises, now exposed as editable draft rows.
+    if(type==='translation'){
+      const chapterTranslations={
+        1:[
+          ['物体は直線上を一定の速さで動いている。','Vật đang chuyển động trên đường thẳng với tốc độ không đổi.'],
+          ['自動車の速度は時間とともに大きくなる。','Vận tốc của ô tô tăng dần theo thời gian.'],
+          ['物体は最初、静止していた。','Ban đầu vật đứng yên.'],
+          ['速度は時間とともに直線的に増加する。','Vận tốc tăng tuyến tính theo thời gian.'],
+          ['ボールを上向きに投げると、だんだん速度が小さくなる。','Ném quả bóng lên trên, vận tốc của bóng giảm dần.'],
+          ['ボールは最高点に達した後、下向きに落下する。','Sau khi đạt điểm cao nhất, bóng rơi xuống theo hướng thẳng đứng.'],
+          ['机の端からボールを水平に投げ出した。','Đã ném quả bóng theo phương ngang từ mép bàn.'],
+          ['空気抵抗を無視して運動を考える。','Xét chuyển động và bỏ qua lực cản không khí.'],
+          ['A と B は同じ方向に進んでいるが、速度は異なる。','A và B đang đi cùng hướng nhưng vận tốc khác nhau.'],
+          ['加速度の向きは速度の向きと反対である。','Hướng gia tốc ngược với hướng vận tốc.']
+        ],
+        2:[
+          ['質量2 kgの物体に、水平右向きに10 Nの力を加える。','Tác dụng lực 10 N theo phương ngang hướng sang phải lên vật có khối lượng 2 kg.'],
+          ['物体には重力と垂直抗力が作用している。','Trọng lực và phản lực pháp tuyến tác dụng lên vật.'],
+          ['水平方向に力を加えると、物体は加速度をもって運動する。','Khi tác dụng lực theo phương ngang, vật chuyển động với gia tốc.'],
+          ['物体に作用する合力が0であるとき、物体は静止するか、等速直線運動をする。','Khi hợp lực tác dụng lên vật bằng 0, vật đứng yên hoặc chuyển động thẳng đều.'],
+          ['摩擦のない水平面上に置かれた物体を、右向きに押す。','Đẩy vật đặt trên mặt phẳng ngang không có ma sát về phía bên phải.'],
+          ['物体が滑り始めるとき、静止摩擦力は最大となる。','Khi vật bắt đầu trượt, lực ma sát nghỉ đạt giá trị cực đại.'],
+          ['物体が水平面上を滑っているとき、動摩擦力が作用する。','Khi vật trượt trên mặt phẳng ngang, lực ma sát động tác dụng lên vật.'],
+          ['斜面上の物体には、重力の斜面に平行な成分と垂直な成分が作用する。','Trên vật nằm trên mặt nghiêng có thành phần trọng lực song song và vuông góc với mặt nghiêng.'],
+          ['力のモーメントは、回転軸から力の作用線までの距離と力の大きさによって決まる。','Mô-men lực phụ thuộc vào độ lớn lực và khoảng cách từ trục quay đến đường tác dụng lực.'],
+          ['物体が回転しないためには、回転軸まわりのモーメントの合計が0でなければならない。','Để vật không quay, tổng mô-men quanh trục quay phải bằng 0.']
+        ],
+        3:[
+          ['物体に力を加えると、その力は物体に仕事をする。','Khi tác dụng lực lên vật, lực đó thực hiện công lên vật.'],
+          ['物体を高さ5 mまで持ち上げると、重力位置エネルギーが増加する。','Khi nâng vật lên độ cao 5 m, thế năng trọng trường tăng.'],
+          ['物体の運動エネルギーは質量と速度によって決まる。','Động năng của vật được xác định bởi khối lượng và vận tốc.'],
+          ['ばねを伸ばすと、ばねに弾性エネルギーが蓄えられる。','Khi kéo giãn lò xo, thế năng đàn hồi được tích trữ trong lò xo.'],
+          ['力学的エネルギーは運動エネルギーと位置エネルギーの和である。','Cơ năng là tổng động năng và thế năng.'],
+          ['摩擦がない場合、力学的エネルギーは保存される。','Khi không có ma sát, cơ năng được bảo toàn.'],
+          ['物体に仕事をすると、物体のエネルギーが変化する。','Khi thực hiện công lên vật, năng lượng của vật thay đổi.'],
+          ['エネルギーの変化は、物体に加えられた仕事に等しい。','Độ biến thiên năng lượng bằng công thực hiện lên vật.'],
+          ['物体の運動量は質量と速度の積で表される。','Động lượng của vật được biểu diễn bằng tích khối lượng và vận tốc.'],
+          ['力積は物体の運動量の変化に等しい。','Xung lượng bằng độ biến thiên động lượng của vật.'],
+          ['物体が壁に垂直に衝突すると、速度の向きが変化する。','Khi vật va chạm vuông góc với tường, hướng vận tốc thay đổi.'],
+          ['壁に垂直な方向の速度成分を用いて反発係数を求める。','Dùng thành phần vận tốc theo phương vuông góc để tính hệ số phản xạ.'],
+          ['斜めに壁へ衝突する物体の速度を、垂直方向と平行方向に分解する。','Phân tích vận tốc của vật va chạm xiên với tường thành phương vuông góc và phương song song.'],
+          ['2つの物体が衝突するとき、衝突前後の運動量は保存される。','Khi hai vật va chạm, động lượng trước và sau va chạm được bảo toàn.'],
+          ['外力が作用しない系では、全運動量が保存される。','Trong hệ không chịu ngoại lực, tổng động lượng được bảo toàn.']
+        ],
+        4:[
+          ['物体は一定の半径で円運動をする。','Vật chuyển động tròn với bán kính không đổi.'],
+          ['円運動の周期は速度と半径によって決まる。','Chu kỳ chuyển động tròn được xác định bởi vận tốc và bán kính.'],
+          ['角速度は単位時間あたりの角度の変化である。','Vận tốc góc là sự thay đổi góc trong một đơn vị thời gian.'],
+          ['円運動をする物体には中心加速度が生じる。','Vật chuyển động tròn xuất hiện gia tốc hướng tâm.'],
+          ['中心力は物体の運動方向を変化させる。','Lực hướng tâm làm thay đổi hướng chuyển động của vật.'],
+          ['単振動の変位は時間によって変化する。','Li độ dao động điều hòa thay đổi theo thời gian.'],
+          ['振幅が大きくなると、最大速度も大きくなる。','Khi biên độ tăng, vận tốc cực đại cũng tăng.'],
+          ['単振動の加速度は変位に比例し、反対方向に向く。','Gia tốc dao động điều hòa tỉ lệ với li độ và hướng ngược lại.'],
+          ['慣性力は加速度と反対方向に作用する。','Lực quán tính tác dụng theo hướng ngược với gia tốc.'],
+          ['2つの物体の間には万有引力が作用する。','Lực vạn vật hấp dẫn tác dụng giữa hai vật.'],
+          ['万有引力は物体の質量に比例し、距離の二乗に反比例する。','Lực vạn vật hấp dẫn tỉ lệ với khối lượng các vật và tỉ lệ nghịch với bình phương khoảng cách.'],
+          ['惑星は太陽の周りを楕円軌道で運動する。','Các hành tinh chuyển động quanh Mặt Trời theo quỹ đạo elip.'],
+          ['静止衛星は地球の自転周期と同じ周期で運動する。','Vệ tinh địa tĩnh chuyển động với chu kỳ bằng chu kỳ tự quay của Trái Đất.'],
+          ['第1宇宙速度は、地球の周りを円軌道で運動するために必要な速度である。地表では、高さ h=0 とする。','Tốc độ vũ trụ cấp 1 là tốc độ cần thiết để chuyển động trên quỹ đạo tròn quanh Trái Đất. Tại mặt đất, lấy độ cao h=0.']
+        ]
+      };
+      return (chapterTranslations[chapterNo]||[]).map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{kind:'Câu luyện dịch',japanese:x[0],kana:'',vietnamese:x[1],vocab_hanviet:'',grammar:'',notes:'Dữ liệu kế thừa từ phần Tập dịch Vật lý cũ.'}}));
+    }
+
     if(chapterNo===2&&type==='formula'){
       const defs=[
         ['重力','Trọng lực',String.raw`F=mg`,'Lực hút của Trái Đất tác dụng lên vật.'],
@@ -2104,7 +2173,7 @@ goHome();
         ['力のモーメント','Mô-men lực',String.raw`M=F\cdot d`,'d là khoảng cách vuông góc từ trục quay đến đường tác dụng lực.'],
         ['回転のつり合い','Cân bằng quay',String.raw`\sum M=0`,'Để vật không quay, tổng mô-men quanh trục bằng 0.']
       ];
-      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],latex:x[2],explanation:x[1]+'. '+x[3]}}));
+      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],meaning:x[1],latex:x[2],explanation:x[3]}}));
     }
     if(chapterNo===3&&type==='formula'){
       const defs=[
@@ -2122,11 +2191,36 @@ goHome();
         ['反発係数 · 2物体','Hệ số phản xạ · 2 vật',String.raw`e=-\frac{v\prime_2-v\prime_1}{v_2-v_1}`],
         ['運動量保存','Bảo toàn động lượng · 2 vật',String.raw`m_1\vec{v}_1+m_2\vec{v}_2=m_1\vec{v}_1^{\prime}+m_2\vec{v}_2^{\prime}`]
       ];
-      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],latex:x[2],explanation:x[1]}}));
+      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],meaning:x[1],latex:x[2]}}));
+    }
+    if(chapterNo===4&&type==='formula'){
+      const defs=[
+        ['円運動 · 角速度','Chuyển động tròn · vận tốc góc',String.raw`\omega=\frac{\Delta\theta}{\Delta t}\quad (\omega=\frac{2\pi}{T}=2\pi f)`],
+        ['円運動 · 速度','Vận tốc chuyển động tròn',String.raw`v=r\omega=\frac{2\pi r}{T}`],
+        ['円運動 · 向心加速度','Gia tốc hướng tâm',String.raw`a=\frac{v^2}{r}=r\omega^2`],
+        ['円運動 · 向心力','Lực hướng tâm',String.raw`F=ma=\frac{mv^2}{r}=mr\omega^2`],
+        ['周期と周波数','Chu kỳ và tần số',String.raw`T=\frac1f\quad (f=\frac1T)`],
+        ['単振動 · 変位','Dao động điều hòa · li độ',String.raw`x=A\sin(\omega t)`],
+        ['単振動 · 速度','Vận tốc dao động',String.raw`v=A\omega\cos(\omega t)`],
+        ['単振動 · 加速度','Gia tốc dao động',String.raw`a=-A\omega^2\sin(\omega t)=-\omega^2x`],
+        ['ばね振動 · 周期','Chu kỳ dao động lò xo',String.raw`T=2\pi\sqrt{\frac{m}{k}}\quad (\omega=\sqrt{\frac{k}{m}})`],
+        ['単振り子 · 周期','Chu kỳ con lắc đơn (góc nhỏ)',String.raw`T=2\pi\sqrt{\frac{l}{g}}`],
+        ['慣性力','Lực quán tính',String.raw`\vec{F}_{\text{慣性}}=-m\vec{a}`],
+        ['万有引力','Lực vạn vật hấp dẫn',String.raw`F=G\frac{Mm}{r^2}`],
+        ['重力加速度','Gia tốc trọng trường ở khoảng cách r',String.raw`g=G\frac{M}{r^2}`],
+        ['万有引力による位置エネルギー','Thế năng do lực vạn vật hấp dẫn',String.raw`U=-G\frac{Mm}{r}\quad (U(\infty)=0)`],
+        ['天体の力学的エネルギー','Cơ năng của thiên thể',String.raw`E=K+U=\frac12mv^2-G\frac{Mm}{r}=\text{一定}`],
+        ['ケプラー第1法則','Định luật Kepler 1',String.raw`\text{軌道は楕円、中心天体は焦点の一つ}`],
+        ['ケプラー第2法則','Định luật Kepler 2',String.raw`vr\sin\theta=\text{一定}`],
+        ['ケプラー第3法則','Định luật Kepler 3',String.raw`T^2\propto a^3\quad (\frac{T^2}{a^3}=\text{一定})`],
+        ['第1宇宙速度','Tốc độ vũ trụ cấp 1',String.raw`v_1=\sqrt{\frac{GM}{R}}=\sqrt{gR}`],
+        ['第2宇宙速度','Tốc độ vũ trụ cấp 2',String.raw`v_2=\sqrt{\frac{2GM}{R}}=\sqrt2\,v_1`]
+      ];
+      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],meaning:x[1],latex:x[2]}}));
     }
     return [];
   }
-  function mergeLegacySeedRows(dbRows,seedRows,type){
+    function mergeLegacySeedRows(dbRows,seedRows,type){
     if(!seedRows.length)return dbRows;
     const norm=v=>String(v??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
     const getKeys=item=>{
@@ -2501,4 +2595,6 @@ goHome();
 .eju-inline-table-toolbar button#ejuInlineDeleteAll{background:#fff0ef!important;color:#a52822!important;border:1px solid #e4aaa5!important;font-weight:700!important}
 .eju-inline-table .eju-row-delete{min-width:92px!important;white-space:nowrap!important;background:#fff0ef!important;color:#a52822!important;border:1px solid #e7b7b2!important;font-weight:700!important}
 .eju-inline-table tr.eju-row-deleted .eju-row-delete{background:#edf5f9!important;color:#315d78!important;border-color:#c7d9e4!important}
+.eju-inline-table .eju-row-delete{display:inline-flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1!important;cursor:pointer!important;min-width:88px!important;padding:7px 10px!important;border-radius:9px!important;font-size:12px!important}
+.eju-inline-table td:last-child{min-width:112px!important;text-align:center!important}
 </style>

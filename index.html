@@ -2377,3 +2377,19 @@ main#app{padding-left:clamp(16px,2vw,32px)!important;padding-right:clamp(16px,2v
 .eju-formula-display,.formula{display:block!important;min-height:0!important;height:auto!important;line-height:1.5!important;overflow-x:auto!important;white-space:normal!important;font-size:clamp(20px,2.5vw,28px)!important;text-align:center!important;color:#20252b!important;background:#f3f5f7!important;border:1px solid #e1e5e9!important;border-radius:12px!important;padding:18px!important}
 .eju-student-item{padding:clamp(16px,2vw,28px)!important}
 </style>
+<style id="eju-chapter-card-layout-final">
+/* Chapter cards: three large cards per row; added chapters flow to next row */
+.eju-student-chapter-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:22px!important;align-items:stretch!important;margin:22px 0!important}
+.eju-student-chapter{min-width:0!important;min-height:340px!important;padding:18px!important;border-radius:18px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;position:relative!important;overflow:hidden!important;box-sizing:border-box!important}
+.eju-student-chapter-cover,.eju-student-chapter-icon{width:100%!important;height:auto!important;aspect-ratio:16/7!important;min-height:0!important;flex:0 0 auto!important;border-radius:14px!important;overflow:hidden!important}
+.eju-student-chapter-cover img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;display:block!important}
+.eju-student-chapter-icon{display:grid!important;place-items:center!important;font-size:clamp(48px,4vw,72px)!important}
+.eju-student-chapter b{font-size:16px!important;line-height:1.4!important}
+.eju-student-chapter strong{font-size:clamp(20px,2vw,26px)!important;line-height:1.35!important}
+.eju-student-chapter small{font-size:15px!important;line-height:1.5!important;margin-top:auto!important}
+/* Separate edit and delete actions: edit top-right, delete bottom-right */
+.eju-student-chapter .eju-inline-edit-chip{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;z-index:10!important;max-width:calc(100% - 20px)!important;padding:7px 12px!important;border-radius:20px!important;font-size:14px!important;line-height:1.2!important;white-space:nowrap!important;box-shadow:0 3px 10px rgba(0,0,0,.12)!important}
+.eju-chapter-delete{top:auto!important;right:10px!important;bottom:10px!important;left:auto!important;z-index:11!important;padding:7px 11px!important;font-size:13px!important}
+@media(max-width:1050px){.eju-student-chapter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.eju-student-chapter{min-height:300px!important}}
+@media(max-width:650px){.eju-student-chapter-grid{grid-template-columns:1fr!important;gap:14px!important}.eju-student-chapter{min-height:260px!important}.eju-student-chapter-cover,.eju-student-chapter-icon{aspect-ratio:16/7!important}}
+</style>

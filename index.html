@@ -750,9 +750,10 @@ goHome();
   async function ejuPublicRestRead(table, query='select=*&order=sort_order.asc'){
     const safeTable=String(table||'').replace(/[^a-z0-9_]/gi,'');
     if(!safeTable)throw new Error('Tên bảng không hợp lệ');
-    const sep=query?'&':'';
-    const url=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+safeTable+'?'+query+sep+'apikey='+encodeURIComponent(SUPABASE_ANON_KEY);
-    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'}});
+    const url=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+safeTable+'?'+query;
+    // PostgREST expects the public project key in the apikey header. Sending it
+    // only as a URL parameter can result in a 401/403 and a stuck subject menu.
+    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{Accept:'application/json','apikey':SUPABASE_ANON_KEY}});
     const body=await response.text();
     if(!response.ok)throw new Error('Supabase '+response.status+': '+body.slice(0,350));
     try{return body?JSON.parse(body):[]}catch(e){throw new Error('Supabase trả về dữ liệu không phải JSON: '+body.slice(0,180))}
@@ -782,6 +783,8 @@ goHome();
       publicHome.loadError='Không tải được danh sách môn học: '+(restError?.message||restError);
       console.error(publicHome.loadError,restError);
       publicHome.subjects=[];
+      const menu=document.getElementById('studySubnav');
+      if(menu)menu.innerHTML='<small style=\"padding:10px;color:#a33;\">Lỗi tải môn học. Vui lòng tải lại trang hoặc kiểm tra kết nối.</small>';
     }
     // Render the five-subject hub and left navigation immediately, before optional CMS
     // tables are read. A missing banners/navigation/sections table must never hide courses.

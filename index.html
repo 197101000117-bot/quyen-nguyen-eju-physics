@@ -941,7 +941,7 @@ goHome();
       if(data.length){
         window.__ejuStudentBackContext={lessonId,chapterId:window.__ejuCurrentDbChapter?.id};
         window.__ejuStudentType=type;
-        if(type==='vocab')renderCmsVocabFlashcards(data);else renderStudentItems(type,data);
+        if(type==='vocab')renderCmsVocabFlashcards(data);else if(type==='formula')renderCmsFormulaFlashcards(data);else renderStudentItems(type,data);
         return;
       }
       // Physics' original course material is embedded in the legacy HTML functions.
@@ -981,22 +981,131 @@ goHome();
     const known=new Set(saved.known||[]),forgot=new Set(saved.forgot||[]);
     const lessonName=window.__ejuCurrentDbLesson?.title_vi||'';
     const escV=v=>esc(String(v||''));
+    const shuffleVocab=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x};
     function persist(){try{localStorage.setItem(storeKey,JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(_){} }
     function draw(){
       if(!rows.length){el().innerHTML='<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="card">Chưa có từ vựng trong bài này.</div>';return}
       const row=rows[index],p=row.payload||{};
       const front=`<div class="ch1fc-reading">${escV(p.kana)}</div><div class="ch1fc-term">${escV(p.japanese||row.title)}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để lật</div>`;
       const back=`<div class="ch1fc-reading">${escV(p.kana)}</div><div class="ch1fc-term">${escV(p.japanese||row.title)}</div>${p.hanviet?`<div class="ch1fc-hv">Âm Hán Việt: ${escV(p.hanviet)}</div>`:''}<div class="ch1fc-meaning">${escV(p.meaning)}</div>${p.part_of_speech?`<div class="ch1fc-hv">${escV(p.part_of_speech)}</div>`:''}${p.explanation?`<div class="ch1fc-explain">${escV(p.explanation)}</div>`:''}${p.example_jp?`<div class="ch1fc-example">${escV(p.example_jp)}</div>`:''}${p.example_vi?`<div class="ch1fc-example-vn">${escV(p.example_vi)}</div>`:''}`;
-      const quizRows=rows.filter(x=>x.payload?.meaning);const qrow=quizRows[index%Math.max(1,quizRows.length)]||row;const correct=qrow.payload.meaning||'';const distractors=quizRows.filter(x=>x.id!==qrow.id).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.payload.meaning);let options=[correct,...distractors].sort(()=>Math.random()-.5);
+      const quizRows=rows.filter(x=>x.payload?.meaning);const qrow=quizRows[index%Math.max(1,quizRows.length)]||row;const correct=qrow.payload.meaning||'';const distractors=shuffleVocab(quizRows.filter(x=>x.id!==qrow.id)).slice(0,3).map(x=>x.payload.meaning);let options=shuffleVocab([correct,...distractors]);
       el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${escV(lessonName)} · Từ vựng</div><h1>${index+1}/${rows.length}</h1><p>${known.size} thẻ đã nhớ · ${forgot.size} thẻ cần ôn</p><div class="row"><button class="secondary" onclick="ejuCmsVocabShowForgot()">📋 Từ cần ôn (${forgot.size})</button><button class="secondary" onclick="ejuCmsVocabShuffle()">🔀 Xáo trộn</button><button class="secondary" onclick="ejuCmsVocabQuizToggle()">${quizMode?'📇 Flashcard':'✓ Kiểm tra chọn nghĩa'}</button></div></div>${quizMode?`<div class="card"><h3>${escV(qrow.payload.japanese||qrow.title)} ${qrow.payload.kana?`<small>${escV(qrow.payload.kana)}</small>`:''}</h3>${options.map((o,j)=>`<button class="choice" onclick="ejuCmsVocabQuizAnswer(${j},${JSON.stringify(o).replace(/"/g,'&quot;')})">${escV(o)}</button>`).join('')}<div id="ejuCmsQuizResult" class="vn"></div><button class="primary" onclick="ejuCmsVocabNext()">Câu tiếp →</button></div>`:`<div class="card"><div class="ch1fc-card ${flipped?'flipped':''}" onclick="ejuCmsVocabFlip()">${flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuCmsVocabPrev()">← Trước</button><button class="secondary" onclick="ejuCmsVocabNext()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ejuCmsVocabMark(true)">✓ Nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ejuCmsVocabMark(false)">↻ Quên</button></div></div>`}`;
       window.ejuCmsVocabQuizAnswer=(j,choice)=>{quizAnswered=true;const result=document.getElementById('ejuCmsQuizResult');if(result)result.innerHTML=(choice===correct?'✓ Chính xác!':'✗ Chưa đúng. Đáp án: '+escV(correct));if(choice===correct){known.add(qrow.id);forgot.delete(qrow.id)}else{forgot.add(qrow.id);known.delete(qrow.id)}persist()};
     }
     window.ejuCmsVocabFlip=()=>{flipped=!flipped;draw()};window.ejuCmsVocabPrev=()=>{index=(index-1+rows.length)%rows.length;flipped=false;draw()};window.ejuCmsVocabNext=()=>{index=(index+1)%rows.length;flipped=false;quizAnswered=false;draw()};
     window.ejuCmsVocabMark=remember=>{const id=rows[index]?.id;if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}persist();window.ejuCmsVocabNext()};
-    window.ejuCmsVocabShuffle=()=>{rows.sort(()=>Math.random()-.5);index=0;flipped=false;draw()};window.ejuCmsVocabQuizToggle=()=>{quizMode=!quizMode;index=0;flipped=false;draw()};
+    window.ejuCmsVocabShuffle=()=>{for(let i=rows.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}index=0;flipped=false;draw()};window.ejuCmsVocabQuizToggle=()=>{quizMode=!quizMode;index=0;flipped=false;draw()};
     window.ejuCmsVocabShowForgot=()=>{const list=rows.filter(x=>forgot.has(x.id));el().innerHTML=`<button class="white back" onclick="ejuCmsVocabBack()">← Flashcard</button><div class="chapter-head"><h1>Danh sách từ cần ôn (${list.length})</h1></div>${list.map(x=>`<div class="card"><b>${escV(x.payload.japanese||x.title)}</b><p class="vn">${escV(x.payload.meaning)}</p><button class="primary" onclick="ejuCmsVocabStudyForgot('${x.id}')">Học lại →</button></div>`).join('')||'<div class="card">Chưa có từ nào trong danh sách quên.</div>'}`};
     window.ejuCmsVocabStudyForgot=id=>{const ix=rows.findIndex(x=>x.id===id);if(ix>=0){index=ix;quizMode=false;flipped=false;draw()}};window.ejuCmsVocabBack=()=>draw();draw();
   }
+  // Formula review mode for every subject: Japanese-name front, MathJax formula + Vietnamese meaning on back.
+  function renderCmsFormulaFlashcards(items){
+    let rows=(items||[]).map(x=>({id:x.id,title:x.title||'',payload:x.payload||{}}));
+    const lessonId=window.__ejuCurrentDbLesson?.id||'lesson';
+    const lessonName=window.__ejuCurrentDbLesson?.title_vi||'';
+    let index=0,flipped=false,quizMode=false,quizAnswered=false,quizOptions=[],correctOption=-1;
+    const storeKey='eju_formula_progress_'+lessonId;
+    let saved={known:[],forgot:[]};try{saved=JSON.parse(localStorage.getItem(storeKey)||'{"known":[],"forgot":[]}')}catch(_){}
+    const known=new Set(saved.known||[]),forgot=new Set(saved.forgot||[]);
+    const escF=v=>esc(String(v??''));
+    const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x};
+    const japaneseName=row=>row?.payload?.japanese_name||row?.payload?.formula_name||row?.title||'公式';
+    const latex=row=>String(row?.payload?.latex||'').trim();
+    const mathMarkup=row=>latex(row)?`<div class="formula eju-formula-math">\\(${escF(latex(row))}\\)</div>`:'<div class="formula eju-formula-math">Chưa nhập công thức</div>';
+    function persist(){try{localStorage.setItem(storeKey,JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(_){}}
+    function typeset(){const root=el();if(window.MathJax?.typesetPromise){try{window.MathJax.typesetClear?.([root]);window.MathJax.typesetPromise([root]).catch(e=>console.warn('MathJax formula cards',e));}catch(e){console.warn(e)}}}
+    function mark(id,remember){if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}persist()}
+    function draw(){
+      if(!rows.length){el().innerHTML='<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="card">Chưa có công thức trong bài này.</div>';return}
+      const row=rows[index],p=row.payload||{},name=japaneseName(row),kana=p.kana||'';
+      const front=`<div class="ch1fc-reading">${escF(kana)}</div><div class="ch1fc-term">${escF(name)}</div><div class="ch1fc-tap">↻ Bấm vào thẻ để xem công thức</div>`;
+      const back=`<div class="ch1fc-reading">${escF(kana)}</div><div class="ch1fc-term eju-formula-card-title">${escF(name)}</div>${mathMarkup(row)}<div class="ch1fc-meaning">${escF(p.explanation||p.meaning||'')}</div>${p.variables?`<div class="ch1fc-explain">${escF(p.variables)}</div>`:''}${p.units?`<div class="ch1fc-hv">Đơn vị: ${escF(p.units)}</div>`:''}${p.example?`<div class="ch1fc-example-vn">Ví dụ: ${escF(p.example)}</div>`:''}`;
+      const quizRows=rows.filter(x=>latex(x));
+      let qrow=quizRows[index%Math.max(1,quizRows.length)]||row;
+      if(quizMode){
+        const pool=quizRows.filter(x=>x.id!==qrow.id);
+        quizOptions=shuffle([qrow,...shuffle(pool).slice(0,Math.min(3,pool.length))]);
+        correctOption=quizOptions.findIndex(x=>x.id===qrow.id);
+      }
+      const tools=`<div class="eju-study-status"><b>${known.size} thẻ đã nhớ · ${forgot.size} thẻ cần ôn</b><div class="row eju-study-toolbar"><button class="secondary" onclick="ejuCmsFormulaShowForgot()">📋 Công thức cần ôn (${forgot.size})</button><button class="secondary" onclick="ejuCmsFormulaShuffle()">🔀 Xáo trộn</button><button class="secondary" onclick="ejuCmsFormulaQuizToggle()">${quizMode?'📇 Flashcard':'✓ Kiểm tra chọn công thức'}</button></div></div>`;
+      if(quizMode){
+        const qName=japaneseName(qrow);
+        const optionHtml=quizOptions.map((o,j)=>`<button class="choice eju-formula-choice" onclick="ejuCmsFormulaQuizAnswer(${j})"><span>${String.fromCharCode(65+j)}.</span><span class="eju-formula-choice-math">\\(${escF(latex(o))}\\)</span></button>`).join('');
+        el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Ôn công thức</div><h1>${index+1}/${Math.max(1,quizRows.length)}</h1><p>Chọn công thức đúng với tên tiếng Nhật: <b>${escF(qName)}</b></p>${tools}</div><div class="card eju-formula-quiz-card">${optionHtml}<div id="ejuCmsFormulaQuizResult" class="vn" aria-live="polite"></div><button class="primary" onclick="ejuCmsFormulaNext()">Câu tiếp →</button></div>`;
+      }else{
+        el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${escF(lessonName)} · Công thức</div><h1>${index+1}/${rows.length}</h1>${tools}</div><div class="card eju-formula-study"><div class="ch1fc-card ${flipped?'flipped':''}" onclick="ejuCmsFormulaFlip()">${flipped?back:front}</div><div class="row"><button class="secondary" onclick="ejuCmsFormulaPrev()">← Trước</button><button class="secondary" onclick="ejuCmsFormulaNext()">Tiếp →</button></div><div class="row" style="margin-top:12px"><button style="background:#dcfce7;color:#166534" onclick="ejuCmsFormulaMark(true)">✓ Đã nhớ</button><button style="background:#fee2e2;color:#991b1b" onclick="ejuCmsFormulaMark(false)">↻ Cần ôn</button></div></div>`;
+      }
+      typeset();
+    }
+    window.ejuCmsFormulaFlip=()=>{flipped=!flipped;draw()};
+    window.ejuCmsFormulaPrev=()=>{index=(index-1+rows.length)%rows.length;flipped=false;draw()};
+    window.ejuCmsFormulaNext=()=>{const source=quizMode?rows.filter(x=>latex(x)):rows;index=(index+1)%Math.max(1,source.length);flipped=false;quizAnswered=false;draw()};
+    window.ejuCmsFormulaMark=remember=>{const id=rows[index]?.id;if(id)mark(id,remember);window.ejuCmsFormulaNext()};
+    window.ejuCmsFormulaShuffle=()=>{rows=shuffle(rows);index=0;flipped=false;draw()};
+    window.ejuCmsFormulaQuizToggle=()=>{if(!quizMode&&rows.filter(x=>latex(x)).length<2){alert('Cần ít nhất 2 công thức có nội dung LaTeX để tạo bài kiểm tra.');return}quizMode=!quizMode;index=0;flipped=false;quizAnswered=false;draw()};
+    window.ejuCmsFormulaQuizAnswer=j=>{if(quizAnswered)return;quizAnswered=true;const ok=j===correctOption,result=document.getElementById('ejuCmsFormulaQuizResult');const correctItem=quizOptions[correctOption];if(correctItem?.id)mark(correctItem.id,ok);if(result)result.innerHTML=ok?`✓ Chính xác! ${mathMarkup(quizOptions[correctOption])}`:`✗ Chưa đúng. Đáp án là: ${mathMarkup(quizOptions[correctOption])}`;const buttons=el().querySelectorAll('.eju-formula-choice');buttons.forEach((b,i)=>{b.disabled=true;if(i===correctOption)b.classList.add('correct');else if(i===j)b.classList.add('incorrect')});typeset()};
+    window.ejuCmsFormulaShowForgot=()=>{const list=rows.filter(x=>forgot.has(x.id));el().innerHTML=`<button class="white back" onclick="ejuCmsFormulaBack()">← Flashcard</button><div class="chapter-head"><h1>Công thức cần ôn (${list.length})</h1></div>${list.map(x=>`<article class="card eju-formula-forgot"><b>${escF(japaneseName(x))}</b>${mathMarkup(x)}<p class="vn">${escF(x.payload?.explanation||'')}</p><button class="primary" onclick="ejuCmsFormulaStudyForgot('${escF(x.id)}')">Ôn lại →</button></article>`).join('')||'<div class="card">Chưa có công thức nào trong danh sách cần ôn.</div>'}`;typeset()};
+    window.ejuCmsFormulaStudyForgot=id=>{const ix=rows.findIndex(x=>x.id===id);if(ix>=0){index=ix;quizMode=false;flipped=true;draw()}};
+    window.ejuCmsFormulaBack=()=>{quizMode=false;draw()};
+    draw();
+  }
+  // Legacy Physics fallback: apply the shared vocabulary/formula review tools to embedded content.
+  function legacyPhysicsVocabRows(partIndex,chapterIndex){
+    if(Number(partIndex)!==0)return [];
+    const mapCore=(list,prefix)=>list.map((x,i)=>({id:`legacy_${prefix}_${i}`,title:String(x[0]||''),payload:{japanese:x[0]||'',kana:x[1]||'',hanviet:x[2]||'',meaning:x[3]||'',explanation:x[4]||'',example_jp:x[5]||'',example_vi:x[6]||''}}));
+    if(Number(chapterIndex)===0){
+      const core=mapCore(typeof ch1PhysicsVocab!=='undefined'?ch1PhysicsVocab:[],'ch1_vocab');
+      const aux=(typeof ch1AuxVocab!=='undefined'?ch1AuxVocab:[]).map((x,i)=>({id:`legacy_ch1_aux_${i}`,title:String(x[0]||''),payload:{japanese:x[0]||'',kana:x[1]||'',meaning:x[2]||'',example_jp:x[3]||'',example_vi:x[4]||''}}));
+      return [...core,...aux];
+    }
+    if(Number(chapterIndex)===1)return mapCore(typeof ch2PhysicsVocab!=='undefined'?ch2PhysicsVocab:[],'ch2_vocab');
+    if(Number(chapterIndex)===2)return mapCore(typeof ch3Vocab!=='undefined'?ch3Vocab:[],'ch3_vocab');
+    if(Number(chapterIndex)===3)return mapCore(typeof ch4Vocab!=='undefined'?ch4Vocab:[],'ch4_vocab');
+    return [];
+  }
+  function legacyMathExpressions(html){
+    const matches=String(html||'').match(/\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g)||[];
+    return matches.map(x=>x.slice(2,-2).trim()).filter(Boolean);
+  }
+  function legacyPhysicsFormulaRows(partIndex,chapterIndex,legacyRenderer){
+    if(Number(partIndex)!==0||typeof legacyRenderer!=='function')return [];
+    try{legacyRenderer(0)}catch(error){console.warn('Legacy formula source render failed',error);return []}
+    const root=el(),items=[];
+    const push=(name,meaning,html,key)=>{
+      const expressions=legacyMathExpressions(html);
+      if(!expressions.length)return;
+      const latex=expressions.join(' \\;\\; ');
+      items.push({id:`legacy_formula_${chapterIndex}_${key}_${items.length}`,title:String(name||'公式'),payload:{formula_name:String(name||'公式'),japanese_name:String(name||'公式'),latex,explanation:String(meaning||'')}});
+    };
+    const formulaCards=[...root.querySelectorAll('.ch2-formula-card')];
+    if(formulaCards.length){
+      formulaCards.forEach((card,cardIndex)=>{
+        const title=card.querySelector('h2')?.textContent?.trim()||`公式 ${cardIndex+1}`;
+        const meaning=card.querySelector('.ch2-formula-vn')?.textContent?.trim()||'';
+        const body=card.querySelector('.ch2-formula-body');if(!body)return;
+        const groups=[...body.querySelectorAll('.force-item')];
+        groups.forEach((group,j)=>{
+          const label=group.querySelector('b')?.textContent?.trim()||`${title} ${j+1}`;
+          const jp=label.split(/[·•]/)[0].trim();
+          const desc=group.querySelector('small')?.textContent?.trim()||'';
+          push(jp,desc||meaning,group.innerHTML,`${cardIndex}_${j}`);
+        });
+        const lineNodes=[...body.querySelectorAll('.formula-line')];
+        lineNodes.forEach((line,j)=>push(title,meaning,line.innerHTML,`${cardIndex}_line_${j}`));
+        if(!groups.length&&!lineNodes.length)push(title,meaning,body.innerHTML,`${cardIndex}`);
+      });
+    }else{
+      // Chapter 1 uses one general card per formula; the units table is skipped because it has no math delimiters.
+      [...root.querySelectorAll('.card')].forEach((card,i)=>{
+        const h=card.querySelector('h2');if(!h)return;
+        const vn=h.nextElementSibling,formula=vn?.nextElementSibling;
+        if(!formula)return;
+        push(h.textContent.replace(/^\s*\d+\.\s*/, '').trim(),vn?.textContent?.trim()||'',formula.innerHTML,`ch1_${i}`);
+      });
+    }
+    return items;
+  }
+
   window.ejuStudentBackToLesson=()=>ejuStudentOpenLesson(window.__ejuCurrentDbLesson?.id);
   const legacyOpenModule=window.openChapterModule || (typeof openChapterModule==='function'?openChapterModule:null);
   const moduleLabels={0:'formula',1:'vocab',2:'simulation',3:'translation',4:'exercise',5:'lesson'};
@@ -1029,7 +1138,7 @@ goHome();
     return legacyOpenChapter(p,c);
   };
 
-  window.openChapterModule=async function(i){if(typeof sb==='undefined'||!sb||(!courseAccess&&!adminAccess&&!window.__ejuSubjectAccessGranted))return callLegacyPhysicsModule(i);const type=moduleLabels[i];if(!type)return callLegacyPhysicsModule(i);try{const chapter=window.__ejuCurrentDbChapter?{data:window.__ejuCurrentDbChapter}:{data:(await sb.from('eju_chapters').select('*').eq('sort_order',pIndex+1).eq('visible',true).maybeSingle()).data};if(!chapter.data)return callLegacyPhysicsModule(i);const lesson=window.__ejuCurrentDbLesson?{data:window.__ejuCurrentDbLesson}:{data:(await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.data.id).eq('sort_order',cIndex+1).eq('visible',true).maybeSingle()).data};if(!lesson.data||!lesson.data.visible)return callLegacyPhysicsModule(i);const managed=await sb.rpc('eju_has_managed_content',{p_lesson_id:lesson.data.id,p_item_type:type});if(managed.error)throw managed.error;if(!managed.data){if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return}return legacyOpenModule(i)}const r=await sb.rpc('eju_get_student_lesson_items',{p_lesson_id:lesson.data.id,p_item_type:type});if(r.error)throw r.error;if(!r.data?.length){el().innerHTML=`<button class="white back" onclick="openPart(${pIndex})">← Quay lại chương</button><div class="hero"><h1>${esc(TYPE_META[type].label)}</h1></div><div class="card">Nội dung này hiện đang được ẩn hoặc chưa mở cho học viên.</div>`;return}if(type==='vocab')renderCmsVocabFlashcards(r.data);else renderStudentItems(type,r.data)}catch(e){console.warn('EJU content read:',e);return legacyOpenModule(i)}};
+  window.openChapterModule=async function(i){if(typeof sb==='undefined'||!sb||(!courseAccess&&!adminAccess&&!window.__ejuSubjectAccessGranted))return callLegacyPhysicsModule(i);const type=moduleLabels[i];if(!type)return callLegacyPhysicsModule(i);try{const chapter=window.__ejuCurrentDbChapter?{data:window.__ejuCurrentDbChapter}:{data:(await sb.from('eju_chapters').select('*').eq('sort_order',pIndex+1).eq('visible',true).maybeSingle()).data};if(!chapter.data)return callLegacyPhysicsModule(i);const lesson=window.__ejuCurrentDbLesson?{data:window.__ejuCurrentDbLesson}:{data:(await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.data.id).eq('sort_order',cIndex+1).eq('visible',true).maybeSingle()).data};if(!lesson.data||!lesson.data.visible)return callLegacyPhysicsModule(i);const managed=await sb.rpc('eju_has_managed_content',{p_lesson_id:lesson.data.id,p_item_type:type});if(managed.error)throw managed.error;if(!managed.data){if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return}if(type==='vocab'){const legacyVocab=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyVocab.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsVocabFlashcards(legacyVocab);return}}if(type==='formula'){const legacyFormulas=legacyPhysicsFormulaRows(pIndex,cIndex,()=>callLegacyPhysicsModule(0));if(legacyFormulas.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsFormulaFlashcards(legacyFormulas);return}}return legacyOpenModule(i)}const r=await sb.rpc('eju_get_student_lesson_items',{p_lesson_id:lesson.data.id,p_item_type:type});if(r.error)throw r.error;if(!r.data?.length){el().innerHTML=`<button class="white back" onclick="openPart(${pIndex})">← Quay lại chương</button><div class="hero"><h1>${esc(TYPE_META[type].label)}</h1></div><div class="card">Nội dung này hiện đang được ẩn hoặc chưa mở cho học viên.</div>`;return}if(type==='vocab')renderCmsVocabFlashcards(r.data);else if(type==='formula')renderCmsFormulaFlashcards(r.data);else renderStudentItems(type,r.data)}catch(e){console.warn('EJU content read:',e);return legacyOpenModule(i)}};
 
   function renderStudentItems(type,items){
     const back=`<button class="white back" onclick="${window.__ejuStudentBackContext?'ejuStudentBackToLesson()':`openChapter(${pIndex},${cIndex})`}">← Quay lại bài</button>`;const label=TYPE_META[type].label;let html=back+`<div class="hero"><h1>${esc(label)}</h1><p>${esc(window.__ejuCurrentDbLesson?.title_vi||parts[pIndex]?.chapters[cIndex]?.[1]||'')}</p></div><div class="eju-student-items">`;
@@ -1191,6 +1300,34 @@ goHome();
     const b=document.createElement('span');b.className='eju-inline-edit-chip';b.textContent='✎ '+label;b.setAttribute('role','button');b.tabIndex=0;
     const run=e=>{e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>handler()).catch(err=>{console.error('EJU inline action',err);notifyInline('Không mở được chức năng sửa: '+(err?.message||err))})};b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
   }
+  function addRecordDeleteChip(parent,label,handler){
+    if(!parent||parent.querySelector(':scope > .eju-inline-record-delete-chip'))return;
+    parent.classList.add('eju-inline-edit-anchor');
+    const b=document.createElement('span');b.className='eju-inline-record-delete-chip';b.textContent='⌫ '+label;b.setAttribute('role','button');b.setAttribute('aria-label',label);b.tabIndex=0;
+    const run=e=>{e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>handler()).catch(err=>{console.error('EJU delete record',err);notifyInline('Không xóa được: '+(err?.message||err))})};
+    b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){run(e)}});parent.appendChild(b);
+  }
+  async function deleteChapterRecord(chapterId,subjectId){
+    if(!isAdmin())return;
+    if(!window.confirm('Xóa chương này khỏi môn học? Thao tác có thể xóa hoặc bị ràng buộc bởi các bài học và nội dung liên quan theo cấu hình Supabase. Bạn có chắc chắn muốn tiếp tục?'))return;
+    const result=await sb.from('eju_chapters').delete().eq('id',chapterId).select('id').maybeSingle();
+    if(result.error)throw new Error('Supabase chưa cho phép xóa chương. Có thể chương còn bài học hoặc dữ liệu liên quan: '+result.error.message);
+    if(!result.data)throw new Error('Không xóa được chương. Hãy kiểm tra quyền Admin (RLS) trong Supabase.');
+    notifyInline('Đã xóa chương.');
+    if(subjectId&&typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(subjectId);else location.reload();
+  }
+  async function deleteLessonRecord(lessonId,chapterId,subjectId,legacyPart=false,partIndex=0){
+    if(!isAdmin())return;
+    if(!window.confirm('Xóa bài học này? Nội dung học tập gắn với bài có thể bị xóa theo quan hệ trong Supabase. Bạn có chắc chắn muốn tiếp tục?'))return;
+    const result=await sb.from('eju_lessons').delete().eq('id',lessonId).select('id').maybeSingle();
+    if(result.error)throw new Error('Supabase chưa cho phép xóa bài học. Có thể bài còn dữ liệu nội dung hoặc tiến độ liên quan: '+result.error.message);
+    if(!result.data)throw new Error('Không xóa được bài học. Hãy kiểm tra quyền Admin (RLS) trong Supabase.');
+    notifyInline('Đã xóa bài học.');
+    if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);
+    else if(chapterId&&typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);
+    else if(subjectId&&typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(subjectId);
+    else location.reload();
+  }
   function addDeleteBannerChip(parent,subjectId){
     if(!parent||!subjectId||parent.querySelector(':scope > .eju-inline-delete-chip'))return;
     parent.classList.add('eju-inline-edit-anchor');
@@ -1349,7 +1486,7 @@ goHome();
         if(!ch.visible&&!isAdmin()){card.style.display='none';return;}
         const img=card.querySelector('img');if(img&&ch.image_url)img.src=ch.image_url;
         const label=card.querySelector('.tile-label');if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=ch.title_jp||'';if(sm)sm.textContent=ch.title_vi||'';}
-        if(isAdmin()){addChip(card,'Sửa chương',()=>editChapter(ch.id,i));if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}}
+        if(isAdmin()){addChip(card,'Sửa chương',()=>editChapter(ch.id,i));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}}
       }else if(i===5){
         const tile=(tileResult.data||[]).find(x=>x.tile_key==='past');
         if(tile){const img=card.querySelector('img'),label=card.querySelector('.tile-label');if(tile.image_url&&img)img.src=tile.image_url;if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=tile.title_jp||'';if(sm)sm.textContent=tile.title_vi||'';}if(!tile.visible&&!isAdmin())card.style.display='none';}
@@ -1366,7 +1503,7 @@ goHome();
       const jp=head.querySelector('h1'),vn=head.querySelector('p'),img=head.querySelector('img');if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';if(img&&ch.image_url)img.src=ch.image_url;
       if(isAdmin())addChip(head,'Sửa chương',()=>editChapter(ch.id,partIndex));
       const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;const rows=[...document.querySelectorAll('.chapter-list .chapter-row')];
-      rows.forEach((row,i)=>{const le=r.data?.[i];if(!le)return;if(!le.visible&&!isAdmin()){row.style.display='none';return;}const title=row.querySelector('.chapter-copy b'),sub=row.querySelector('.chapter-copy small'),img=row.querySelector('.chapter-illustration img');if(title)title.textContent=le.title_jp||'';if(sub)sub.textContent=le.title_vi||'';if(img&&le.image_url)img.src=le.image_url;if(isAdmin()){addChip(row,'Sửa bài',()=>editLesson(le.id,ch.id,i,partIndex));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}}});
+      rows.forEach((row,i)=>{const le=r.data?.[i];if(!le)return;if(!le.visible&&!isAdmin()){row.style.display='none';return;}const title=row.querySelector('.chapter-copy b'),sub=row.querySelector('.chapter-copy small'),img=row.querySelector('.chapter-illustration img');if(title)title.textContent=le.title_jp||'';if(sub)sub.textContent=le.title_vi||'';if(img&&le.image_url)img.src=le.image_url;if(isAdmin()){addChip(row,'Sửa bài',()=>editLesson(le.id,ch.id,i,partIndex));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,ch.id,ch.subject_id,true,partIndex));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}}});
       if(isAdmin()){const title=document.querySelector('.chapter-section-title');if(title)addAdminBar(title.parentElement,'Bấm Sửa trên banner chương hoặc từng dòng bài học để thay tên, mô tả và ảnh ngay tại đây.','',null);}
     }catch(e){console.warn('decorate chapter page',e)}
   }
@@ -1391,7 +1528,7 @@ goHome();
         const cover=card.querySelector('.eju-student-chapter-icon');
         if(cover&&ch.image_url)cover.outerHTML=`<span class="eju-student-chapter-cover"><img src="${escInline(ch.image_url)}" alt="${escInline(ch.title_vi)}"></span>`;
         const jp=card.querySelector('b'),vn=card.querySelector('strong');if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';
-        addChip(card,'Sửa chương',()=>editChapter(ch.id,i,false,subjectId,'subject'));
+        addChip(card,'Sửa chương',()=>editChapter(ch.id,i,false,subjectId,'subject'));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));
         if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag)}
       });
       const head=document.querySelector('#app .hero');if(head)addAdminBar(head,'Bấm Sửa ngay trên từng thẻ chương để đổi tên và ảnh.','',null);
@@ -1403,7 +1540,7 @@ goHome();
       const cr=await sb.from('eju_chapters').select('*').eq('id',chapterId).single();if(cr.error)throw cr.error;const ch=cr.data;
       const head=document.querySelector('#app .chapter-head');if(head){const sm=head.querySelector('.small'),h=head.querySelector('h1'),p=head.querySelector('p');if(sm)sm.textContent=ch.title_jp||'';if(h)h.textContent=ch.title_vi||'';if(p)p.textContent=ch.description||'Chọn bài học để tiếp tục.';if(ch.image_url&&!head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner')){const img=document.createElement('img');img.className='eju-inline-generic-chapter-banner';img.src=ch.image_url;img.alt=ch.title_vi;head.insertAdjacentElement('beforebegin',img)}else if(ch.image_url&&head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner'))head.previousElementSibling.src=ch.image_url;addChip(head,'Sửa chương',()=>editChapter(ch.id,0,false,ch.subject_id,'chapter'));}
       const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapterId).order('sort_order');if(lr.error)throw lr.error;const rows=[...document.querySelectorAll('#app .eju-student-lesson-list .chapter-row')];
-      rows.forEach((row,i)=>{const le=lr.data?.[i];if(!le)return;const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}});
+      rows.forEach((row,i)=>{const le=lr.data?.[i];if(!le)return;const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,chapterId,ch.subject_id,false));if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}});
     }catch(e){console.warn('decorate generic chapter',e)}
   }
   // Wrap existing navigation: preserve original Physics banners, illustrations and learning UI.
@@ -1931,6 +2068,19 @@ goHome();
   window.addEventListener('pageshow',()=>{if(isAdmin()){const lesson=window.__ejuCurrentDbLesson;if(lesson)decoratePortalGrid(app(),lesson.id,window.__ejuCurrentDbChapter?.subject_id).catch(()=>{})}});
 })();
 </script>
+
+<style id="eju-record-delete-controls">
+.eju-inline-record-delete-chip{position:absolute!important;z-index:10001!important;top:46px!important;right:10px!important;display:inline-flex!important;align-items:center;justify-content:center;padding:6px 11px!important;min-height:28px;border-radius:999px!important;background:#fff!important;color:#b42318!important;border:1px solid #efb7b2!important;box-shadow:0 3px 12px #12344a30!important;font-size:11px!important;font-weight:700!important;cursor:pointer!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;white-space:nowrap!important}
+.eju-inline-record-delete-chip:hover{background:#fff0ee!important;transform:translateY(-1px)}
+.eju-student-chapter .eju-inline-record-delete-chip{top:48px!important;right:10px!important}
+@media(max-width:760px){.eju-inline-record-delete-chip{top:43px!important;right:7px!important;font-size:10px!important;padding:5px 8px!important}.eju-student-chapter .eju-inline-record-delete-chip{top:44px!important}}
+</style>
+
+
+<style id="eju-formula-flashcard-ui">
+.eju-study-status{margin-top:10px}.eju-study-toolbar{margin-top:10px;gap:8px}.eju-study-toolbar button{white-space:normal}.eju-formula-study .ch1fc-card{min-height:350px}.eju-formula-math{font-size:clamp(22px,3vw,30px)!important;line-height:1.7!important;text-align:center!important;overflow-wrap:anywhere!important;background:#f7fafc!important;color:#244d69!important}.eju-formula-card-title{font-size:clamp(25px,3.4vw,36px)!important}.eju-formula-quiz-card{max-width:1000px;margin:0 auto}.eju-formula-choice{display:flex!important;align-items:center!important;gap:14px!important;min-height:72px!important}.eju-formula-choice-math{flex:1;display:block;overflow-x:auto;text-align:center;font-size:clamp(18px,2.4vw,24px)}.eju-formula-choice.correct{background:#dcfce7!important;border:1px solid #86c99d!important}.eju-formula-choice.incorrect{background:#fee2e2!important;border:1px solid #e6a3a3!important}.eju-formula-forgot{margin:12px 0}.eju-formula-forgot .formula{margin:12px 0}
+</style>
+
 </body></html>
 
 <style>

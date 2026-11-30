@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quyên Nguyễn | EJU Learning Platform</title>
+<title>EJU 数学 物理 化学 生物</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.MathJax={tex:{inlineMath:[["\\(","\\)"],["$","$"]],displayMath:[["\\[","\\]"],["$$","$$"]]},options:{skipHtmlTags:["script","style","textarea","pre"]}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -195,7 +195,7 @@ h1,h2,h3,h4,strong,b,.side-link,.tag{font-weight:500!important}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand-lockup"><div class="brand-atom">⚛</div><div class="brand-title">Quyên Nguyễn | EJU</div></div>
+  <div class="brand-lockup"><div class="brand-atom">⚛</div><div class="brand-title">EJU 数学 物理 化学 生物</div></div>
   <label class="search-wrap"><span>⌕</span><input id="siteSearch" type="search" placeholder="Tìm bài giảng, công thức, từ vựng, luyện đề..." oninput="filterHomeCards(this.value)"></label>
   <div class="top-actions"><button class="notification" title="Hỗ trợ và thông báo" onclick="showSupport()">♧</button><button class="profile-btn" id="authBtn" onclick="showAuth()" style="width:auto;min-width:auto;padding:8px 14px"><span style="font-weight:500">Đăng nhập / Đăng ký</span></button></div>
 </header>
@@ -863,7 +863,7 @@ goHome();
         ejuPublicNavigation();
         return;
       }
-      const courseTitle=ejuPublicSection('home-courses',id);const eligibleBanners=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()));const sbanner=eligibleBanners.find(x=>x.subject_id===id)||eligibleBanners.find(x=>!x.subject_id);const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const cover=legacyImage?`<span class="eju-student-chapter-cover"><img src="${legacyImage}" alt="${esc(c.title_vi)}"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
+      const courseTitle=ejuPublicSection('home-courses',id);const eligibleBanners=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()));const sbanner=eligibleBanners.find(x=>x.subject_id===id)||eligibleBanners.find(x=>!x.subject_id);const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const chapterImage=(c.image_url&&trustedUrl(c.image_url))||legacyImage;const cover=chapterImage?`<span class="eju-student-chapter-cover"><img src="${esc(chapterImage)}" alt="${esc(c.title_vi)}" loading="lazy"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
       ejuPublicNavigation();
     }catch(e){notify('Không mở được môn học: '+(e.message||e))}
   };
@@ -1960,3 +1960,49 @@ goHome();
 @media(max-width:1050px){.eju-public-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}}
 @media(max-width:650px){.eju-public-subject-grid{grid-template-columns:1fr!important;gap:14px!important}.eju-public-subject-card{height:230px!important;min-height:230px!important}.eju-subject-card-copy{left:18px!important;right:18px!important;bottom:18px!important}}
 </style>
+
+<style id="eju-brand-and-full-image-chapter-cards">
+/* Brand lockup: compact subject list requested by the user. */
+.brand-lockup{gap:10px!important}
+.brand-title{font-size:clamp(18px,1.65vw,23px)!important;letter-spacing:-.75px!important;word-spacing:1px!important;white-space:nowrap!important}
+@media(max-width:760px){.brand-title{font-size:clamp(14px,3.8vw,18px)!important;letter-spacing:-.5px!important}}
+
+/* The Physics course landing tiles: full image, overlaid title, three columns. */
+.course-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px!important;align-items:stretch!important}
+.course-tile{position:relative!important;display:block!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;aspect-ratio:1.58!important;padding:0!important;border-radius:19px!important;overflow:hidden!important}
+.course-tile>img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+.course-tile::after{content:"";position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none!important;background:linear-gradient(90deg,rgba(8,31,52,.78) 0%,rgba(8,31,52,.48) 48%,rgba(8,31,52,.04) 100%)!important}
+.course-tile .tile-label{display:flex!important;position:absolute!important;z-index:2!important;left:24px!important;right:18px!important;top:24px!important;max-width:78%!important;flex-direction:column!important;align-items:flex-start!important;color:#fff!important;text-shadow:0 2px 7px rgba(0,0,0,.55)!important}
+.course-tile .tile-label b{font-size:clamp(21px,2vw,29px)!important;line-height:1.25!important;color:#fff!important;white-space:normal!important}
+.course-tile .tile-label small{font-size:clamp(15px,1.35vw,19px)!important;line-height:1.35!important;color:#f2f7fb!important;white-space:normal!important}
+.course-tile .tile-go{display:inline-block!important;margin-top:12px!important}
+
+/* Database-driven subject chapter cards: use the entire card as the image surface. */
+.eju-student-chapter-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px!important;margin:20px 0!important;align-items:stretch!important}
+.eju-student-chapter{position:relative!important;display:block!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;aspect-ratio:1.58!important;padding:0!important;border:0!important;border-radius:19px!important;overflow:hidden!important;background:#173a57!important;color:#fff!important;text-align:left!important;box-shadow:0 5px 16px rgba(20,54,78,.16)!important}
+.eju-student-chapter-cover,.eju-student-chapter-icon{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;border-radius:inherit!important;overflow:hidden!important}
+.eju-student-chapter-cover img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+.eju-student-chapter-icon{display:grid!important;place-items:center!important;font-size:58px!important;background:linear-gradient(135deg,#183d5c,#477d9b)!important}
+.eju-student-chapter::before{content:"";position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none!important;background:linear-gradient(90deg,rgba(8,31,52,.82) 0%,rgba(8,31,52,.56) 50%,rgba(8,31,52,.08) 100%)!important}
+.eju-student-chapter>b,.eju-student-chapter>strong,.eju-student-chapter>small{position:absolute!important;z-index:2!important;left:24px!important;right:118px!important;display:block!important;margin:0!important;color:#fff!important;text-shadow:0 2px 7px rgba(0,0,0,.55)!important}
+.eju-student-chapter>b{top:24px!important;font-size:clamp(20px,1.8vw,27px)!important;line-height:1.3!important}
+.eju-student-chapter>strong{top:67px!important;font-size:clamp(16px,1.4vw,21px)!important;line-height:1.35!important}
+.eju-student-chapter>small{left:24px!important;right:24px!important;bottom:20px!important;font-size:14px!important;color:#f0f6fa!important;line-height:1.35!important}
+.eju-student-chapter:hover{transform:translateY(-3px)!important;box-shadow:0 11px 24px rgba(20,54,78,.25)!important}
+.eju-student-chapter .eju-inline-edit-chip{z-index:5!important}
+
+@media(max-width:1050px){
+  .course-grid,.eju-student-chapter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+  .course-tile,.eju-student-chapter{aspect-ratio:1.5!important}
+}
+@media(max-width:600px){
+  .course-grid,.eju-student-chapter-grid{grid-template-columns:1fr!important;gap:14px!important}
+  .course-tile,.eju-student-chapter{aspect-ratio:1.55!important;border-radius:14px!important}
+  .course-tile .tile-label{left:18px!important;top:18px!important}
+  .eju-student-chapter>b,.eju-student-chapter>strong{left:18px!important;right:90px!important}
+  .eju-student-chapter>b{top:18px!important;font-size:21px!important}
+  .eju-student-chapter>strong{top:55px!important;font-size:16px!important}
+  .eju-student-chapter>small{left:18px!important;bottom:16px!important}
+}
+</style>
+

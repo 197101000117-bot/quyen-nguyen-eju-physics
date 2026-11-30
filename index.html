@@ -697,7 +697,7 @@ goHome();
   function drawChapterCards(){const box=$('#ejuContentView');box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(currentSubject()?.name_vi||'Chương trình học')} · ${S.chapters.length} chương</h2><p>Chọn một chương để quản lý bài học và tài liệu như giao diện học viên.</p></div><button class="primary" onclick="ejuAddChapter()">＋ Thêm chương</button></div><div class="eju-chapter-grid">${S.chapters.map(c=>`<article class="eju-chapter-card ${c.visible?'':'is-hidden'}"><button class="eju-chapter-open" onclick="ejuOpenChapter('${c.id}')"><span class="eju-chapter-icon">${esc(c.icon||'📘')}</span><span class="eju-chapter-text"><b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>${S.lessons.filter(l=>l.chapter_id===c.id).length} bài học</small></span><span>›</span></button><div class="eju-card-actions"><button onclick="ejuEditChapter('${c.id}')">Sửa</button><button class="secondary" onclick="ejuCopyChapter('${c.id}')">Sao chép</button><button onclick="ejuToggleChapter('${c.id}',${!c.visible})">${c.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteChapter('${c.id}')">Xóa</button></div></article>`).join('')}</div>`}
   function drawLessonCards(){const box=$('#ejuContentView'),c=S.chapter;const list=S.lessons.filter(l=>l.chapter_id===c.id);box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(c.title_jp)} · ${esc(c.title_vi)}</h2><p>Chọn bài để mở giao diện nội dung giống học viên.</p></div><button class="primary" onclick="ejuEditChapter('${c.id}')">Sửa chương</button></div><div class="eju-lesson-list">${list.map((l,i)=>`<article class="eju-lesson-card ${l.visible?'':'is-hidden'}"><button class="eju-lesson-open" onclick="ejuOpenLesson('${l.id}')"><span class="eju-lesson-number">${i+1}</span><span><b>${esc(l.title_jp)}</b><strong>${esc(l.title_vi)}</strong><small>${esc(l.description||'Mở bài học')}</small></span><span>›</span></button><div class="eju-card-actions"><button onclick="ejuEditLesson('${l.id}')">Sửa</button><button onclick="ejuToggleLesson('${l.id}',${!l.visible})">${l.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteLesson('${l.id}')">Xóa</button></div></article>`).join('')}<button class="eju-add-card" onclick="ejuAddLesson()">＋ Thêm bài học</button></div>`}
   function drawTypeCards(){const box=$('#ejuContentView'),lesson=S.lesson;const types=Object.keys(TYPE_META).filter(t=>t!=='lesson');const counts={};for(const t of types)counts[t]=S.items.filter(x=>x.item_type===t).length;box.innerHTML=`<div class="eju-content-heading"><div><h2>${esc(lesson.title_jp)} · ${esc(lesson.title_vi)}</h2><p>Giao diện quản trị dùng cùng phân cấp với trang học viên; chọn loại tài liệu để mở danh sách.</p></div><button class="primary" onclick="ejuEditLesson('${lesson.id}')">Sửa bài</button></div><div class="eju-type-grid">${types.map(t=>`<button class="eju-type-card" onclick="ejuOpenType('${t}')"><span>${TYPE_META[t].icon}</span><b>${TYPE_META[t].label}</b><small>${counts[t]} mục · Mở danh sách →</small></button>`).join('')}</div>`}
-  async function drawItems(){const box=$('#ejuContentView'),type=S.type;const r=await sb.from('eju_learning_items').select('*').eq('lesson_id',S.lesson.id).eq('item_type',type).order('sort_order');if(r.error)throw r.error;S.items=r.data||[];box.innerHTML=`<div class="eju-content-heading"><div><h2>${TYPE_META[type].icon} ${TYPE_META[type].label}</h2><p>${esc(S.chapter.title_vi)} / ${esc(S.lesson.title_vi)} · ${S.items.length} mục</p></div><div class="row"><button class="secondary" onclick="ejuDownloadTemplate()">Tải file mẫu</button><button class="secondary" onclick="ejuExportWorkbook()">Xuất toàn khóa</button><label class="secondary eju-file-btn">Nhập Excel<input type="file" accept=".xlsx,.xls" onchange="ejuImportWorkbook(event)"></label><button class="primary" onclick="ejuAddItem()">＋ Thêm thủ công</button></div></div><div class="eju-item-list">${S.items.length?S.items.map((it,i)=>`<article class="eju-item-row ${it.visible?'':'is-hidden'}"><div class="eju-item-order">${i+1}</div><div class="eju-item-copy"><b>${esc(it.title||'(Chưa đặt tiêu đề)')}</b><small>${esc(itemPreview(it))}</small><span>${it.visible?'<i class="eju-vis">Đang hiển thị</i>':'<i class="eju-hide">Đang ẩn</i>'}</span></div><div class="eju-card-actions"><button onclick="ejuEditItem('${it.id}')">Sửa</button><button onclick="ejuToggleItem('${it.id}',${!it.visible})">${it.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteItem('${it.id}')">Xóa</button></div></article>`).join(''):'<div class="eju-empty">Chưa có nội dung. Bấm “Thêm thủ công” hoặc “Nhập Excel”.</div>'}</div>`}
+  async function drawItems(){const box=$('#ejuContentView'),type=S.type;const r=await sb.from('eju_learning_items').select('*').eq('lesson_id',S.lesson.id).eq('item_type',type).order('sort_order');if(r.error)throw r.error;S.items=(r.data||[]).filter(it=>it.payload?._eju_legacy_clear_marker!==true);box.innerHTML=`<div class="eju-content-heading"><div><h2>${TYPE_META[type].icon} ${TYPE_META[type].label}</h2><p>${esc(S.chapter.title_vi)} / ${esc(S.lesson.title_vi)} · ${S.items.length} mục</p></div><div class="row"><button class="secondary" onclick="ejuDownloadTemplate()">Tải file mẫu</button><button class="secondary" onclick="ejuExportWorkbook()">Xuất toàn khóa</button><label class="secondary eju-file-btn">Nhập Excel<input type="file" accept=".xlsx,.xls" onchange="ejuImportWorkbook(event)"></label><button class="primary" onclick="ejuAddItem()">＋ Thêm thủ công</button></div></div><div class="eju-item-list">${S.items.length?S.items.map((it,i)=>`<article class="eju-item-row ${it.visible?'':'is-hidden'}"><div class="eju-item-order">${i+1}</div><div class="eju-item-copy"><b>${esc(it.title||'(Chưa đặt tiêu đề)')}</b><small>${esc(itemPreview(it))}</small><span>${it.visible?'<i class="eju-vis">Đang hiển thị</i>':'<i class="eju-hide">Đang ẩn</i>'}</span></div><div class="eju-card-actions"><button onclick="ejuEditItem('${it.id}')">Sửa</button><button onclick="ejuToggleItem('${it.id}',${!it.visible})">${it.visible?'Ẩn':'Hiện'}</button><button class="danger" onclick="ejuDeleteItem('${it.id}')">Xóa</button></div></article>`).join(''):'<div class="eju-empty">Chưa có nội dung. Bấm “Thêm thủ công” hoặc “Nhập Excel”.</div>'}</div>`}
   function itemPreview(it){const p=it.payload||{};return p.japanese||p.latex||p.vietnamese||p.explanation||p.prompt||p.description||p.content||p.embed_url||''}
   window.ejuSelectAdminSubject=async function(id){S.subjectId=id;localStorage.setItem('eju_admin_subject_id',id);S.chapter=S.lesson=S.type=null;S.contentLevel='chapters';await refreshContentSeed();renderContentNav()};
   window.ejuAddSubject=()=>formModal('Thêm môn học',[['name_vi','Tên môn học'],['name_jp','Tên tiếng Nhật'],['description','Mô tả',1],['icon','Biểu tượng (emoji)'],['accent_color','Màu chủ đạo (#hex)'],['sort_order','Thứ tự'],['banner_image_url','URL banner'],['visible','Hiển thị: true / false']],{name_vi:'',name_jp:'',description:'',icon:'📘',accent_color:'#315d78',sort_order:S.subjects.length+1,banner_image_url:'',visible:'false'},async()=>{const v=readFields([['name_vi'],['name_jp'],['description'],['icon'],['accent_color'],['sort_order'],['banner_image_url'],['visible']]);if(!v.name_vi.trim())throw new Error('Nhập tên môn học');const slugValue=slug(v.name_vi);const r=await sb.from('eju_subjects').insert({slug:slugValue,name_vi:v.name_vi,name_jp:v.name_jp,description:v.description,icon:v.icon||'📘',accent_color:v.accent_color||'#315d78',sort_order:Number(v.sort_order)||S.subjects.length+1,banner_image_url:v.banner_image_url||null,visible:String(v.visible).toLowerCase()==='true'}).select().single();if(r.error)throw r.error;S.subjects.push(r.data);S.subjectId=r.data.id;localStorage.setItem('eju_admin_subject_id',r.data.id);await refreshContentSeed()});
@@ -1031,7 +1031,7 @@ goHome();
   };
   // CMS-backed vocabulary still uses the original Physics flip-card experience.
   function renderCmsVocabFlashcards(items){
-    let rows=(items||[]).map(x=>({id:x.id,title:x.title||'',payload:x.payload||{}}));
+    let rows=(items||[]).filter(x=>x?.payload?._eju_legacy_clear_marker!==true).map(x=>({id:x.id,title:x.title||'',payload:x.payload||{}}));
     const lessonId=window.__ejuCurrentDbLesson?.id||'lesson';
     let index=0,flipped=false,quizMode=false,quizAnswered=false,quizChoice=-1;
     const storeKey='eju_vocab_progress_'+lessonId;
@@ -1060,7 +1060,7 @@ goHome();
   function renderCmsFormulaFlashcards(items){
     // Separate lesson-level explanatory material from individual formula records.
     // Only actual formulas participate in flashcards and multiple-choice questions.
-    const allRows=(items||[]).map(x=>({id:String(x.id??''),title:x.title||'',payload:x.payload||{}}));
+    const allRows=(items||[]).filter(x=>x?.payload?._eju_legacy_clear_marker!==true).map(x=>({id:String(x.id??''),title:x.title||'',payload:x.payload||{}}));
     const escF=v=>esc(String(v??''));
     const normalizeLabel=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
     const isGeneralRow=row=>{
@@ -2076,9 +2076,72 @@ goHome();
   }
   const titleFor=(type,p)=>p.title||p.japanese||p.formula_name||p.vietnamese||p.prompt||MODULES.find(x=>x.type===type)?.label||type;
   function emptyPayload(type){return Object.fromEntries((FIELDS[type]||[]).map(f=>[f[0],'']))}
+  // Legacy Physics Ch.2–3 content is still rendered by the original lesson screens.
+  // Seed that existing content into the inline table as unsaved rows so Admin can edit it
+  // and explicitly save it to eju_learning_items without losing the legacy material.
+  async function legacySeedRowsForEditor(ctx,type){
+    if(!['formula','vocab'].includes(type))return [];
+    const s=client();if(!s)return [];
+    const sub=await s.from('eju_subjects').select('slug').eq('id',ctx.subjectId).maybeSingle();
+    if(sub.error)throw sub.error;
+    if(String(sub.data?.slug||'').toLowerCase()!=='physics')return [];
+    const chapterNo=Number(ctx.lesson?.sort_order);
+    if(chapterNo===2&&type==='vocab'&&typeof ch2PhysicsVocab!=='undefined'){
+      return ch2PhysicsVocab.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{japanese:x[0],kana:x[1],hanviet:x[2],meaning:x[3],explanation:x[4],example_jp:x[5],example_vi:x[6]}}));
+    }
+    if(chapterNo===3&&type==='vocab'&&typeof ch3Vocab!=='undefined'){
+      return ch3Vocab.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{japanese:x[0],kana:x[1],hanviet:x[2],meaning:x[3],explanation:x[4],example_jp:x[5],example_vi:x[6]}}));
+    }
+    if(chapterNo===2&&type==='formula'){
+      const defs=[
+        ['重力','Trọng lực',String.raw`F=mg`,'Lực hút của Trái Đất tác dụng lên vật.'],
+        ['弾性力','Lực đàn hồi',String.raw`F=kx`,'Lực đàn hồi do vật biến dạng, ví dụ lò xo, tạo ra.'],
+        ['動摩擦力','Lực ma sát động',String.raw`f=\mu N`,'Lực ma sát khi các bề mặt đang trượt tương đối.'],
+        ['最大静止摩擦力','Lực ma sát nghỉ cực đại',String.raw`f_{\max}=\mu N`,'Giá trị lớn nhất của lực ma sát nghỉ ngay trước khi vật trượt.'],
+        ['垂直抗力','Phản lực pháp tuyến',String.raw`N`,'Lực tiếp xúc vuông góc với mặt tiếp xúc.'],
+        ['張力','Lực căng dây',String.raw`T`,'Lực được truyền qua dây hoặc sợi dây.'],
+        ['運動方程式','Phương trình chuyển động',String.raw`\sum F=ma`,'Hợp lực bằng khối lượng nhân gia tốc.'],
+        ['力のモーメント','Mô-men lực',String.raw`M=F\cdot d`,'d là khoảng cách vuông góc từ trục quay đến đường tác dụng lực.'],
+        ['回転のつり合い','Cân bằng quay',String.raw`\sum M=0`,'Để vật không quay, tổng mô-men quanh trục bằng 0.']
+      ];
+      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],latex:x[2],explanation:x[1]+'. '+x[3]}}));
+    }
+    if(chapterNo===3&&type==='formula'){
+      const defs=[
+        ['仕事','Công',String.raw`W=Fs\cos\theta`],
+        ['力学的エネルギー','Cơ năng',String.raw`E=K+U`],
+        ['弾性力による位置エネルギー','Thế năng do lực đàn hồi',String.raw`U_e=\frac12kx^2`],
+        ['重力による位置エネルギー','Thế năng do trọng lực',String.raw`U_g=mgh`],
+        ['運動エネルギー','Động năng',String.raw`K=\frac12mv^2`],
+        ['エネルギー保存','Bảo toàn năng lượng',String.raw`E_1=E_2\quad (K_1+U_1=K_2+U_2)`],
+        ['エネルギーの変化','Biến thiên năng lượng',String.raw`\Delta E=W`],
+        ['運動量','Động lượng',String.raw`p=mv`],
+        ['力積','Xung lượng',String.raw`\vec F\Delta t=m\vec v\prime-m\vec v`],
+        ['反発係数 · 垂直衝突','Hệ số phản xạ · 1 vật đập vuông góc tường',String.raw`e=-\frac{v\prime}{v}\quad (v^{\prime}=-ev)`],
+        ['反発係数 · 斜め衝突','Hệ số phản xạ · đập xiên vào tường',String.raw`e=-\frac{v\prime_{垂直}}{v_{垂直}},\quad v_{平行}^{\prime}=v_{平行}`],
+        ['反発係数 · 2物体','Hệ số phản xạ · 2 vật',String.raw`e=-\frac{v\prime_2-v\prime_1}{v_2-v_1}`],
+        ['運動量保存','Bảo toàn động lượng · 2 vật',String.raw`m_1\vec{v}_1+m_2\vec{v}_2=m_1\vec{v}_1^{\prime}+m_2\vec{v}_2^{\prime}`]
+      ];
+      return defs.map((x,i)=>({sort_order:i+1,visible:true,title:x[0],payload:{formula_name:x[0],japanese_name:x[0],latex:x[2],explanation:x[1]}}));
+    }
+    return [];
+  }
+  function mergeLegacySeedRows(dbRows,seedRows,type){
+    if(!seedRows.length)return dbRows;
+    const norm=v=>String(v??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+    const getKeys=item=>{
+      const p=item?.payload||{};
+      if(type==='vocab')return [p.japanese,item?.title].map(norm).filter(Boolean);
+      return [p.japanese_name,p.formula_name,item?.title].map(norm).filter(Boolean);
+    };
+    const existing=new Set((dbRows||[]).flatMap(getKeys));
+    const missing=seedRows.filter(item=>!getKeys(item).some(k=>existing.has(k)));
+    let next=Math.max(0,...(dbRows||[]).map(x=>Number(x.sort_order)||0));
+    return [...(dbRows||[]),...missing.map((x,i)=>({...x,_legacySeed:true,sort_order:next+i+1}))];
+  }
   function rowMarkup(type,item={},index=0){
     const p=item.payload||{};const cells=(FIELDS[type]||[]).map(([key,label,multi])=>`<td>${multi?`<textarea data-key="${key}" aria-label="${esc(label)}">${esc(p[key]||'')}</textarea>`:`<input type="text" data-key="${key}" aria-label="${esc(label)}" value="${esc(p[key]||'')}">`}</td>`).join('');
-    return `<tr data-id="${esc(item.id||'')}" data-new="${item.id?'0':'1'}"><td class="eju-row-index">${index+1}</td>${cells}<td><input type="number" data-key="sort_order" value="${Number(item.sort_order)||index+1}" style="min-width:60px;width:70px"></td><td style="text-align:center"><input type="checkbox" data-key="visible" ${item.visible===false?'':'checked'}></td><td><button type="button" class="eju-row-delete">Xóa</button></td></tr>`;
+    return `<tr data-id="${esc(item.id||'')}" data-new="${item.id?'0':'1'}" data-legacy-seed="${item._legacySeed?'1':'0'}"><td class="eju-row-index">${index+1}</td>${cells}<td><input type="number" data-key="sort_order" value="${Number(item.sort_order)||index+1}" style="min-width:60px;width:70px"></td><td style="text-align:center"><input type="checkbox" data-key="visible" ${item.visible===false?'':'checked'}></td><td><button type="button" class="eju-row-delete" title="Đánh dấu xóa dòng này">🗑 Xóa dòng</button></td></tr>`;
   }
   function buildTableRowsFromJson(type,rawRows){
     const tbody=document.querySelector('#ejuInlineContentTable tbody');if(!tbody)return;
@@ -2096,16 +2159,49 @@ goHome();
     const ctx=await subjectAndLesson(lessonId);const s=client();
     const q=await s.from('eju_learning_items').select('*').eq('lesson_id',lessonId).eq('item_type',type).order('sort_order');if(q.error)throw q.error;
     const label=MODULES.find(x=>x.type===type)?.label||type;
-    const rows=q.data||[];
+    const rawRows=q.data||[];
+    const legacyMarkerRecord=rawRows.find(x=>x.payload?._eju_legacy_clear_marker===true)||null;
+    const dbRows=rawRows.filter(x=>x.payload?._eju_legacy_clear_marker!==true);
+    const legacySourceRows=await legacySeedRowsForEditor(ctx,type);
+    const legacyRows=legacyMarkerRecord?[]:legacySourceRows;
+    const legacySourceAvailable=legacySourceRows.length>0||!!legacyMarkerRecord;
+    let legacyClearRequested=!!legacyMarkerRecord;
+    const rows=mergeLegacySeedRows(dbRows,legacyRows,type);
+    const legacyDraftCount=rows.filter(x=>!x.id).length;
     let root=document.getElementById('ejuInlineContentEditorRoot');if(!root){root=document.createElement('div');root.id='ejuInlineContentEditorRoot';document.body.appendChild(root)}
     const headCols=(FIELDS[type]||[]).map(f=>`<th>${esc(f[1])}</th>`).join('');
-    root.innerHTML=`<div class="eju-inline-table-backdrop" id="ejuInlineTableBackdrop"><section class="eju-inline-table-modal" role="dialog" aria-modal="true"><header class="eju-inline-table-head"><div><h2>Quản lý ${esc(label)} · ${esc(ctx.lesson.title_vi)}</h2><p>${esc(ctx.chapter.title_vi)} · ${esc(ctx.subjectId||'')} · Chỉnh như bảng tính; chỉ lưu khi nhấn “Lưu dữ liệu”.</p></div><button class="white" id="ejuInlineTableClose">✕ Đóng</button></header><div class="eju-inline-table-toolbar"><button type="button" id="ejuInlineAddRow">＋ Thêm dòng</button><button type="button" id="ejuInlineImport">Nhập Excel</button><button type="button" id="ejuInlineExport">Xuất Excel</button><button type="button" class="primary" id="ejuInlineSave">Lưu dữ liệu</button><input id="ejuInlineXlsxFile" type="file" accept=".xlsx,.xls" style="display:none"></div><div class="eju-inline-table-scroll"><table class="eju-inline-table" id="ejuInlineContentTable"><thead><tr><th>STT</th>${headCols}<th>Thứ tự</th><th>Hiển thị</th><th>Thao tác</th></tr></thead><tbody>${rows.map((x,i)=>rowMarkup(type,x,i)).join('')}</tbody></table></div><footer class="eju-inline-table-foot"><span id="ejuInlineTableStatus">${rows.length} dòng · Nội dung được lưu vào Supabase.</span><span>Gợi ý: nhập Excel theo cột có tên field; ví dụ “japanese”, “kana”, “meaning”.</span></footer></section></div>`;
+    root.innerHTML=`<div class="eju-inline-table-backdrop" id="ejuInlineTableBackdrop"><section class="eju-inline-table-modal" role="dialog" aria-modal="true"><header class="eju-inline-table-head"><div><h2>Quản lý ${esc(label)} · ${esc(ctx.lesson.title_vi)}</h2><p>${esc(ctx.chapter.title_vi)} · ${esc(ctx.subjectId||'')} · Chỉnh như bảng tính; chỉ lưu khi nhấn “Lưu dữ liệu”.</p></div><button class="white" id="ejuInlineTableClose">✕ Đóng</button></header><div class="eju-inline-table-toolbar"><button type="button" id="ejuInlineAddRow">＋ Thêm dòng</button>${['formula','vocab'].includes(type)?`<button type="button" class="danger" id="ejuInlineDeleteAll">🗑 Xóa hết ${type==='formula'?'công thức':'từ vựng'}</button>${legacyMarkerRecord&&legacySourceRows.length?`<button type="button" id="ejuInlineRestoreLegacy">↻ Nạp lại dữ liệu gốc</button>`:''}`:''}<button type="button" id="ejuInlineImport">Nhập Excel</button><button type="button" id="ejuInlineExport">Xuất Excel</button><button type="button" class="primary" id="ejuInlineSave">Lưu dữ liệu</button><input id="ejuInlineXlsxFile" type="file" accept=".xlsx,.xls" style="display:none"></div><div class="eju-inline-table-scroll"><table class="eju-inline-table" id="ejuInlineContentTable"><thead><tr><th>STT</th>${headCols}<th>Thứ tự</th><th>Hiển thị</th><th>Thao tác</th></tr></thead><tbody>${rows.map((x,i)=>rowMarkup(type,x,i)).join('')}</tbody></table></div><footer class="eju-inline-table-foot"><span id="ejuInlineTableStatus">${rows.length} dòng · ${legacyDraftCount?`${legacyDraftCount} dòng dữ liệu cũ đang ở trạng thái nháp, cần nhấn “Lưu dữ liệu” để đưa vào Supabase.`:'Nội dung được lưu vào Supabase.'}</span><span>Gợi ý: nhập Excel theo cột có tên field; ví dụ “japanese”, “kana”, “meaning”.</span></footer></section></div>`;
     const close=()=>{root.innerHTML=''};
     root.querySelector('#ejuInlineTableClose').onclick=close;
     root.querySelector('#ejuInlineTableBackdrop').addEventListener('click',e=>{if(e.target.id==='ejuInlineTableBackdrop')close()});
     const tbody=root.querySelector('tbody');
-    root.querySelector('#ejuInlineAddRow').onclick=()=>{const temp=document.createElement('tbody');temp.innerHTML=rowMarkup(type,{payload:emptyPayload(type),sort_order:tbody.querySelectorAll('tr').length+1,visible:true},tbody.querySelectorAll('tr').length);tbody.appendChild(temp.firstElementChild);renumberRows(tbody)};
-    tbody.addEventListener('click',e=>{const b=e.target.closest('.eju-row-delete');if(!b)return;const tr=b.closest('tr');if(tr.dataset.id){const restore=tr.dataset.deleted==='1';tr.dataset.deleted=restore?'0':'1';tr.classList.toggle('eju-row-deleted',!restore);b.textContent=restore?'Xóa':'Bỏ xóa'}else{tr.remove();renumberRows(tbody)}});
+    root.querySelector('#ejuInlineAddRow').onclick=()=>{const temp=document.createElement('tbody');temp.innerHTML=rowMarkup(type,{payload:emptyPayload(type),sort_order:tbody.querySelectorAll('tr').length+1,visible:true},tbody.querySelectorAll('tr').length);tbody.appendChild(temp.firstElementChild);legacyClearRequested=false;renumberRows(tbody)};
+    tbody.addEventListener('click',e=>{const b=e.target.closest('.eju-row-delete');if(!b)return;const tr=b.closest('tr');if(tr.dataset.id){const restore=tr.dataset.deleted==='1';tr.dataset.deleted=restore?'0':'1';tr.classList.toggle('eju-row-deleted',!restore);b.textContent=restore?'🗑 Xóa dòng':'↩ Khôi phục';b.title=restore?'Đánh dấu xóa dòng này':'Khôi phục dòng này trước khi lưu'}else{tr.remove();renumberRows(tbody)};if(legacySourceAvailable){legacyClearRequested=[...tbody.querySelectorAll('tr')].every(x=>x.dataset.deleted==='1')}});
+    const restoreLegacyBtn=root.querySelector('#ejuInlineRestoreLegacy');
+    if(restoreLegacyBtn)restoreLegacyBtn.onclick=()=>{
+      const norm=v=>String(v??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+      const getKey=item=>type==='vocab'?norm(item.payload?.japanese||item.title):norm(item.payload?.japanese_name||item.payload?.formula_name||item.title);
+      const currentKeys=new Set([...tbody.querySelectorAll('tr')].filter(tr=>tr.dataset.deleted!=='1').map(tr=>{const payload={};(FIELDS[type]||[]).forEach(([k])=>payload[k]=tr.querySelector(`[data-key="${k}"]`)?.value||'');return getKey({title:payload.japanese||payload.japanese_name||payload.formula_name,payload})}));
+      let added=0;
+      legacySourceRows.forEach(seed=>{const key=getKey(seed);if(!key||currentKeys.has(key))return;const temp=document.createElement('tbody');temp.innerHTML=rowMarkup(type,{...seed,_legacySeed:true,sort_order:tbody.querySelectorAll('tr').length+1},tbody.querySelectorAll('tr').length);if(temp.firstElementChild)tbody.appendChild(temp.firstElementChild);currentKeys.add(key);added++});
+      legacyClearRequested=false;renumberRows(tbody);
+      const status=root.querySelector('#ejuInlineTableStatus');if(status)status.textContent=`Đã nạp lại ${added} dòng dữ liệu gốc vào bảng nháp. Nhấn “Lưu dữ liệu” để đồng bộ.`;
+    };
+    const deleteAllBtn=root.querySelector('#ejuInlineDeleteAll');
+    if(deleteAllBtn)deleteAllBtn.onclick=()=>{
+      const active=[...tbody.querySelectorAll('tr')].filter(tr=>tr.dataset.deleted!=='1');
+      if(!active.length){toast('Không còn dòng nào để xóa.');return}
+      const noun=type==='formula'?'công thức':'từ vựng';
+      if(!confirm(`Đánh dấu xóa toàn bộ ${active.length} dòng ${noun} của bài học này? Dữ liệu chỉ bị xóa khỏi Supabase sau khi bạn nhấn “Lưu dữ liệu”.`))return;
+      let marked=0,removed=0;
+      active.forEach(tr=>{
+        if(tr.dataset.id){tr.dataset.deleted='1';tr.classList.add('eju-row-deleted');const b=tr.querySelector('.eju-row-delete');if(b){b.textContent='↩ Khôi phục';b.title='Khôi phục dòng này trước khi lưu'}marked++}
+        else{tr.remove();removed++}
+      });
+      legacyClearRequested=legacySourceAvailable;
+      renumberRows(tbody);
+      const status=root.querySelector('#ejuInlineTableStatus');if(status)status.textContent=`Đã đánh dấu xóa ${marked} dòng đã lưu và bỏ ${removed} dòng nháp. Nhấn “Lưu dữ liệu” để xác nhận xóa trên Supabase.`;
+    };
     root.querySelector('#ejuInlineImport').onclick=()=>root.querySelector('#ejuInlineXlsxFile').click();
     root.querySelector('#ejuInlineXlsxFile').onchange=async ev=>{try{if(!window.XLSX)throw new Error('Thư viện Excel chưa tải');const file=ev.target.files?.[0];if(!file)return;const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const json=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});buildTableRowsFromJson(type,json);root.querySelector('#ejuInlineTableStatus').textContent=`Đã nạp ${json.length} dòng từ Excel vào bảng nháp. Nhấn “Lưu dữ liệu” để ghi lên Supabase.`}catch(e){toast('Không nhập được Excel: '+e.message)}finally{ev.target.value=''}};
     root.querySelector('#ejuInlineExport').onclick=()=>{try{if(!window.XLSX)throw new Error('Thư viện Excel chưa tải');const data=[...tbody.querySelectorAll('tr')].filter(r=>r.dataset.deleted!=='1').map(r=>{const o={id:r.dataset.id||'',sort_order:r.querySelector('[data-key="sort_order"]')?.value||'',visible:!!r.querySelector('[data-key="visible"]')?.checked};(FIELDS[type]||[]).forEach(([k])=>{const el=r.querySelector(`[data-key="${k}"]`);o[k]=el?.value||''});return o});const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'CONTENT');XLSX.writeFile(wb,`EJU_${type}_${ctx.lesson.slug||lessonId}.xlsx`)}catch(e){toast('Không xuất được Excel: '+e.message)}};
@@ -2125,6 +2221,19 @@ goHome();
           const body={chapter_id:ctx.chapter.id,lesson_id:ctx.lesson.id,item_type:type,title:titleFor(type,payload),sort_order:sortOrder,visible,payload,updated_at:new Date().toISOString()};
           const r=id?await s.from('eju_learning_items').update(body).eq('id',id).select('id').maybeSingle():await s.from('eju_learning_items').insert(body).select('id').single();
           if(r.error)throw r.error;if(id&&!r.data)throw new Error('Không có dòng nào được cập nhật; kiểm tra chính sách ghi Admin trong Supabase.');saved++;
+        }
+        const activeRows=[...tbody.querySelectorAll('tr')].filter(tr=>{
+          if(tr.dataset.deleted==='1')return false;
+          if(tr.dataset.id)return true;
+          return (FIELDS[type]||[]).some(([k])=>String(tr.querySelector(`[data-key="${k}"]`)?.value||'').trim()!=='');
+        });
+        if(legacySourceAvailable&&!activeRows.length){
+          if(!legacyMarkerRecord){
+            const markerBody={chapter_id:ctx.chapter.id,lesson_id:ctx.lesson.id,item_type:type,title:'Dữ liệu gốc đã được Admin ẩn',sort_order:999999,visible:true,payload:{_eju_legacy_clear_marker:true},updated_at:new Date().toISOString()};
+            const marker=await s.from('eju_learning_items').insert(markerBody).select('id').single();if(marker.error)throw marker.error;
+          }
+        }else if(legacyMarkerRecord?.id){
+          const markerDelete=await s.from('eju_learning_items').delete().eq('id',legacyMarkerRecord.id).select('id').maybeSingle();if(markerDelete.error)throw markerDelete.error;if(!markerDelete.data)throw new Error('Không gỡ được trạng thái ẩn dữ liệu cũ. Kiểm tra quyền Admin trong Supabase.');
         }
         status.textContent=`Đã lưu ${saved} dòng, xóa ${deleted}, bỏ qua ${skipped} dòng trống.`;toast(`Đã lưu ${label}: ${saved} dòng; xóa ${deleted}.`);close();
         if((app()?.querySelector('.eju-student-items,.ch1fc-card,.eju-student-item'))&&typeof window.ejuStudentLoadItems==='function')await window.ejuStudentLoadItems(lessonId,type);
@@ -2388,3 +2497,8 @@ goHome();
 }
 </style>
 
+<style id="eju-inline-table-delete-all-and-row-buttons">
+.eju-inline-table-toolbar button#ejuInlineDeleteAll{background:#fff0ef!important;color:#a52822!important;border:1px solid #e4aaa5!important;font-weight:700!important}
+.eju-inline-table .eju-row-delete{min-width:92px!important;white-space:nowrap!important;background:#fff0ef!important;color:#a52822!important;border:1px solid #e7b7b2!important;font-weight:700!important}
+.eju-inline-table tr.eju-row-deleted .eju-row-delete{background:#edf5f9!important;color:#315d78!important;border-color:#c7d9e4!important}
+</style>

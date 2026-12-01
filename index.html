@@ -1149,6 +1149,7 @@ Trần Thị B	b@gmail.com"></textarea><button class="primary" onclick="ejuBulkS
     // The original branded course banner is part of the requested home layout.
     // Keep it visible for students and admins; the inline editor adds the admin button later.
     banner.style.display='block';
+    document.getElementById('ejuPhysicsBackToSubjectSelector')?.remove();
     if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);
     const legacyTitle=document.querySelector('.home-section-title');if(legacyTitle)legacyTitle.style.display='none';
     const legacyGrid=document.querySelector('.course-grid');if(legacyGrid)legacyGrid.style.display='none';
@@ -2138,7 +2139,7 @@ Trần Thị B	b@gmail.com"></textarea><button class="primary" onclick="ejuBulkS
     if(!document.getElementById('ejuSubjectHub'))return;
     const banner=document.querySelector('.home-banner');const hub=document.getElementById('ejuSubjectHub');
     // Keep the original banner above the five subject tiles, instead of hiding it.
-    if(banner){banner.style.display='none';if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);if(isAdmin())addChip(banner,'Sửa banner',editGlobalBanner);}
+    if(banner){banner.style.display='block';if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);if(isAdmin())addChip(banner,'Sửa banner',editGlobalBanner);}document.getElementById('ejuPhysicsBackToSubjectSelector')?.remove();
     const sortedCards=[...document.querySelectorAll('.eju-public-subject-card')];
     if(isAdmin())document.querySelectorAll('.eju-sidebar-subject').forEach(row=>{
       const match=(row.getAttribute('onclick')||'').match(/ejuSidebarOpenSubject\('([^']+)'\)/);

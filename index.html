@@ -2303,17 +2303,28 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'chapters');
       const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,icon:v.icon,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
       const u=await sb.from('eju_chapters').update(body).eq('id',x.id).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data)throw new Error('Chương chưa được cập nhật. Hãy kiểm tra quyền Admin trong Supabase.');
-      notifyInline('Đã lưu chương trong Supabase. Đang tải lại đúng chương…');
+      // Keep the current chapter view in place after saving. Do not navigate through
+      // ejuStudentOpenChapter/openPart here: delayed legacy decorators can repaint
+      // the old chapter grid and replace the selected chapter with Chapter 1.
+      const updatedChapter={...x,...body};
       window.__ejuCurrentDbChapterId=String(x.id);
-      window.__ejuCurrentDbChapter=null;
-      window.__ejuCurrentDbLesson=null;
-      if(typeof window.ejuStudentOpenChapter==='function'){
-        await window.ejuStudentOpenChapter(String(x.id));
-      }else if(subjectId&&typeof window.ejuOpenStudentSubject==='function'){
-        await window.ejuOpenStudentSubject(subjectId);
-      }else{
-        throw new Error('Đã lưu chương nhưng không tìm thấy hàm mở chương theo ID. Không tự chuyển về chương 1.');
+      window.__ejuCurrentDbChapter=updatedChapter;
+      window.__ejuCurrentSubjectSlug='physics';
+      const chapterHead=document.querySelector('#app .chapter-head-with-image');
+      if(chapterHead){
+        const jp=chapterHead.querySelector('h1'),vn=chapterHead.querySelector('p'),im=chapterHead.querySelector('img');
+        if(jp)jp.textContent=updatedChapter.title_jp||'';
+        if(vn)vn.textContent=updatedChapter.title_vi||'';
+        if(im&&updatedChapter.image_url)im.src=updatedChapter.image_url;
       }
+      const genericHead=document.querySelector('#app .chapter-head');
+      if(genericHead){
+        const sm=genericHead.querySelector('.small'),h=genericHead.querySelector('h1'),p=genericHead.querySelector('p');
+        if(sm)sm.textContent=updatedChapter.title_jp||'';
+        if(h)h.textContent=updatedChapter.title_vi||'';
+        if(p)p.textContent=updatedChapter.description||'Chọn bài học để tiếp tục.';
+      }
+      notifyInline('Đã lưu chương trong Supabase và cập nhật ngay tại màn hình hiện tại.');
     });
   }
   async function editLesson(lessonId,chapterId,lessonIndex,partIndex,legacyPart=true,subjectId=null){
@@ -2334,15 +2345,25 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         throw new Error('Không xác minh được đúng bài học vừa sửa. Đã dừng để tránh ghi nhầm bài khác.');
       if(u.data.title_jp!==body.title_jp||u.data.title_vi!==body.title_vi)
         throw new Error('Supabase trả về tiêu đề khác với nội dung vừa lưu. Hãy kiểm tra trigger hoặc quyền ghi trong cơ sở dữ liệu.');
-      notifyInline('Đã lưu và xác minh đúng bài học trong Supabase. Đang tải lại đúng chương…');
+      // Update only the exact row that opened this editor. Avoid navigating/reloading
+      // the chapter after save; delayed legacy code must not repaint the list as Chapter 1.
+      const updatedLesson={...x,...body};
       window.__ejuCurrentDbChapterId=String(x.chapter_id);
-      window.__ejuCurrentDbChapter=null;
-      window.__ejuCurrentDbLesson=null;
-      if(typeof window.ejuStudentOpenChapter==='function'){
-        await window.ejuStudentOpenChapter(String(x.chapter_id));
-      }else{
-        throw new Error('Đã lưu bài nhưng không tìm thấy hàm mở chương cha theo ID. Không tự chuyển về chương 1.');
+      window.__ejuCurrentDbLesson=updatedLesson;
+      const lessonRows=[...document.querySelectorAll('#app .chapter-row')];
+      const targetRow=lessonRows.find(row=>String(row.dataset.ejuLessonId||'')===String(x.id));
+      if(targetRow){
+        const title=targetRow.querySelector('.chapter-copy b'),sub=targetRow.querySelector('.chapter-copy small'),im=targetRow.querySelector('.chapter-illustration img');
+        if(title)title.textContent=updatedLesson.title_jp||'';
+        if(sub)sub.textContent=updatedLesson.title_vi||'';
+        if(im&&updatedLesson.image_url)im.src=updatedLesson.image_url;
       }
+      const cached=window.__ejuDbLessonsForCurrentChapter;
+      if(Array.isArray(cached)){
+        const at=cached.findIndex(row=>String(row.id)===String(x.id));
+        if(at>=0)cached[at]=updatedLesson;
+      }
+      notifyInline('Đã lưu bài học trong Supabase và cập nhật đúng dòng vừa sửa.');
     });
   }
   async function editLandingTile(subjectId,tileKey,card){

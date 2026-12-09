@@ -2612,16 +2612,26 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       if(document.getElementById('ejuSubjectHub'))await decorateHome();
       /* Retired: the static Physics course-grid is not an active course view. */
       if(document.querySelector('.chapter-head-with-image')){
-        // A legacy chapter-head-with-image means the Admin has landed in the retired
-        // static Physics page. Route Admin back to the same Supabase subject view
-        // used by students instead of decorating/repainting static Chapter 1 rows.
-        const sr=await sb.from('eju_subjects').select('id').eq('slug','physics').maybeSingle();
-        if(sr.error)throw sr.error;
-        if(sr.data?.id&&typeof window.ejuOpenStudentSubject==='function'){
-          await window.ejuOpenStudentSubject(String(sr.data.id));
+        // Admin is viewing the legacy illustrated Physics chapter shell. Keep that
+        // screen, but decorate it using the exact active Supabase chapter ID.
+        // Never reopen the subject hub here: doing so races the chapter click and
+        // makes the first chapter appear after the correct chapter flashes briefly.
+        const activeId=window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||null;
+        if(!activeId){
+          console.warn('Không làm mới trang chương: thiếu ID chương đang chọn; giữ nguyên giao diện hiện tại.');
+          inlineLastSignature=signature;
           return;
         }
-        throw new Error('Không tìm thấy môn Vật lý để mở danh sách chương từ Supabase.');
+        const chapters=await loadPhysicsChapters();
+        const activeIndex=chapters.findIndex(ch=>String(ch.id)===String(activeId));
+        if(activeIndex<0){
+          console.warn('Không tìm thấy ID chương đang chọn trong Supabase; giữ nguyên giao diện hiện tại.');
+          inlineLastSignature=signature;
+          return;
+        }
+        await decoratePartPage(activeIndex);
+        inlineLastSignature=signature;
+        return;
       }
       if(document.querySelector('.eju-student-chapter')&&window.__ejuSelectedSubjectId)await decorateGenericSubjectCards(window.__ejuSelectedSubjectId);
       inlineLastSignature=signature;

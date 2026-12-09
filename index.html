@@ -1716,28 +1716,43 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   // Retarget remaining legacy button names to database-backed records by ID.
   // This closes the last route that could still repaint the old static Physics chapter list.
   window.openPart=async function(i){
+    // A monotonically increasing navigation token prevents an older async request
+    // (often the initial Chapter 1 load) from completing after the user selected
+    // Heat/Waves/Electromagnetism/Nuclear and repainting that newer screen.
+    const navToken=(window.__ejuPhysicsChapterNavToken||0)+1;
+    window.__ejuPhysicsChapterNavToken=navToken;
     try{
       if(!sb)throw new Error('Chưa kết nối Supabase.');
       let subject=(publicHome.subjects||[]).find(x=>x.slug==='physics')||(S.subjects||[]).find(x=>x.slug==='physics');
-      if(!subject){const sr=await sb.from('eju_subjects').select('*').eq('slug','physics').maybeSingle();if(sr.error)throw sr.error;subject=sr.data;}
+      if(!subject){
+        const sr=await sb.from('eju_subjects').select('*').eq('slug','physics').maybeSingle();
+        if(sr.error)throw sr.error;
+        if(window.__ejuPhysicsChapterNavToken!==navToken)return;
+        subject=sr.data;
+      }
       if(!subject)throw new Error('Không tìm thấy môn Vật lý trong Supabase.');
-      const cr=await sb.from('eju_chapters').select('*').eq('subject_id',subject.id).order('sort_order');if(cr.error)throw cr.error;
+      const cr=await sb.from('eju_chapters').select('*').eq('subject_id',subject.id).order('sort_order');
+      if(cr.error)throw cr.error;
+      if(window.__ejuPhysicsChapterNavToken!==navToken)return;
       const chapter=(cr.data||[])[Number(i)];
       if(!chapter)throw new Error('Không tìm thấy chương Vật lý ở vị trí này.');
       window.__ejuSubjectChapterCache=cr.data||[];
-      // Update the canonical chapter identity BEFORE any render/observer can run.
-      // Without this, Admin's delayed decorator can reuse a stale Chapter 1 ID.
       window.__ejuCurrentDbChapter=chapter;
       window.__ejuCurrentDbChapterId=String(chapter.id);
       window.__ejuCurrentSubjectSlug='physics';
       window.__ejuLegacyPartIndex=Number(i);
       window.__ejuLegacyPhysicsPartIndex=Number(i);
       window.__ejuLegacyLessonIndex=-1;
-      const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order');if(lr.error)throw lr.error;
+      const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order');
+      if(lr.error)throw lr.error;
+      if(window.__ejuPhysicsChapterNavToken!==navToken)return;
       window.__ejuDbLessonsForCurrentChapter=lr.data||[];
-      window.__ejuLegacyPhysicsPartIndex=Number(i);window.__ejuLegacyLessonIndex=-1;
+      window.__ejuLegacyPhysicsPartIndex=Number(i);
+      window.__ejuLegacyLessonIndex=-1;
       return await window.ejuStudentOpenChapter(chapter.id);
-    }catch(e){notify('Không mở được chương: '+(e?.message||e));}
+    }catch(e){
+      if(window.__ejuPhysicsChapterNavToken===navToken)notify('Không mở được chương: '+(e?.message||e));
+    }
   };
   window.openChapter=async function(pIndexLegacy,cIndexLegacy){
     try{
@@ -2428,16 +2443,18 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     return;
   }
 
-  async function decoratePartPage(partIndex, expectedChapterId=null){
+  async function decoratePartPage(partIndex, expectedChapterId=null, expectedNavToken=null){
     const head=document.querySelector('#app .chapter-head-with-image');if(!head)return;
     try{
-      // Snapshot the ID, not merely the array index. Admin's old observer could
-      // otherwise repaint the first row after another chapter had been selected.
+      // Tie every delayed Admin repaint to the exact navigation that spawned it.
       const selectedId=String(expectedChapterId||window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'');
+      const navToken=expectedNavToken??window.__ejuPhysicsChapterNavToken??0;
       if(!selectedId)return;
       const chapters=await loadPhysicsChapters();
+      if(window.__ejuPhysicsChapterNavToken!==navToken)return;
       const ch=chapters.find(item=>String(item.id)===selectedId);
       if(!ch)return;
+      if(window.__ejuPhysicsChapterNavToken!==navToken)return;
       if(String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')!==selectedId)return;
       window.__ejuLegacyPartIndex=Number(partIndex);
       window.__ejuCurrentLegacyPart=Number(partIndex);
@@ -2453,6 +2470,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;
       // A newer chapter click may have happened while the query was in flight.
       // Discard this old response instead of painting it over the newly selected chapter.
+      if(window.__ejuPhysicsChapterNavToken!==navToken)return;
       if(String(window.__ejuCurrentDbChapterId||'')!==selectedId)return;
       window.__ejuDbLessonsForCurrentChapter=r.data||[];
       const list=document.querySelector('#app .chapter-list');if(!list)return;
@@ -2636,6 +2654,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         // Never reopen the subject hub here: doing so races the chapter click and
         // makes the first chapter appear after the correct chapter flashes briefly.
         const activeId=window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||null;
+        const activeNavToken=window.__ejuPhysicsChapterNavToken||0;
         if(!activeId){
           console.warn('Không làm mới trang chương: thiếu ID chương đang chọn; giữ nguyên giao diện hiện tại.');
           inlineLastSignature=signature;
@@ -2649,8 +2668,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
           return;
         }
         // If a different chapter was clicked during the async load, discard this pass.
+        if(window.__ejuPhysicsChapterNavToken!==activeNavToken)return;
         if(String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')!==String(activeId))return;
-        await decoratePartPage(activeIndex,String(activeId));
+        await decoratePartPage(activeIndex,String(activeId),activeNavToken);
         inlineLastSignature=signature;
         return;
       }

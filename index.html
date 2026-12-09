@@ -2304,7 +2304,18 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,icon:v.icon,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
       const u=await sb.from('eju_chapters').update(body).eq('id',x.id).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data)throw new Error('Chương chưa được cập nhật. Hãy kiểm tra quyền Admin trong Supabase.');
       if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]){parts[partIndex].jp=body.title_jp;parts[partIndex].vn=body.title_vi;}
-      notifyInline('Đã lưu thông tin chương.');if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);else if(refreshMode==='chapter'&&typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);else if(subjectId&&typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(subjectId);else location.reload();
+      notifyInline('Đã lưu thông tin chương.');
+      if(legacyPart&&typeof window.openPart==='function'){
+        const currentChapters=await loadPhysicsChapters();
+        const resolvedIndex=currentChapters.findIndex(ch=>String(ch.id)===String(x.id));
+        if(resolvedIndex<0)throw new Error('Đã lưu chương nhưng không tìm lại được chương theo ID. Không tự chuyển sang chương khác.');
+        window.__ejuLegacyPartIndex=resolvedIndex;
+        window.__ejuCurrentLegacyPart=resolvedIndex;
+        window.__ejuCurrentDbChapterId=String(x.id);
+        window.openPart(resolvedIndex);
+      }else if(refreshMode==='chapter'&&typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);
+      else if(subjectId&&typeof window.ejuOpenStudentSubject==='function')await window.ejuOpenStudentSubject(subjectId);
+      else location.reload();
     });
   }
   async function editLesson(lessonId,chapterId,lessonIndex,partIndex,legacyPart=true,subjectId=null){
@@ -2327,8 +2338,16 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         throw new Error('Supabase trả về tiêu đề khác với nội dung vừa lưu. Hãy kiểm tra trigger hoặc quyền ghi trong cơ sở dữ liệu.');
       if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]?.chapters?.[lessonIndex]){parts[partIndex].chapters[lessonIndex][0]=body.title_jp;parts[partIndex].chapters[lessonIndex][1]=body.title_vi;}
       notifyInline('Đã lưu và xác minh đúng bài học trong Supabase.');
-      if(legacyPart&&typeof window.openPart==='function')await window.openPart(partIndex);
-      else if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);
+      if(legacyPart&&typeof window.openPart==='function'){
+        // Refresh using the parent chapter ID, never a stale row/index mapping.
+        const currentChapters=await loadPhysicsChapters();
+        const resolvedIndex=currentChapters.findIndex(ch=>String(ch.id)===String(x.chapter_id));
+        if(resolvedIndex<0)throw new Error('Đã lưu bài nhưng không tìm lại được chương cha theo ID. Không tự chuyển sang chương khác.');
+        window.__ejuLegacyPartIndex=resolvedIndex;
+        window.__ejuCurrentLegacyPart=resolvedIndex;
+        window.__ejuCurrentDbChapterId=String(x.chapter_id);
+        window.openPart(resolvedIndex);
+      }else if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);
       else location.reload();
     });
   }
@@ -2391,7 +2410,12 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const head=document.querySelector('.chapter-head-with-image');if(!head)return;
     try{
       const chapters=await loadPhysicsChapters();const ch=chapters[partIndex];if(!ch)return;
+      // Ghi nhớ chính xác ID và vị trí chương đang mở để các lần cập nhật giao diện
+      // sau đó không tự rơi về chỉ số 0 (Chương 1).
+      window.__ejuLegacyPartIndex=Number(partIndex);
+      window.__ejuCurrentLegacyPart=Number(partIndex);
       window.__ejuCurrentDbChapter=ch;
+      window.__ejuCurrentDbChapterId=String(ch.id);
       const jp=head.querySelector('h1'),vn=head.querySelector('p'),img=head.querySelector('img');
       if(jp)jp.textContent=ch.title_jp||'';if(vn)vn.textContent=ch.title_vi||'';if(img&&ch.image_url)img.src=ch.image_url;
       // Restore a clear route back to the subject landing page (openPart previously had no back control).
@@ -2524,7 +2548,19 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const oldStudentChapter=window.ejuStudentOpenChapter;window.ejuStudentOpenChapter=async function(id,...args){const result=await oldStudentChapter.call(this,id,...args);const current=window.__ejuCurrentDbChapter;setTimeout(()=>{if(current?.subject_id)decorateGenericChapterPage(id).catch(e=>console.warn(e));},150);return result};
   }
   if(typeof window.openPart==='function'){
-    const oldPart=window.openPart;window.openPart=function(i,...args){const r=oldPart.call(this,i,...args);setTimeout(()=>decoratePartPage(i),120);return r};
+    const oldPart=window.openPart;
+    window.openPart=function(i,...args){
+      const nextIndex=Number(i);
+      if(Number.isInteger(nextIndex)&&nextIndex>=0){
+        window.__ejuLegacyPartIndex=nextIndex;
+        window.__ejuCurrentLegacyPart=nextIndex;
+        window.__ejuCurrentDbChapter=null;
+        window.__ejuCurrentDbChapterId=null;
+      }
+      const r=oldPart.call(this,i,...args);
+      setTimeout(()=>decoratePartPage(nextIndex),120);
+      return r;
+    };
   }
   if(typeof window.openChapter==='function'){
     const oldChapter=window.openChapter;window.openChapter=function(p,c,...args){const r=oldChapter.call(this,p,c,...args);setTimeout(()=>decorateModulePage(p,c),150);return r};
@@ -2551,8 +2587,22 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       if(document.getElementById('ejuSubjectHub'))await decorateHome();
       /* Retired: the static Physics course-grid is not an active course view. */
       if(document.querySelector('.chapter-head-with-image')&&typeof window.openPart==='function'){
-        const idx=Number(window.__ejuLegacyPartIndex??window.__ejuCurrentLegacyPart??0);
-        await decoratePartPage(Number.isFinite(idx)?idx:0);
+        const activeChapterId=window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||null;
+        const chapters=await loadPhysicsChapters();
+        let idx=-1;
+        if(activeChapterId!==null&&activeChapterId!==undefined)
+          idx=chapters.findIndex(ch=>String(ch.id)===String(activeChapterId));
+        if(idx<0){
+          const candidate=window.__ejuLegacyPartIndex??window.__ejuCurrentLegacyPart;
+          if(candidate!==null&&candidate!==undefined&&candidate!==''&&Number.isInteger(Number(candidate)))idx=Number(candidate);
+        }
+        if(idx>=0&&idx<chapters.length){
+          window.__ejuLegacyPartIndex=idx;
+          window.__ejuCurrentLegacyPart=idx;
+          await decoratePartPage(idx);
+        }else{
+          console.warn('Bỏ qua làm mới chương vì chưa xác định được chương hiện tại; không tự chuyển về Chương 1.');
+        }
       }
       if(document.querySelector('.eju-student-chapter')&&window.__ejuSelectedSubjectId)await decorateGenericSubjectCards(window.__ejuSelectedSubjectId);
       inlineLastSignature=signature;

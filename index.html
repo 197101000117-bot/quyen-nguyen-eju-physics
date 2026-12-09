@@ -1725,7 +1725,14 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const chapter=(cr.data||[])[Number(i)];
       if(!chapter)throw new Error('Không tìm thấy chương Vật lý ở vị trí này.');
       window.__ejuSubjectChapterCache=cr.data||[];
-      window.__ejuCurrentDbChapter=chapter;window.__ejuCurrentDbLesson=null;
+      // Update the canonical chapter identity BEFORE any render/observer can run.
+      // Without this, Admin's delayed decorator can reuse a stale Chapter 1 ID.
+      window.__ejuCurrentDbChapter=chapter;
+      window.__ejuCurrentDbChapterId=String(chapter.id);
+      window.__ejuCurrentSubjectSlug='physics';
+      window.__ejuLegacyPartIndex=Number(i);
+      window.__ejuLegacyPhysicsPartIndex=Number(i);
+      window.__ejuLegacyLessonIndex=-1;
       const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order');if(lr.error)throw lr.error;
       window.__ejuDbLessonsForCurrentChapter=lr.data||[];
       window.__ejuLegacyPhysicsPartIndex=Number(i);window.__ejuLegacyLessonIndex=-1;
@@ -2421,12 +2428,17 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     return;
   }
 
-  async function decoratePartPage(partIndex){
-    const head=document.querySelector('.chapter-head-with-image');if(!head)return;
+  async function decoratePartPage(partIndex, expectedChapterId=null){
+    const head=document.querySelector('#app .chapter-head-with-image');if(!head)return;
     try{
-      const chapters=await loadPhysicsChapters();const ch=chapters[partIndex];if(!ch)return;
-      // Ghi nhớ chính xác ID và vị trí chương đang mở để các lần cập nhật giao diện
-      // sau đó không tự rơi về chỉ số 0 (Chương 1).
+      // Snapshot the ID, not merely the array index. Admin's old observer could
+      // otherwise repaint the first row after another chapter had been selected.
+      const selectedId=String(expectedChapterId||window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'');
+      if(!selectedId)return;
+      const chapters=await loadPhysicsChapters();
+      const ch=chapters.find(item=>String(item.id)===selectedId);
+      if(!ch)return;
+      if(String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')!==selectedId)return;
       window.__ejuLegacyPartIndex=Number(partIndex);
       window.__ejuCurrentLegacyPart=Number(partIndex);
       window.__ejuCurrentDbChapter=ch;
@@ -2438,8 +2450,12 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       if(!back){back=document.createElement('button');back.id='ejuPhysicsBackToSubject';back.type='button';back.className='white back';back.textContent='← Quay lại môn học';head.insertAdjacentElement('beforebegin',back);}
       back.onclick=()=>{if(typeof window.ejuOpenStudentSubject==='function')window.ejuOpenStudentSubject(ch.subject_id);else if(typeof window.goHome==='function')window.goHome();};
       if(isAdmin())addChip(head,'Sửa chương',()=>editChapter(ch.id,partIndex));
-      const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;window.__ejuDbLessonsForCurrentChapter=r.data||[];
-      const list=document.querySelector('.chapter-list');if(!list)return;
+      const r=await sb.from('eju_lessons').select('*').eq('chapter_id',ch.id).order('sort_order');if(r.error)throw r.error;
+      // A newer chapter click may have happened while the query was in flight.
+      // Discard this old response instead of painting it over the newly selected chapter.
+      if(String(window.__ejuCurrentDbChapterId||'')!==selectedId)return;
+      window.__ejuDbLessonsForCurrentChapter=r.data||[];
+      const list=document.querySelector('#app .chapter-list');if(!list)return;
       const lessons=(r.data||[]).filter(le=>isAdmin()||le.visible!==false);
       const rows=[...list.querySelectorAll(':scope > .chapter-row')];
       const used=new Set();
@@ -2567,15 +2583,17 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     // resolves the selected chapter in Supabase and renders the DB-native view.
     // Do not clear its ID or run a delayed legacy decorator that can repaint old content.
     window.openPart=async function(i,...args){
-      // Admin must not enter the retired static Physics course page.
-      // The student route loads the chapter cards from eju_chapters for this subject.
-      if(isAdmin()){
-        const sr=await sb.from('eju_subjects').select('id').eq('slug','physics').maybeSingle();
-        if(sr.error)throw sr.error;
-        if(!sr.data?.id)throw new Error('Không tìm thấy môn Vật lý trong Supabase.');
-        return await window.ejuOpenStudentSubject(String(sr.data.id));
+      // Admin and learners use the same ID-based chapter route.
+      // Never redirect an Admin chapter click back to the subject hub.
+      const result=await oldPart.call(this,i,...args);
+      const selected=window.__ejuCurrentDbChapter;
+      if(selected?.id){
+        window.__ejuCurrentDbChapterId=String(selected.id);
+        window.__ejuLegacyPartIndex=Number(i);
+        window.__ejuLegacyPhysicsPartIndex=Number(i);
+        window.__ejuCurrentSubjectSlug='physics';
       }
-      return await oldPart.call(this,i,...args);
+      return result;
     };
   }
   if(typeof window.openChapter==='function'){
@@ -2604,7 +2622,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       !!document.querySelector('.chapter-head-with-image'),
       !!document.querySelector('.eju-student-chapter'),
       !!document.querySelector('.eju-student-lesson-list'),
-      app.querySelectorAll('.eju-public-subject-card,.course-tile,.chapter-row,.eju-student-chapter').length
+      app.querySelectorAll('.eju-public-subject-card,.course-tile,.chapter-row,.eju-student-chapter').length,
+      String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')
     ].join('|');
     if(signature===inlineLastSignature && app.querySelector('.eju-inline-edit-chip'))return;
     inlineDecorateBusy=true;
@@ -2629,7 +2648,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
           inlineLastSignature=signature;
           return;
         }
-        await decoratePartPage(activeIndex);
+        // If a different chapter was clicked during the async load, discard this pass.
+        if(String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')!==String(activeId))return;
+        await decoratePartPage(activeIndex,String(activeId));
         inlineLastSignature=signature;
         return;
       }

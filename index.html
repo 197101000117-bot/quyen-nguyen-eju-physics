@@ -1437,8 +1437,34 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         window.__ejuCurrentDbLesson=null;
         window.__ejuDbLessonsForCurrentChapter=l.data||[];
         window.__ejuLegacyPhysicsPartIndex=legacyPart;
+
+        // Đồng bộ tiêu đề chương và bài Vật lý từ Supabase trước khi
+        // gọi giao diện cũ openPart(). Tránh trường hợp Admin đã sửa đúng
+        // nhưng danh sách học viên vẫn đọc tên cố định trong HTML.
+        parts[legacyPart].jp=c.data.title_jp||parts[legacyPart].jp;
+        parts[legacyPart].vn=c.data.title_vi||parts[legacyPart].vn;
+        const dbLessonsForDisplay=(l.data||[]).slice().sort((a,b)=>
+          Number(a.sort_order||0)-Number(b.sort_order||0)
+        );
+        const legacyLessonRows=Array.isArray(parts[legacyPart].chapters)
+          ? parts[legacyPart].chapters.slice()
+          : [];
+        dbLessonsForDisplay.forEach((lesson,index)=>{
+          const row=[lesson.title_jp||'',lesson.title_vi||''];
+          if(legacyLessonRows[index]){
+            legacyLessonRows[index]=[
+              row[0]||legacyLessonRows[index][0],
+              row[1]||legacyLessonRows[index][1]
+            ];
+          }else{
+            legacyLessonRows.push(row);
+          }
+        });
+        parts[legacyPart].chapters=legacyLessonRows;
+
         pIndex=legacyPart;cIndex=0;window.__ejuLegacyLessonIndex=-1;
-        // Keep the original chapter banner and illustrated lesson rows from the old Physics site.
+        // Keep the original chapter banner and illustrations, but use current
+        // Supabase titles for the student-facing chapter and lesson list.
         window.openPart(legacyPart);
         ejuPublicNavigation();
         return;
@@ -3303,6 +3329,96 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
 .eju-chapter-list-admin{display:flex;flex-direction:column;gap:10px;margin:12px 0}.eju-chapter-admin-row{border:1px solid #d6e3ec;border-radius:12px;background:#fff;overflow:hidden}.eju-chapter-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;flex-wrap:wrap}.eju-chapter-expand{display:flex;align-items:center;gap:10px;flex:1;text-align:left;border:0;background:transparent;cursor:pointer;min-width:240px;flex-wrap:wrap}.eju-chapter-expand strong,.eju-lesson-admin-row strong{font-weight:500}.eju-chapter-expand small{color:#66788a}.eju-chapter-admin-actions{display:flex;gap:6px;flex-wrap:wrap}.eju-chapter-lock-inline{border-top:1px solid #e8eef3;padding:4px 10px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.eju-lesson-admin-nested{background:#f5f9fc;border-top:1px solid #e4edf3;padding:8px 12px 12px}.eju-lesson-admin-row{display:grid;grid-template-columns:minmax(260px,1fr) minmax(250px,auto) auto;align-items:center;gap:8px;border-bottom:1px solid #e1eaf0;padding:8px 2px}.eju-lesson-admin-row>button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;cursor:pointer}.eju-lesson-admin-row>button span:last-child{display:flex;flex-direction:column;gap:2px}.eju-lesson-admin-row small{color:#64788a}.eju-lesson-admin-num{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;background:#e4f0f7;border-radius:8px}.eju-lesson-admin-row .eju-vis-matrix{margin:0;padding:5px 8px}.eju-lesson-admin-row .eju-card-actions{margin:0}.eju-chapter-admin-row.is-hidden{opacity:.78}@media(max-width:900px){.eju-lesson-admin-row{grid-template-columns:1fr}.eju-chapter-admin-head{align-items:flex-start}}
 </style>
 
+<style id="eju-registration-ui">
+.eju-reg-wrap{max-width:980px;margin:22px auto}.eju-reg-panel{background:#fff;border:1px solid #dce8ee;border-radius:18px;padding:22px;margin:16px 0}.eju-reg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.eju-reg-subject{border:1px solid #dce5eb;border-radius:14px;padding:15px;background:#fbfdfe}.eju-reg-subject.selected{border:2px solid #58a77a;background:#effaf2}.eju-reg-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.eju-reg-plan{border:1px solid #d4e0e7;border-radius:11px;padding:10px;text-align:center;cursor:pointer;background:white}.eju-reg-plan.selected{border:2px solid #4b9b70;background:#eaf7ef}.eju-reg-input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #d5e0e8;border-radius:10px;font:inherit;margin:6px 0 12px}.eju-reg-muted{color:#687b89;font-size:13px}.eju-reg-total{font-size:24px;font-weight:800;color:#176b45}.eju-reg-admin-row{padding:13px;border:1px solid #dce6ec;border-radius:12px;margin:9px 0;background:#fff}.eju-reg-admin-row input[type=number]{max-width:180px}.eju-reg-pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#eef4f7;font-size:12px}
+@media(max-width:680px){.eju-reg-grid{grid-template-columns:1fr}.eju-reg-panel{padding:15px}}
+</style>
+<script id="eju-registration-feature-v1">
+(()=>{
+  const DEFAULTS={registration_open:false,monthly_price:50000,annual_price:300000,combo_price:800000,discount_percent:80,updated_at:null};
+  const SUBJECTS=[
+    {slug:'math1',name:'Toán 1',track:'humanities'},
+    {slug:'math2',name:'Toán 2',track:'science'},
+    {slug:'physics',name:'Vật lý',track:'science'},
+    {slug:'chemistry',name:'Hóa học',track:'science'},
+    {slug:'biology',name:'Sinh học',track:'science'}
+  ];
+  let cfg={...DEFAULTS},catalog=[],regTrack='science',regSelections={},regBusy=false,regDiscounts={};
+  const money=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0)+'đ';
+  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function loadConfig(){
+    if(!sb) return cfg;
+    const r=await sb.from('eju_course_settings').select('*').eq('id',1).maybeSingle();
+    if(r.error)throw r.error;
+    if(r.data)cfg={...DEFAULTS,...r.data};
+    return cfg;
+  }
+  async function loadCatalog(){
+    if(!sb)throw new Error('Chưa kết nối Supabase.');
+    const r=await sb.from('eju_subjects').select('id,slug,name_vi,name_jp,visible,sort_order').eq('visible',true).order('sort_order');
+    if(r.error)throw r.error;
+    catalog=(r.data||[]).filter(x=>SUBJECTS.some(s=>s.slug===x.slug));
+    return catalog;
+  }
+  async function loadDiscounts(){regDiscounts={};if(!sb||!sessionUser?.email)return;const r=await sb.from('eju_student_discounts').select('*').eq('email',String(sessionUser.email).toLowerCase()).maybeSingle();if(r.error){console.warn('Không tải được ưu đãi Gmail:',r.error);return}if(r.data)regDiscounts={math1:!!r.data.math1,math2:!!r.data.math2,physics:!!r.data.physics,chemistry:!!r.data.chemistry,biology:!!r.data.biology};}
+  function activeSubjects(){return SUBJECTS.filter(x=>x.track===regTrack).filter(x=>catalog.some(c=>c.slug===x.slug));}
+  function chosen(){return Object.entries(regSelections).filter(([slug,v])=>v&&activeSubjects().some(s=>s.slug===slug)).map(([slug,plan])=>({slug,plan}));}
+  function totalPrice(){
+    const a=chosen();const annual=a.filter(x=>x.plan==='annual'),monthly=a.filter(x=>x.plan==='monthly');
+    const hasDiscount=Object.values(regDiscounts).some(Boolean);let total=monthly.length*Number(cfg.monthly_price||0)+annual.reduce((sum,x)=>sum+(regDiscounts[x.slug]?Number(cfg.annual_price||0)*(100-Number(cfg.discount_percent||0))/100:Number(cfg.annual_price||0)),0);
+    if(!hasDiscount&&annual.length>=3&&regTrack==='science')total=monthly.length*Number(cfg.monthly_price||0)+Number(cfg.combo_price||0)+(annual.length-3)*Number(cfg.annual_price||0);
+    return Math.round(total);
+  }
+  function regCard(sub){const selected=regSelections[sub.slug]||'';const discount=!!regDiscounts[sub.slug];const priceMonth=Number(cfg.monthly_price||0),priceYear=discount?Number(cfg.annual_price||0)*(100-Number(cfg.discount_percent||0))/100:Number(cfg.annual_price||0);return `<div class="eju-reg-subject ${selected?'selected':''}"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" ${selected?'checked':''} onchange="ejuRegToggle('${sub.slug}',this.checked)"><span>${safe(sub.name)}</span></label><div class="eju-reg-plans"><button type="button" class="eju-reg-plan ${selected==='monthly'?'selected':''}" onclick="ejuRegPlan('${sub.slug}','monthly')"><b>1か月 · 1 tháng</b><br>${money(priceMonth)}</button><button type="button" class="eju-reg-plan ${selected==='annual'?'selected':''}" onclick="ejuRegPlan('${sub.slug}','annual')"><b>1 năm · 1 năm</b><br>${money(priceYear)}<div class="eju-reg-muted">Chỉ ${money(priceYear/12)}/tháng</div></button></div>${discount?`<p class="eju-reg-muted">Ưu đãi Gmail: giảm ${Number(cfg.discount_percent)}% · Giá năm ưu đãi: ${money(priceYear)}</p>`:''}</div>`}
+  function studentPage(){
+    const app=document.getElementById('app');if(!app)return;
+    const list=activeSubjects();
+    app.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Đăng ký khóa học EJU</h1><p>Chọn chương trình học và môn học bạn muốn đăng ký</p></div><div class="eju-reg-wrap"><section class="eju-reg-panel"><h3>1. Chọn định hướng EJU</h3><div class="eju-reg-grid"><label class="eju-reg-subject"><input type="radio" name="ejuRegTrack" value="science" ${regTrack==='science'?'checked':''} onchange="ejuRegTrack('science')"> <b>Khối Tự nhiên / Kỹ thuật</b><div class="eju-reg-muted">Toán 2 + Vật lý / Hóa học / Sinh học</div></label><label class="eju-reg-subject"><input type="radio" name="ejuRegTrack" value="humanities" ${regTrack==='humanities'?'checked':''} onchange="ejuRegTrack('humanities')"> <b>Khối Xã hội / Nhân văn</b><div class="eju-reg-muted">Toán 1 + Sogo (Sogo hiện chưa mở)</div></label></div></section><section class="eju-reg-panel"><h3>2. Chọn môn và thời hạn học</h3><p class="eju-reg-muted">Giá có thể được điều chỉnh theo thông báo của Admin. Chọn thẻ giá để đăng ký môn.</p><div class="eju-reg-grid">${list.map(regCard).join('')||'<p>Hiện chưa có môn học khả dụng.</p>'}</div>${regTrack==='science'?'<p class="eju-reg-muted">Lưu ý: Thí sinh thi EJU khối Tự nhiên thường chọn 2 trong 3 môn Lý, Hóa, Sinh theo yêu cầu trường dự tuyển.</p>':''}</section><section class="eju-reg-panel"><h3>3. Thông tin học viên</h3><label>Họ và tên<input class="eju-reg-input" id="ejuRegName" maxlength="120" placeholder="Nhập họ và tên"></label><div class="eju-reg-muted">Email đăng nhập: ${safe(sessionUser?.email||'Chưa đăng nhập')} ${!sessionUser?'<button class="secondary" type="button" onclick="showAuth()">Đăng nhập Google</button>':''}</div><h3 style="margin-top:18px">Tổng học phí dự kiến</h3><div class="eju-reg-total">${money(totalPrice())}</div><p class="eju-reg-muted">${chosen().length} môn được chọn · ${Object.values(regDiscounts).some(Boolean)?'Ưu đãi Gmail được áp dụng riêng theo môn; không cộng combo.':`Combo 3 môn năm (nếu đủ điều kiện): ${money(cfg.combo_price)}`}</p><button class="primary" style="width:100%;margin-top:12px" onclick="ejuSubmitRegistration()" ${chosen().length?'':'disabled'}>Gửi đăng ký khóa học</button><div id="ejuRegMessage" class="eju-reg-muted" style="margin-top:12px"></div></section></div>`;
+  }
+  window.ejuRegToggle=(slug,on)=>{if(on)regSelections[slug]=regSelections[slug]||'annual';else delete regSelections[slug];studentPage()};
+  window.ejuRegPlan=(slug,plan)=>{regSelections[slug]=plan;studentPage()};
+  window.ejuRegTrack=(track)=>{regTrack=track;regSelections={};studentPage()};
+  window.ejuSubmitRegistration=async()=>{
+    const msg=document.getElementById('ejuRegMessage');if(regBusy)return;
+    if(!sessionUser||!sb){if(msg)msg.textContent='Vui lòng đăng nhập Google trước khi gửi đăng ký.';return}
+    const name=(document.getElementById('ejuRegName')?.value||'').trim();if(!name){if(msg)msg.textContent='Vui lòng nhập họ và tên.';return}
+    const items=chosen();if(!items.length){if(msg)msg.textContent='Bạn chưa chọn môn học.';return}
+    if(regTrack==='science'&&['physics','chemistry','biology'].filter(x=>regSelections[x]).length===3&&!confirm('Bạn đang chọn cả 3 môn Lý, Hóa, Sinh. Hãy kiểm tra yêu cầu của trường dự tuyển. Bạn vẫn muốn tiếp tục?'))return;
+    regBusy=true;if(msg)msg.textContent='Đang gửi đăng ký…';
+    try{const subjects=items.map(x=>{const c=catalog.find(y=>y.slug===x.slug);return {subject_id:c?.id,slug:x.slug,name:c?.name_vi||x.slug,plan:x.plan,price:x.plan==='monthly'?Number(cfg.monthly_price):(regDiscounts[x.slug]?Number(cfg.annual_price)*(100-Number(cfg.discount_percent))/100:Number(cfg.annual_price)),discount:!!regDiscounts[x.slug]}});let total=totalPrice();if(!Object.values(regDiscounts).some(Boolean)&&items.filter(x=>x.plan==='annual').length>=3&&regTrack==='science'){let n=0;subjects.forEach(x=>{if(x.plan==='annual'&&n<3){x.combo=true;n++}})}
+      const r=await sb.from('eju_course_registrations').insert({user_id:sessionUser.id,email:String(sessionUser.email||'').toLowerCase(),full_name:name,track:regTrack,subjects,total_amount:total,status:'pending',settings_snapshot:cfg}).select('id').single();if(r.error)throw r.error;
+      if(msg)msg.innerHTML='Đã gửi đăng ký thành công. Admin sẽ kiểm tra và liên hệ bạn để xác nhận thanh toán, sau đó cấp quyền học.';regSelections={};
+    }catch(e){if(msg)msg.textContent='Chưa gửi được đăng ký: '+(e.message||e)}finally{regBusy=false}
+  };
+  async function renderAdmin(){
+    const host=document.getElementById('ejuAdminBody');if(!host)return;host.innerHTML='<div class="card">Đang tải cấu hình học phí…</div>';
+    try{await loadConfig();const rr=await sb.from('eju_course_registrations').select('*').order('created_at',{ascending:false}).limit(100);if(rr.error)throw rr.error;const rows=rr.data||[];
+      host.innerHTML=`<div class="eju-reg-panel"><h2>Đăng ký khóa học & học phí</h2><p class="eju-reg-muted">Bật/tắt đăng ký trên toàn website. Khi ẩn, học sinh vẫn xem được trang học tập; học sinh chưa có quyền chỉ thấy thông báo chưa có quyền truy cập.</p><label style="display:flex;align-items:center;gap:12px;font-weight:700"><input id="ejuRegOpen" type="checkbox" ${cfg.registration_open?'checked':''}> ${cfg.registration_open?'Hiện đăng ký khóa học':'Ẩn đăng ký khóa học'}</label><div class="eju-reg-grid" style="margin-top:18px"><label>Giá 1 tháng (VNĐ)<input class="eju-reg-input" type="number" min="0" step="1000" id="ejuRegMonthly" value="${Number(cfg.monthly_price)}"></label><label>Giá 1 năm (VNĐ)<input class="eju-reg-input" type="number" min="0" step="1000" id="ejuRegAnnual" value="${Number(cfg.annual_price)}"></label><label>Giá combo 3 môn năm (VNĐ)<input class="eju-reg-input" type="number" min="0" step="1000" id="ejuRegCombo" value="${Number(cfg.combo_price)}"></label><label>Phần trăm giảm giá Gmail (%)<input class="eju-reg-input" type="number" min="0" max="100" step="1" id="ejuRegDiscount" value="${Number(cfg.discount_percent)}"></label></div><button class="primary" onclick="ejuSaveCourseSettings()">Lưu cấu hình học phí</button><div id="ejuRegAdminMsg" class="eju-reg-muted" style="margin-top:10px"></div></div><div class="eju-reg-panel"><h3>Đăng ký học sinh gửi lên (${rows.length})</h3>${rows.map(x=>`<article class="eju-reg-admin-row"><b>${safe(x.full_name||'Chưa có tên')}</b> · ${safe(x.email)}<div class="eju-reg-muted">${safe(x.track==='science'?'Khối Tự nhiên':'Khối Xã hội')} · ${new Date(x.created_at).toLocaleString('vi-VN')} · <span class="eju-reg-pill">${safe(x.status)}</span></div><p>${(x.subjects||[]).map(y=>`${safe(y.name)} (${safe(y.plan==='annual'?'1 năm':'1 tháng')})`).join(' · ')}</p><b>${money(x.total_amount)}</b><div class="eju-reg-muted">Mã đăng ký: ${safe(x.id)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="secondary" onclick="ejuRegistrationStatus('${safe(x.id)}','contacted')">Đã liên hệ</button><button class="primary" onclick="ejuApproveRegistration('${safe(x.id)}')">Đã thanh toán · Duyệt & cấp quyền</button><button class="secondary" onclick="ejuRegistrationStatus('${safe(x.id)}','rejected')">Từ chối</button></div></article>`).join('')||'<p class="eju-reg-muted">Chưa có học sinh gửi đăng ký.</p>'}</div>`;
+      document.getElementById('ejuRegOpen').onchange=e=>{const l=e.target.parentElement;l.lastChild.textContent=e.target.checked?' Hiện đăng ký khóa học':' Ẩn đăng ký khóa học'};
+    }catch(e){host.innerHTML=`<div class="card"><h3>Chưa tải được phần đăng ký</h3><p>${safe(e.message||e)}</p><p class="eju-reg-muted">Hãy chạy file SQL migration đi kèm trong Supabase trước.</p></div>`}
+  }
+  window.ejuRegistrationStatus=async(id,status)=>{try{const r=await sb.from('eju_course_registrations').update({status}).eq('id',id);if(r.error)throw r.error;await renderAdmin()}catch(e){alert('Không cập nhật được trạng thái: '+e.message)}};
+  window.ejuApproveRegistration=async(id)=>{if(!confirm('Xác nhận đã kiểm tra thanh toán và cấp quyền các môn trong đăng ký này?'))return;try{const q=await sb.from('eju_course_registrations').select('*').eq('id',id).single();if(q.error)throw q.error;for(const sub of (q.data.subjects||[])){if(!sub.subject_id)continue;const r=await sb.rpc('eju_admin_set_student_subject_access',{p_email:q.data.email,p_subject_id:sub.subject_id,p_status:'active',p_note:'Duyệt đăng ký khóa học '+id});if(r.error)throw r.error;}const u=await sb.from('eju_course_registrations').update({status:'approved'}).eq('id',id);if(u.error)throw u.error;alert('Đã duyệt và cấp quyền các môn trong đăng ký.');await renderAdmin()}catch(e){alert('Chưa cấp được quyền: '+(e.message||e)+'\nKiểm tra RPC eju_admin_set_student_subject_access và quyền Admin trong Supabase.')}};
+  window.ejuSaveCourseSettings=async()=>{const m=document.getElementById('ejuRegAdminMsg');try{const val={id:1,registration_open:!!document.getElementById('ejuRegOpen').checked,monthly_price:Number(document.getElementById('ejuRegMonthly').value),annual_price:Number(document.getElementById('ejuRegAnnual').value),combo_price:Number(document.getElementById('ejuRegCombo').value),discount_percent:Number(document.getElementById('ejuRegDiscount').value),updated_at:new Date().toISOString()};if(Object.values(val).some(x=>typeof x==='number'&&(!Number.isFinite(x)||x<0))||val.discount_percent>100)throw new Error('Giá và phần trăm giảm giá không hợp lệ.');const r=await sb.from('eju_course_settings').upsert(val,{onConflict:'id'});if(r.error)throw r.error;cfg={...DEFAULTS,...val};if(m)m.textContent='Đã lưu cấu hình. Học sinh sẽ thấy trạng thái và mức giá mới.'; }catch(e){if(m)m.textContent='Không lưu được: '+(e.message||e)}};
+  const oldShowAdmin=window.showAdmin;
+  if(oldShowAdmin)window.showAdmin=async function(...a){await oldShowAdmin.apply(this,a);const tabs=document.querySelector('.eju-admin-tabs');if(tabs&&!tabs.querySelector('[data-tab="registration"]')){const b=document.createElement('button');b.dataset.tab='registration';b.textContent='💳 Đăng ký & học phí';b.onclick=()=>window.ejuAdminTab('registration');tabs.appendChild(b)}};
+  const oldAdminTab=window.ejuAdminTab;
+  if(oldAdminTab)window.ejuAdminTab=async function(tab,...a){if(tab==='registration'){if(!adminAccess)return;S.adminTab='registration';document.querySelectorAll('.eju-admin-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));return renderAdmin()}return oldAdminTab.call(this,tab,...a)};
+  const oldOpenSubject=window.ejuOpenStudentSubject;
+  if(oldOpenSubject)window.ejuOpenStudentSubject=async function(id,...a){
+    try{await loadConfig();if(cfg.registration_open&&sessionUser&&!adminAccess){const q=await sb.rpc('eju_has_subject_access',{p_subject_id:id});if(!q.error&&!q.data){await loadCatalog();await loadDiscounts();const sub=catalog.find(x=>x.id===id);if(sub){regTrack=['math1'].includes(sub.slug)?'humanities':'science';regSelections={[sub.slug]:'annual'};studentPage();return}}}}
+    catch(e){console.warn('Registration gate:',e)}
+    return oldOpenSubject.call(this,id,...a)
+  };
+  const oldShowLocked=window.showLocked;
+  if(oldShowLocked)window.showLocked=async function(...a){try{await loadConfig();if(cfg.registration_open&&!sessionUser){return oldShowLocked.apply(this,a)}if(!cfg.registration_open){const app=document.getElementById('app');if(app)app.innerHTML='<div class="card auth"><h2>🔒 Chưa có quyền truy cập</h2><p class="vn">Tài khoản của bạn chưa được Admin cấp quyền học môn này.</p><button class="white" onclick="goHome()">Trang chủ</button></div>';return}}catch(e){console.warn(e)}return oldShowLocked.apply(this,a)};
+  async function addHomeEntry(){try{await loadConfig();if(!cfg.registration_open)return;const app=document.getElementById('app');if(!app||app.querySelector('#ejuRegistrationHomeEntry'))return;const b=document.createElement('div');b.id='ejuRegistrationHomeEntry';b.className='eju-reg-panel';b.innerHTML='<h3>🎓 Đăng ký khóa học EJU</h3><p class="eju-reg-muted">Chọn môn học và thời hạn phù hợp với lộ trình của bạn.</p><button class="primary" onclick="ejuOpenRegistration()">Xem học phí & đăng ký →</button>';const hub=app.querySelector('#ejuSubjectHub')||app.querySelector('.hero');if(hub)hub.insertAdjacentElement('afterend',b);else app.prepend(b)}catch(e){console.warn(e)}}
+  window.ejuOpenRegistration=async()=>{try{await loadCatalog();await loadDiscounts();regSelections={};studentPage()}catch(e){alert('Không tải được danh sách môn: '+e.message)}};
+  const oldHome=window.goHome;if(oldHome)window.goHome=function(...a){const r=oldHome.apply(this,a);setTimeout(addHomeEntry,700);return r};
+  // Keep a public entry available when the student returns to the home page.
+  document.addEventListener('DOMContentLoaded',()=>setTimeout(addHomeEntry,900));
+})();
+</script>
 </body></html>
 
 <style>

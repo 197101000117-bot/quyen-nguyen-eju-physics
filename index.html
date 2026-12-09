@@ -1428,7 +1428,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       window.__ejuDbLessonsForCurrentChapter=l.data||[];
       window.__ejuCurrentSubjectSlug=sub?.slug||window.__ejuCurrentSubjectSlug||'';
       window.__ejuLegacyLessonIndex=-1;
-      el().innerHTML=`<button class="white back" onclick="ejuOpenStudentSubject('${c.data.subject_id}')">← Quay lại ${esc(sub?.name_vi||'môn học')}</button><div class="chapter-head"><div class="small">${esc(c.data.title_jp)}</div><h1>${esc(c.data.title_vi)}</h1><p>${esc(c.data.description||'Chọn bài học để tiếp tục.')}</p></div><div class="eju-student-lesson-list">${(l.data||[]).map((x,i)=>`<button class="chapter-row" onclick="ejuStudentOpenLesson('${x.id}')"><span class="chapter-number">${i+1}</span><span class="chapter-copy"><b>${esc(x.title_jp)}</b><small>${esc(x.title_vi)}</small></span><span class="chapter-arrow">›</span></button>`).join('')||'<div class="card">Chương chưa có bài học.</div>'}</div>`;
+      el().innerHTML=`<button class="white back" onclick="ejuOpenStudentSubject('${c.data.subject_id}')">← Quay lại ${esc(sub?.name_vi||'môn học')}</button><div class="chapter-head"><div class="small">${esc(c.data.title_jp)}</div><h1>${esc(c.data.title_vi)}</h1><p>${esc(c.data.description||'Chọn bài học để tiếp tục.')}</p></div><div class="eju-student-lesson-list">${(l.data||[]).map((x,i)=>`<button class="chapter-row" data-eju-lesson-id="${esc(x.id)}" onclick="ejuStudentOpenLesson('${x.id}')"><span class="chapter-number">${i+1}</span><span class="chapter-copy"><b>${esc(x.title_jp)}</b><small>${esc(x.title_vi)}</small></span><span class="chapter-arrow">›</span></button>`).join('')||'<div class="card">Chương chưa có bài học.</div>'}</div>`;
     }catch(e){notify('Không tải được chương: '+e.message)}
   };
   window.ejuStudentOpenLesson=async function(lessonId){
@@ -2316,9 +2316,20 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     ],async v=>{
       let image=String(v.image_url||'').trim();if(v.image_file)image=await uploadImage(v.image_file,'lessons');
       const body={title_jp:v.title_jp,title_vi:v.title_vi,description:v.description,image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||1,visible:v.visible,updated_at:new Date().toISOString()};
-      const u=await sb.from('eju_lessons').update(body).eq('id',x.id).select('id').maybeSingle();if(u.error)throw u.error;if(!u.data)throw new Error('Bài học chưa được cập nhật. Hãy kiểm tra quyền Admin trong Supabase.');
+      // Luôn cập nhật theo ID bản ghi được mở trong form, không theo số thứ tự dòng.
+      const u=await sb.from('eju_lessons').update(body).eq('id',x.id)
+        .select('id,chapter_id,title_jp,title_vi,sort_order,visible').maybeSingle();
+      if(u.error)throw u.error;
+      if(!u.data)throw new Error('Supabase không trả về bản ghi đã cập nhật. Có thể tài khoản Admin thiếu quyền UPDATE/SELECT (RLS), hoặc ID bài học không còn tồn tại.');
+      if(String(u.data.id)!==String(x.id)||String(u.data.chapter_id)!==String(x.chapter_id))
+        throw new Error('Không xác minh được đúng bài học vừa sửa. Đã dừng để tránh ghi nhầm bài khác.');
+      if(u.data.title_jp!==body.title_jp||u.data.title_vi!==body.title_vi)
+        throw new Error('Supabase trả về tiêu đề khác với nội dung vừa lưu. Hãy kiểm tra trigger hoặc quyền ghi trong cơ sở dữ liệu.');
       if(legacyPart&&typeof parts!=='undefined'&&parts[partIndex]?.chapters?.[lessonIndex]){parts[partIndex].chapters[lessonIndex][0]=body.title_jp;parts[partIndex].chapters[lessonIndex][1]=body.title_vi;}
-      notifyInline('Đã lưu thông tin bài học.');if(legacyPart&&typeof window.openPart==='function')window.openPart(partIndex);else if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);else location.reload();
+      notifyInline('Đã lưu và xác minh đúng bài học trong Supabase.');
+      if(legacyPart&&typeof window.openPart==='function')await window.openPart(partIndex);
+      else if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(chapterId);
+      else location.reload();
     });
   }
   async function editLandingTile(subjectId,tileKey,card){
@@ -2337,10 +2348,21 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     });
   }
   async function loadPhysicsChapters(){
-    const id=activeSubjectId||window.__ejuSelectedSubjectId;
-    let q=sb.from('eju_chapters').select('*').order('sort_order');
-    if(id)q=q.eq('subject_id',id);else q=q.limit(5);
-    const r=await q;if(r.error)throw r.error;cachedChapters=r.data||[];return cachedChapters;
+    // Luôn ràng buộc bằng subject_id của môn có slug=physics.
+    // Không dùng activeSubjectId/localStorage làm điều kiện thay thế và tuyệt đối
+    // không lấy 5 chương đầu trên toàn bảng khi thiếu ID (đây là nguyên nhân ánh xạ chéo môn).
+    if(!sb)throw new Error('Chưa kết nối Supabase.');
+    // Query the canonical subject record directly. Do not depend on state held
+    // inside other script closures (publicHome/S are not shared lexical globals).
+    const sr=await sb.from('eju_subjects').select('id,slug').eq('slug','physics').maybeSingle();
+    if(sr.error)throw sr.error;
+    const physicsSubject=sr.data;
+    if(!physicsSubject?.id)throw new Error('Không tìm thấy môn Vật lý trong eju_subjects.');
+    const r=await sb.from('eju_chapters').select('*')
+      .eq('subject_id',physicsSubject.id).order('sort_order',{ascending:true});
+    if(r.error)throw r.error;
+    cachedChapters=r.data||[];
+    return cachedChapters;
   }
   async function decorateHome(){
     if(!document.getElementById('ejuSubjectHub'))return;
@@ -2466,7 +2488,19 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const cr=await sb.from('eju_chapters').select('*').eq('id',chapterId).single();if(cr.error)throw cr.error;const ch=cr.data;
       const head=document.querySelector('#app .chapter-head');if(head){const sm=head.querySelector('.small'),h=head.querySelector('h1'),p=head.querySelector('p');if(sm)sm.textContent=ch.title_jp||'';if(h)h.textContent=ch.title_vi||'';if(p)p.textContent=ch.description||'Chọn bài học để tiếp tục.';if(ch.image_url&&!head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner')){const img=document.createElement('img');img.className='eju-inline-generic-chapter-banner';img.src=ch.image_url;img.alt=ch.title_vi;head.insertAdjacentElement('beforebegin',img)}else if(ch.image_url&&head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner'))head.previousElementSibling.src=ch.image_url;addChip(head,'Sửa chương',()=>editChapter(ch.id,0,false,ch.subject_id,'chapter'));}
       const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',chapterId).order('sort_order');if(lr.error)throw lr.error;const rows=[...document.querySelectorAll('#app .eju-student-lesson-list .chapter-row')];
-      rows.forEach((row,i)=>{const le=lr.data?.[i];if(!le)return;const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,chapterId,ch.subject_id,false));addCopyLessonChip(row,le.id,chapterId,ch.subject_id);if(!le.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}});
+      rows.forEach((row,i)=>{
+        const rowLessonId=row.dataset.ejuLessonId;
+        const le=rowLessonId?lr.data?.find(x=>String(x.id)===String(rowLessonId)):lr.data?.[i];
+        if(!le||String(le.chapter_id)!==String(chapterId))return;
+        row.dataset.ejuLessonId=String(le.id);
+        const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');
+        if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}
+        if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}
+        addChip(row,'Sửa bài',()=>editLesson(le.id,chapterId,i,0,false,ch.subject_id));
+        addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,chapterId,ch.subject_id,false));
+        addCopyLessonChip(row,le.id,chapterId,ch.subject_id);
+        if(!le.visible&&!row.querySelector('.eju-inline-hidden-flag')){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}
+      });
       addHiddenLessonCleanupControl(document.querySelector('.chapter-section-title')?.parentElement||document.querySelector('.eju-student-lesson-list')?.parentElement,(lr.data||[]).filter(le=>le.visible===false),()=>window.ejuStudentOpenChapter(chapterId));
     }catch(e){console.warn('decorate generic chapter',e)}
   }
@@ -2859,15 +2893,28 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   }
   async function getLessonContextFromPhysics(p,c){
     const s=client();if(!s)throw new Error('Chưa kết nối Supabase');
+    // Xác định đúng môn trước, sau đó mới xác định chương theo thứ tự trong chính môn đó.
+    const sr=await s.from('eju_subjects').select('id').eq('slug','physics').maybeSingle();
+    if(sr.error)throw sr.error;
+    const physicsSubjectId=sr.data?.id;
+    if(!physicsSubjectId)throw new Error('Không tìm thấy môn Vật lý trong Supabase.');
     let chapter=window.__ejuCurrentDbChapter;
-    if(!chapter||Number(chapter.sort_order)!==Number(p)+1){const cr=await s.from('eju_chapters').select('*').eq('sort_order',Number(p)+1).order('sort_order').limit(1).maybeSingle();if(cr.error)throw cr.error;chapter=cr.data}
-    if(!chapter)throw new Error('Không tìm thấy chương trong cơ sở dữ liệu.');
+    if(!chapter||String(chapter.subject_id)!==String(physicsSubjectId)||Number(chapter.sort_order)!==Number(p)+1){
+      const cr=await s.from('eju_chapters').select('*')
+        .eq('subject_id',physicsSubjectId).eq('sort_order',Number(p)+1).maybeSingle();
+      if(cr.error)throw cr.error;chapter=cr.data;
+    }
+    if(!chapter)throw new Error('Không tìm thấy chương Vật lý ở vị trí '+(Number(p)+1)+'.');
     let lessons=window.__ejuDbLessonsForCurrentChapter||[];
-    if(!lessons.length||lessons[0]?.chapter_id!==chapter.id){const lr=await s.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order');if(lr.error)throw lr.error;lessons=lr.data||[];window.__ejuDbLessonsForCurrentChapter=lessons}
-    const lesson=lessons.find(x=>Number(x.sort_order)===Number(c)+1)||lessons[c];
-    if(!lesson)throw new Error('Bài này chưa được gắn với dữ liệu bài học trong Supabase.');
+    if(!lessons.length||String(lessons[0]?.chapter_id)!==String(chapter.id)){
+      const lr=await s.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order',{ascending:true});
+      if(lr.error)throw lr.error;lessons=lr.data||[];window.__ejuDbLessonsForCurrentChapter=lessons;
+    }
+    const lesson=lessons.find(x=>Number(x.sort_order)===Number(c)+1)||lessons[Number(c)];
+    if(!lesson)throw new Error('Không tìm thấy bài học trong chương Vật lý đang chọn.');
+    if(String(lesson.chapter_id)!==String(chapter.id))throw new Error('Bài học không thuộc chương Vật lý đang chọn; đã chặn thao tác để tránh sửa nhầm dữ liệu.');
     window.__ejuCurrentDbChapter=chapter;window.__ejuCurrentDbLesson=lesson;
-    return {lesson,chapter,subjectId:chapter.subject_id};
+    return {lesson,chapter,subjectId:physicsSubjectId};
   }
   async function decorateGenericModulePage(lessonId,type){
     if(!isAdmin())return;

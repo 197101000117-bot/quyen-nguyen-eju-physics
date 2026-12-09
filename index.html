@@ -1358,11 +1358,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const banner=document.querySelector('.home-banner');if(!banner)return;
     let hub=document.getElementById('ejuSubjectHub');
     if(!hub){hub=document.createElement('section');hub.id='ejuSubjectHub';hub.className='eju-public-subject-hub';banner.insertAdjacentElement('beforebegin',hub)}
-    // The old home page is Physics-only. In the multi-subject layout, keep its source intact
-    // but hide it and the old five Physics chapter tiles from the main landing page.
-    // The original branded course banner is part of the requested home layout.
-    // Keep it visible for students and admins; the inline editor adds the admin button later.
-    banner.style.display='block';
+    // The original static banner is the Physics banner, not the EJU-wide home banner.
+    // Keep it hidden until decorateHome loads the global banner record from Supabase.
+    banner.style.display='none';
     if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);
     const legacyTitle=document.querySelector('.home-section-title');if(legacyTitle)legacyTitle.style.display='none';
     const legacyGrid=document.querySelector('.course-grid');if(legacyGrid)legacyGrid.style.display='none';
@@ -1403,7 +1401,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const sub=publicHome.subjects.find(x=>x.id===id)||S.subjects.find(x=>x.id===id);if(!sub)throw new Error('Môn học không tồn tại hoặc đang ẩn.');
       publicHome.activeSubjectId=id;localStorage.setItem('eju_student_subject_id',id);
       const r=await sb.from('eju_chapters').select('*').eq('subject_id',id).order('sort_order');if(r.error)throw r.error;
-      const chapters=r.data||[];window.__ejuSubjectChapterCache=chapters;
+      const chapters=(r.data||[]).filter(ch=>adminAccess||ch.visible!==false);
+      window.__ejuSubjectChapterCache=chapters;
       const courseTitle=ejuPublicSection('home-courses',id);const eligibleBanners=publicHome.banners.filter(x=>(!x.subject_id||x.subject_id===id)&&(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>=new Date()));const sbanner=eligibleBanners.find(x=>x.subject_id===id)||eligibleBanners.find(x=>!x.subject_id);const bannerHtml=sbanner&&trustedUrl(sbanner.image_url)?`<section class="eju-subject-banner"><img src="${esc(trustedUrl(sbanner.image_url))}" alt="${esc(sbanner.title||sub.name_vi)}"><div><b>${esc(sbanner.title||'')}</b><small>${esc(sbanner.subtitle||'')}</small></div></section>`:'';el().innerHTML=`<button class="white back" onclick="goHome()">← Chọn môn học</button>${bannerHtml}<div class="hero"><h1>${esc(courseTitle?.title||sub.name_vi)}</h1><p>${esc(sub.description||'Chọn chương để bắt đầu học.')}</p></div><div class="eju-student-chapter-grid">${chapters.map((c,i)=>{const legacyImage=sub.slug==='physics'?(window.__ejuHomeTiles?.[i]?.image||''):'';const chapterImage=(c.image_url&&trustedUrl(c.image_url))||legacyImage;const cover=chapterImage?`<span class="eju-student-chapter-cover"><img src="${esc(chapterImage)}" alt="${esc(c.title_vi)}" loading="lazy"></span>`:`<span class="eju-student-chapter-icon">${esc(c.icon||'📘')}</span>`;return `<button class="eju-student-chapter" onclick="ejuStudentOpenChapter('${c.id}')">${cover}<b>${esc(c.title_jp)}</b><strong>${esc(c.title_vi)}</strong><small>Chương ${i+1} · Mở bài học →</small></button>`}).join('')||'<div class="card">Môn học này chưa có chương. Nội dung sẽ được cập nhật sớm.</div>'}</div>`;
       ejuPublicNavigation();
     }catch(e){notify('Không mở được môn học: '+(e.message||e))}
@@ -2325,9 +2324,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   async function decorateHome(){
     if(!document.getElementById('ejuSubjectHub'))return;
     const banner=document.querySelector('.home-banner');const hub=document.getElementById('ejuSubjectHub');
-    // The static legacy banner belongs to Physics, not to the public home page.
-    // Only show the site-wide banner configured in eju_site_banners (subject_id IS NULL).
-    if(banner){banner.style.display='none';if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);}
+    // Keep the original banner above the five subject tiles, instead of hiding it.
+    if(banner){banner.style.display='block';if(hub&&banner.nextElementSibling!==hub)banner.insertAdjacentElement('afterend',hub);if(isAdmin())addChip(banner,'Sửa banner',editGlobalBanner);}
     const sortedCards=[...document.querySelectorAll('.eju-public-subject-card')];
     if(isAdmin())document.querySelectorAll('.eju-sidebar-subject').forEach(row=>{
       const match=(row.getAttribute('onclick')||'').match(/ejuSidebarOpenSubject\('([^']+)'\)/);
@@ -2338,35 +2336,14 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       addChip(card,'Sửa ô môn',()=>editSubject(m[1]));
     });
     if(isAdmin()&&hub){let head=hub.querySelector('.eju-public-subject-head');if(head&&!head.querySelector('.eju-inline-admin-bar'))addAdminBar(head,'Chế độ chỉnh sửa trực tiếp đang bật — bấm Sửa ngay trên banner hoặc từng ô môn.','＋ Thêm môn',addSubject);}
-    try{
-      const b=await getGlobalBanner();const img=banner?.querySelector('img');
-      if(b?.visible!==false&&b?.image_url&&img){
-        img.src=b.image_url;img.dataset.ejuManagedBanner=b.id;banner.style.display='block';
-        if(isAdmin())addChip(banner,'Sửa banner trang chủ',editGlobalBanner);
-      }else if(banner){banner.style.display='none';}
-    }catch(e){if(banner)banner.style.display='none';console.warn('banner config',e)}
+    try{const b=await getGlobalBanner();const img=banner?.querySelector('img');if(b?.image_url&&img){img.src=b.image_url;img.dataset.ejuManagedBanner=b.id;}}catch(e){console.warn('banner config',e)}
   }
   async function decoratePhysicsLanding(){
-    if(!document.querySelector('.course-grid'))return;
-    ensurePhysicsBackToSubjectSelector();
-    const chapters=await loadPhysicsChapters();const subjectId=activeSubjectId||window.__ejuSelectedSubjectId;const banner=document.querySelector('.home-banner');if(banner){banner.style.display='block';if(isAdmin())addChip(banner,'Sửa banner môn Lý',()=>editSubjectBanner(subjectId));try{const managed=await getSubjectBanner(subjectId);const bannerImg=banner.querySelector('img');if(managed?.visible&&managed?.image_url&&bannerImg)bannerImg.src=managed.image_url;if(isAdmin()&&managed?.id)addDeleteBannerChip(banner,subjectId);}catch(e){console.warn('Physics subject banner',e)}}
-    const cards=[...document.querySelectorAll('.course-grid .course-tile')];
-    const tileResult=subjectId?await sb.from('eju_landing_tiles').select('*').eq('subject_id',subjectId).order('sort_order'):({data:[],error:null});if(tileResult.error)throw tileResult.error;
-    cards.forEach((card,i)=>{
-      const ch=chapters[i];
-      if(ch){
-        if(!ch.visible&&!isAdmin()){card.style.display='none';return;}
-        const img=card.querySelector('img');if(img&&ch.image_url)img.src=ch.image_url;
-        const label=card.querySelector('.tile-label');if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=ch.title_jp||'';if(sm)sm.textContent=ch.title_vi||'';}
-        if(isAdmin()){addChip(card,'Sửa chương',()=>editChapter(ch.id,i));addRecordDeleteChip(card,'Xóa chương',()=>deleteChapterRecord(ch.id,subjectId));addCopyChapterChip(card,ch.id,subjectId);if(!ch.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}}
-      }else if(i===5){
-        const tile=(tileResult.data||[]).find(x=>x.tile_key==='past');
-        if(tile){const img=card.querySelector('img'),label=card.querySelector('.tile-label');if(tile.image_url&&img)img.src=tile.image_url;if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=tile.title_jp||'';if(sm)sm.textContent=tile.title_vi||'';}if(!tile.visible&&!isAdmin())card.style.display='none';}
-        if(isAdmin())addChip(card,'Sửa đề mục',()=>editLandingTile(subjectId,'past',card));
-        if(isAdmin()&&tile&&!tile.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}
-      }
-    });
-    if(isAdmin()){const title=document.querySelector('.home-section-title');if(title){title.textContent='Chương trình học EJU 物理 · Quản lý trực tiếp';addAdminBar(title.parentElement,'Bấm Sửa trên từng ô chương để đổi ảnh, tên và mô tả.','',()=>{});}}
+    // Retired: Physics now uses the same Supabase-driven subject/chapter views
+    // as the other subjects. Do not rewrite or reveal the legacy Physics banner/grid.
+    const legacyBanner=document.querySelector('.home-banner');
+    if(legacyBanner && document.getElementById('ejuSubjectHub')) legacyBanner.style.display='none';
+    return;
   }
   async function decoratePartPage(partIndex){
     const head=document.querySelector('.chapter-head-with-image');if(!head)return;
@@ -2484,7 +2461,21 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const oldStudentChapter=window.ejuStudentOpenChapter;window.ejuStudentOpenChapter=async function(id,...args){const result=await oldStudentChapter.call(this,id,...args);const current=window.__ejuCurrentDbChapter;setTimeout(()=>{if(current?.subject_id){const slug=(window.__ejuCurrentSubjectSlug||'');if(slug!=='physics')decorateGenericChapterPage(id).catch(e=>console.warn(e));}},150);return result};
   }
   if(typeof window.openPart==='function'){
-    const oldPart=window.openPart;window.openPart=function(i,...args){const r=oldPart.call(this,i,...args);setTimeout(()=>decoratePartPage(i),120);return r};
+    const oldPart=window.openPart;
+    window.openPart=async function(i,...args){
+      try{
+        const chapters=await loadPhysicsChapters();
+        const chapter=chapters.find(x=>Number(x.sort_order)===Number(i)+1);
+        if(chapter && typeof window.ejuStudentOpenChapter==='function'){
+          await window.ejuStudentOpenChapter(chapter.id);
+          return;
+        }
+        throw new Error('Không tìm thấy chương Vật lý tương ứng trong Supabase.');
+      }catch(e){
+        console.warn('Không mở được chương Vật lý từ dữ liệu mới:',e);
+        notifyInline('Không mở được chương: '+(e?.message||e));
+      }
+    };
   }
   if(typeof window.openChapter==='function'){
     const oldChapter=window.openChapter;window.openChapter=function(p,c,...args){const r=oldChapter.call(this,p,c,...args);setTimeout(()=>decorateModulePage(p,c),150);return r};
@@ -2509,7 +2500,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     inlineDecorateBusy=true;
     try{
       if(document.getElementById('ejuSubjectHub'))await decorateHome();
-      if(document.querySelector('.course-grid'))await decoratePhysicsLanding();
+      if(document.querySelector('.course-grid')&&!document.getElementById('ejuSubjectHub'))await decoratePhysicsLanding();
       if(document.querySelector('.chapter-head-with-image')&&typeof window.openPart==='function'){
         const idx=Number(window.__ejuLegacyPartIndex??window.__ejuCurrentLegacyPart??0);
         await decoratePartPage(Number.isFinite(idx)?idx:0);

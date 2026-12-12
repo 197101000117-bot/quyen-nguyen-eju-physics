@@ -1834,8 +1834,16 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     try{
       if(!window.__ejuCurrentDbChapter||Number(window.__ejuLegacyPhysicsPartIndex)!==Number(pIndexLegacy))await window.openPart(pIndexLegacy);
       const lessons=window.__ejuDbLessonsForCurrentChapter||[];
-      const lesson=lessons.find(x=>Number(x.sort_order)===Number(cIndexLegacy)+1)||lessons[Number(cIndexLegacy)];
-      if(!lesson)throw new Error('Không tìm thấy bài học trong chương đang chọn.');
+      const topic=parts?.[Number(pIndexLegacy)]?.chapters?.[Number(cIndexLegacy)];
+      const normLessonTitle=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+      let lesson=null;
+      if(topic){
+        const exact=(lessons||[]).filter(x=>normLessonTitle(x.title_jp)===normLessonTitle(topic[0])&&normLessonTitle(x.title_vi)===normLessonTitle(topic[1]));
+        if(exact.length===1)lesson=exact[0];
+        else if(exact.length>1)throw new Error('Có nhiều bài trùng tên trong chương; đã dừng để tránh mở nhầm.');
+      }
+      if(!lesson){const byOrder=(lessons||[]).filter(x=>Number(x.sort_order)===Number(cIndexLegacy)+1);if(byOrder.length===1)lesson=byOrder[0];else if(byOrder.length>1)throw new Error('Thứ tự bài bị trùng trong chương; đã dừng để tránh mở nhầm.');}
+      if(!lesson||String(lesson.chapter_id)!==String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||''))throw new Error('Không xác định được đúng bài thuộc chương đang mở. Đã chặn mở nhầm bài.');
       window.__ejuCurrentDbLesson=lesson;window.__ejuLegacyLessonIndex=Number(cIndexLegacy);
       return await window.ejuStudentOpenLesson(lesson.id);
     }catch(e){notify('Không mở được bài học: '+(e?.message||e));}
@@ -2547,7 +2555,19 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         :(await sb.from('eju_chapters').select('*').eq('id',selectedId).single()).data;
       if(!isCurrent()||!ch||String(ch.id)!==selectedId)return;
       // Keep the banner's existing text and artwork exactly as first rendered.
-      if(isAdmin())addChip(head,'Sửa chương',()=>editChapter(ch.id,partIndex));
+      // Only expose the editor when the visible bilingual heading matches this exact ID.
+      const normChapterTitle=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+      const visibleChapterJp=normChapterTitle(head.querySelector('.chapter-head-copy h1')?.textContent);
+      const visibleChapterVi=normChapterTitle(head.querySelector('.chapter-head-copy p')?.textContent);
+      const dbChapterMatches=visibleChapterJp===normChapterTitle(ch.title_jp)&&visibleChapterVi===normChapterTitle(ch.title_vi);
+      if(isAdmin()&&dbChapterMatches)addChip(head,'Sửa chương',()=>{
+        if(!isCurrent())return;
+        if(normChapterTitle(head.querySelector('.chapter-head-copy h1')?.textContent)!==normChapterTitle(ch.title_jp)||normChapterTitle(head.querySelector('.chapter-head-copy p')?.textContent)!==normChapterTitle(ch.title_vi)){
+          notifyInline('Đã chặn sửa chương: tiêu đề hiển thị không khớp ID chương.');return;
+        }
+        editChapter(ch.id,partIndex,true,ch.subject_id,'chapter');
+      });
+      else if(isAdmin())console.warn('EJU Admin: không gắn nút Sửa chương vì tiêu đề hiển thị không khớp ID:',selectedId);
       const r=await sb.from('eju_lessons').select('*').eq('chapter_id',selectedId).order('sort_order');
       if(!isCurrent()||r.error)return;
       window.__ejuDbLessonsForCurrentChapter=r.data||[];
@@ -2628,38 +2648,96 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   async function decorateGenericChapterPage(chapterId,expectedViewToken=window.__ejuStudentViewToken){
     if(!isAdmin())return;
     const id=String(chapterId||'');
-    const isCurrent=()=>String(window.__ejuStudentViewToken)===String(expectedViewToken)&&String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')===id;
+    const normIdentity=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+    const isCurrent=()=>String(window.__ejuStudentViewToken)===String(expectedViewToken)
+      &&String(window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'')===id;
     if(!id||!isCurrent())return;
     try{
       const cr=await sb.from('eju_chapters').select('*').eq('id',id).single();
       if(!isCurrent())return;
       if(cr.error)throw cr.error;
       const ch=cr.data;
+      if(!ch||String(ch.id)!==id)return;
+
+      // Do not rewrite chapter heading or banner from a delayed Admin decorator.
+      // The visible heading must already identify this exact database record before
+      // a chapter-edit button is attached. This prevents a stale ID from making
+      // the visible Heat/Waves/etc. screen edit Chapter 1.
       const head=document.querySelector('#app .chapter-head[data-eju-chapter-id="'+CSS.escape(id)+'"]');
-      if(head){const sm=head.querySelector('.small'),h=head.querySelector('h1'),p=head.querySelector('p');if(sm)sm.textContent=ch.title_jp||'';if(h)h.textContent=ch.title_vi||'';if(p)p.textContent=ch.description||'Chọn bài học để tiếp tục.';if(ch.image_url&&!head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner')){const img=document.createElement('img');img.className='eju-inline-generic-chapter-banner';img.src=ch.image_url;img.alt=ch.title_vi;head.insertAdjacentElement('beforebegin',img)}else if(ch.image_url&&head.previousElementSibling?.classList?.contains('eju-inline-generic-chapter-banner'))head.previousElementSibling.src=ch.image_url;addChip(head,'Sửa chương',()=>editChapter(ch.id,0,false,ch.subject_id,'chapter'));}
+      if(head){
+        const visibleJp=normIdentity(head.querySelector('.small')?.textContent);
+        const visibleVi=normIdentity(head.querySelector('h1')?.textContent);
+        const matchesChapter=visibleJp===normIdentity(ch.title_jp)&&visibleVi===normIdentity(ch.title_vi);
+        if(matchesChapter){
+          addChip(head,'Sửa chương',()=>{
+            if(!isCurrent())return;
+            const stillJp=normIdentity(head.querySelector('.small')?.textContent);
+            const stillVi=normIdentity(head.querySelector('h1')?.textContent);
+            if(stillJp!==normIdentity(ch.title_jp)||stillVi!==normIdentity(ch.title_vi)){
+              notifyInline('Đã chặn sửa chương: tiêu đề trên màn hình không còn khớp ID chương.');
+              return;
+            }
+            editChapter(id,0,false,ch.subject_id,'chapter');
+          });
+        }else{
+          console.warn('EJU Admin: không gắn nút Sửa chương vì tiêu đề hiển thị không khớp ID:',id,{visibleJp,visibleVi,dbJp:ch.title_jp,dbVi:ch.title_vi});
+        }
+      }
+
       const lr=await sb.from('eju_lessons').select('*').eq('chapter_id',id).order('sort_order');
       if(!isCurrent())return;
       if(lr.error)throw lr.error;
       const list=document.querySelector('#app .eju-student-lesson-list[data-eju-chapter-id="'+CSS.escape(id)+'"]');
       if(!list)return;
-      const rows=[...list.querySelectorAll('.chapter-row')];
+      const rows=[...list.querySelectorAll(':scope > .chapter-row')];
       rows.forEach((row,i)=>{
-        const rowLessonId=row.dataset.ejuLessonId;
-        const le=rowLessonId?lr.data?.find(x=>String(x.id)===String(rowLessonId)):lr.data?.[i];
+        // Resolve each displayed row by its explicit lesson ID. If the row came
+        // from a legacy template without an ID, allow only a unique exact match
+        // of BOTH Japanese and Vietnamese titles. Never use lr.data[i].
+        const rowLessonId=String(row.dataset.ejuLessonId||row.getAttribute('data-eju-lesson-id')||'');
+        let le=rowLessonId?(lr.data||[]).find(x=>String(x.id)===rowLessonId&&String(x.chapter_id)===id):null;
+        if(!rowLessonId){
+          const jp=normIdentity(row.querySelector('.chapter-copy b')?.textContent);
+          const vi=normIdentity(row.querySelector('.chapter-copy small')?.textContent);
+          if(jp&&vi){
+            const matches=(lr.data||[]).filter(x=>String(x.chapter_id)===id
+              &&normIdentity(x.title_jp)===jp&&normIdentity(x.title_vi)===vi);
+            if(matches.length===1){le=matches[0];row.dataset.ejuLessonId=String(le.id);}
+          }
+        }
         if(!le||String(le.chapter_id)!==id)return;
-        row.dataset.ejuLessonId=String(le.id);
-        const copy=row.querySelector('.chapter-copy'),n=row.querySelector('.chapter-number');
-        if(copy){const b=copy.querySelector('b'),sm=copy.querySelector('small');if(b)b.textContent=le.title_jp||'';if(sm)sm.textContent=le.title_vi||'';}
-        if(!row.querySelector('.chapter-illustration')&&le.image_url){const span=document.createElement('span');span.className='chapter-illustration';span.innerHTML=`<img src="${escInline(le.image_url)}" alt="${escInline(le.title_vi)}">`;row.insertBefore(span,n||row.firstChild)}else if(le.image_url){const im=row.querySelector('.chapter-illustration img');if(im)im.src=le.image_url;}
-        addChip(row,'Sửa bài',()=>editLesson(le.id,id,i,0,false,ch.subject_id));
-        addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(le.id,id,ch.subject_id,false));
+
+        // The decorator must never change student-facing copy or artwork.
+        // Only add Admin actions after the existing text itself matches the record.
+        const visibleJp=normIdentity(row.querySelector('.chapter-copy b')?.textContent);
+        const visibleVi=normIdentity(row.querySelector('.chapter-copy small')?.textContent);
+        if(visibleJp!==normIdentity(le.title_jp)||visibleVi!==normIdentity(le.title_vi))return;
+
+        if(!row.dataset.ejuDbLessonBound){
+          if(!rowLessonId){
+            row.onclick=null;row.removeAttribute('onclick');
+            row.addEventListener('click',e=>{
+              if(e.target.closest('.eju-inline-edit-chip,.eju-inline-record-delete-chip,.eju-inline-copy-lesson-chip'))return;
+              if(isCurrent())window.ejuStudentOpenLesson(String(le.id));
+            });
+          }
+          row.dataset.ejuDbLessonBound=String(le.id);
+        }
+        if(row.dataset.ejuDbLessonBound!==String(le.id))return;
+        addChip(row,'Sửa bài',()=>{if(isCurrent())editLesson(String(le.id),id,Number(le.sort_order)-1,0,false,ch.subject_id)});
+        addRecordDeleteChip(row,'Xóa bài',()=>{if(isCurrent())deleteLessonRecord(String(le.id),id,ch.subject_id,false)});
         addCopyLessonChip(row,le.id,id,ch.subject_id);
-        if(!le.visible&&!row.querySelector('.eju-inline-hidden-flag')){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag)}
+        if(le.visible===false&&!row.querySelector('.eju-inline-hidden-flag')){
+          const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);
+        }
       });
       if(!isCurrent())return;
-      addHiddenLessonCleanupControl(list.parentElement,(lr.data||[]).filter(le=>le.visible===false),()=>{if(isCurrent())window.ejuStudentOpenChapter(id)});
-    }catch(e){console.warn('decorate generic chapter',e)}
+      addHiddenLessonCleanupControl(list.parentElement,(lr.data||[]).filter(le=>le.visible===false),()=>{
+        if(isCurrent())window.ejuStudentOpenChapter(id);
+      });
+    }catch(e){console.warn('decorate generic chapter (safe ID-only mode):',e)}
   }
+
   // Wrap existing navigation: preserve original Physics banners, illustrations and learning UI.
   if(typeof window.goHome==='function'){
     const oldHome=window.goHome;window.goHome=function(...args){const r=oldHome.apply(this,args);setTimeout(()=>decorateHome().catch(e=>console.warn(e)),350);return r};
@@ -3114,8 +3192,12 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const lr=await s.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order',{ascending:true});
       if(lr.error)throw lr.error;lessons=lr.data||[];window.__ejuDbLessonsForCurrentChapter=lessons;
     }
-    const lesson=lessons.find(x=>Number(x.sort_order)===Number(c)+1)||lessons[Number(c)];
-    if(!lesson)throw new Error('Không tìm thấy bài học trong chương Vật lý đang chọn.');
+    const topic=parts?.[Number(p)]?.chapters?.[Number(c)];
+    const normLessonTitle=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+    let lesson=null;
+    if(topic){const exact=lessons.filter(x=>normLessonTitle(x.title_jp)===normLessonTitle(topic[0])&&normLessonTitle(x.title_vi)===normLessonTitle(topic[1]));if(exact.length===1)lesson=exact[0];else if(exact.length>1)throw new Error('Có nhiều bài trùng tên trong chương Vật lý.');}
+    if(!lesson){const byOrder=lessons.filter(x=>Number(x.sort_order)===Number(c)+1);if(byOrder.length===1)lesson=byOrder[0];else if(byOrder.length>1)throw new Error('Thứ tự bài Vật lý bị trùng.');}
+    if(!lesson)throw new Error('Không xác định được bài học chính xác trong chương Vật lý; đã dừng, không dùng vị trí dòng.');
     if(String(lesson.chapter_id)!==String(chapter.id))throw new Error('Bài học không thuộc chương Vật lý đang chọn; đã chặn thao tác để tránh sửa nhầm dữ liệu.');
     window.__ejuCurrentDbChapter=chapter;window.__ejuCurrentDbLesson=lesson;
     return {lesson,chapter,subjectId:physicsSubjectId};

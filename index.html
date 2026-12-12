@@ -3672,6 +3672,89 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   document.addEventListener('DOMContentLoaded',()=>setTimeout(addHomeEntry,900));
 })();
 </script>
+<script id="eju-admin-text-repaint-diagnostic">
+(function(){
+  'use strict';
+  const KEY='eju_admin_text_repaint_diag_v1';
+  const MAX=240;
+  let logs=[];
+  try{logs=JSON.parse(sessionStorage.getItem(KEY)||'[]');if(!Array.isArray(logs))logs=[];}catch(_){logs=[];}
+  const stamp=()=>new Date().toLocaleTimeString('vi-VN',{hour12:false})+'.'+String(Date.now()%1000).padStart(3,'0');
+  const short=v=>String(v??'').replace(/data:image\/[a-z0-9.+-]+;base64,[^"'\s>]*/ig,'[image-base64]').replace(/\s+/g,' ').slice(0,900);
+  const insideApp=n=>{try{return !!n&&(n===document.getElementById('app')||document.getElementById('app')?.contains(n));}catch(_){return false}};
+  const relevant=n=>{
+    if(!insideApp(n))return false;
+    try{
+      const e=n.nodeType===1?n:n.parentElement;
+      return !!e&&(e.matches?.('.chapter-head,.chapter-head-with-image,.chapter-list,.eju-student-lesson-list,.chapter-row,.chapter-copy,.chapter-copy b,.chapter-copy small,.chapter-head h1,.chapter-head p')||!!e.closest?.('.chapter-head,.chapter-head-with-image,.chapter-list,.eju-student-lesson-list,.chapter-row,.chapter-copy'));
+    }catch(_){return true;}
+  };
+  function state(){
+    const app=document.getElementById('app');
+    const h=app?.querySelector('.chapter-head-with-image,.chapter-head');
+    const list=app?.querySelector('.chapter-list,.eju-student-lesson-list');
+    const rows=[...(list?.querySelectorAll('.chapter-row')||[])].slice(0,8).map((r,i)=>({n:i+1,id:r.dataset.ejuLessonId||'',jp:short(r.querySelector('.chapter-copy b')?.textContent||r.querySelector('b')?.textContent||''),vi:short(r.querySelector('.chapter-copy small')?.textContent||r.querySelector('small')?.textContent||''),img:!!r.querySelector('img,.chapter-illustration')}));
+    return {chapterId:window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'', chapterJP:short(window.__ejuCurrentDbChapter?.title_jp||''),chapterVI:short(window.__ejuCurrentDbChapter?.title_vi||''),head:short(h?.innerText||h?.textContent||''),headId:h?.dataset?.ejuChapterId||'',listClass:list?.className||'',listId:list?.dataset?.ejuChapterId||'',rows,legacyPart:window.__ejuLegacyPhysicsPartIndex??window.__ejuLegacyPartIndex??'', studentToken:window.__ejuStudentViewToken??'', physicsToken:window.__ejuPhysicsChapterNavToken??''};
+  }
+  function log(type,detail,stack){
+    const item={t:stamp(),type,detail:short(detail),state:state(),stack:stack?String(stack).split('\n').slice(0,9).join('\n'):''};
+    logs.push(item);if(logs.length>MAX)logs=logs.slice(-MAX);
+    try{sessionStorage.setItem(KEY,JSON.stringify(logs));}catch(_){logs=logs.slice(-100);try{sessionStorage.setItem(KEY,JSON.stringify(logs));}catch(__){}}
+    renderCount();
+  }
+  let panel,content,counter;
+  function renderCount(){if(counter)counter.textContent='Nhật ký: '+logs.length;}
+  function ensurePanel(){
+    if(panel?.isConnected)return;
+    panel=document.createElement('section');panel.id='ejuAdminTextDiag';
+    panel.style.cssText='position:fixed;right:12px;bottom:12px;width:min(650px,94vw);max-height:45vh;z-index:2147483647;background:#102b3c;color:#f4fbff;border:2px solid #68a9ca;border-radius:12px;box-shadow:0 8px 35px #0008;font:12px/1.4 monospace;display:flex;flex-direction:column;';
+    panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1c4964;flex-wrap:wrap"><b style="font-family:Arial">EJU · Truy vết chữ tự nhảy (Admin)</b><span id="ejuDiagCount" style="margin-left:auto">Nhật ký: 0</span><button type="button" id="ejuDiagCopy" style="padding:5px 9px">Sao chép</button><button type="button" id="ejuDiagClear" style="padding:5px 9px">Xóa</button><button type="button" id="ejuDiagHide" style="padding:5px 9px">Ẩn</button></div><pre id="ejuDiagLines" style="margin:0;padding:8px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre>';
+    document.body.appendChild(panel);content=panel.querySelector('#ejuDiagLines');counter=panel.querySelector('#ejuDiagCount');
+    panel.querySelector('#ejuDiagCopy').onclick=async()=>{const txt=JSON.stringify(logs,null,2);try{await navigator.clipboard.writeText(txt);alert('Đã sao chép nhật ký.')}catch(_){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('Đã sao chép nhật ký.')}};
+    panel.querySelector('#ejuDiagClear').onclick=()=>{logs=[];try{sessionStorage.removeItem(KEY)}catch(_){};draw();};
+    panel.querySelector('#ejuDiagHide').onclick=()=>{panel.style.display='none';const b=document.createElement('button');b.id='ejuDiagShow';b.textContent='Mở nhật ký EJU';b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;padding:9px 12px;background:#1c4964;color:#fff;border-radius:9px';b.onclick=()=>{b.remove();panel.style.display='flex'};document.body.appendChild(b)};
+    draw();
+  }
+  function draw(){if(!content)return;content.textContent=logs.slice(-35).map(x=>`[${x.t}] ${x.type}\n${x.detail}\nID=${x.state.chapterId||'∅'} | HeadID=${x.state.headId||'∅'} | ListID=${x.state.listId||'∅'}\nTiêu đề: ${x.state.head}\n${x.stack}`).join('\n-----------------------\n');renderCount();}
+  const oldLog=log;log=function(...a){oldLog(...a);draw();};
+  function wrapSetter(proto,prop,label,accept){
+    if(!proto)return;
+    const d=Object.getOwnPropertyDescriptor(proto,prop);if(!d?.set||!d.configurable)return;
+    try{Object.defineProperty(proto,prop,{...d,set:function(v){if(accept(this))log(label,`${this.nodeName||this.tagName||'node'}.${prop} = ${short(v)}`,new Error().stack);return d.set.call(this,v)}})}catch(_){ }
+  }
+  wrapSetter(Element.prototype,'innerHTML','WRITE innerHTML',n=>relevant(n));
+  wrapSetter(Element.prototype,'outerHTML','WRITE outerHTML',n=>relevant(n));
+  wrapSetter(Node.prototype,'textContent','WRITE textContent',n=>relevant(n));
+  if(window.HTMLElement)wrapSetter(HTMLElement.prototype,'innerText','WRITE innerText',n=>relevant(n));
+  if(window.CharacterData)wrapSetter(CharacterData.prototype,'data','WRITE text node data',n=>relevant(n));
+  for(const [proto,name] of [[Element.prototype,'insertAdjacentHTML'],[Element.prototype,'insertAdjacentText'],[Element.prototype,'replaceChildren'],[Element.prototype,'replaceWith'],[Node.prototype,'replaceChild']]){
+    const original=proto?.[name];if(typeof original!=='function'||original.__ejuDiagWrapped)continue;
+    const wrapped=function(...args){if(relevant(this))log('DOM '+name,`${this.nodeName||this.tagName}: ${short(args[0])}`,new Error().stack);return original.apply(this,args)};
+    wrapped.__ejuDiagWrapped=true;try{proto[name]=wrapped}catch(_){ }
+  }
+  let observerStarted=false;
+  function startObserver(){
+    if(observerStarted)return true;
+    const app=document.getElementById('app');if(!app||!window.MutationObserver)return false;
+    const ob=new MutationObserver(records=>{
+      for(const m of records){if(!relevant(m.target))continue;
+        let d='target='+((m.target.nodeType===1?(m.target.tagName+'.'+(m.target.className?.baseVal||m.target.className||'')):m.target.parentElement?.className)||'')+'; old='+short(m.oldValue||'');
+        if(m.type==='characterData')d+='; new='+short(m.target.data);
+        else if(m.type==='childList')d+='; added='+[...m.addedNodes].map(n=>short(n.textContent||n.nodeName)).join('|')+'; removed='+m.removedNodes.length;
+        log('MUTATION '+m.type,d,'MutationObserver (setter stack xem các WRITE phía trên)');
+      }
+    });
+    ob.observe(app,{subtree:true,childList:true,characterData:true,characterDataOldValue:true});
+    observerStarted=true;
+    return true;
+  }
+  function boot(){ensurePanel();log('DIAGNOSTIC START','Không sửa nội dung hoặc ghi Supabase. Xóa nhật ký cũ chỉ khi bấm nút Xóa.',new Error().stack);startObserver();
+    let tries=0;const timer=setInterval(()=>{if(startObserver()||++tries>20)clearInterval(timer)},250);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+</script>
 </body></html>
 
 <style>

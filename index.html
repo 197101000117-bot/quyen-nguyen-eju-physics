@@ -1760,6 +1760,35 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     }
     return legacyOpenModule(i);
   };
+  // Resolve a legacy Physics tile to its real Supabase chapter by stable identity.
+  // Never assume the Nth static tile is the Nth database row: sort orders can have
+  // gaps, duplicates, or extra chapters, and array-position mapping caused wrong chapters.
+  function resolvePhysicsChapterByPartIndex(chapterRows, partIndex){
+    const rows=Array.isArray(chapterRows)?chapterRows:[];
+    const index=Number(partIndex);
+    const part=Array.isArray(parts)?parts[index]:null;
+    if(!Number.isInteger(index)||index<0||!part)throw new Error('Chỉ số chuyên đề Vật lý không hợp lệ.');
+    const norm=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+    const jp=norm(part.jp),vi=norm(part.vn);
+    const scored=rows.map(ch=>({ch,score:(jp&&norm(ch.title_jp)===jp?2:0)+(vi&&norm(ch.title_vi)===vi?2:0)})).filter(x=>x.score>0);
+    if(scored.length){
+      const best=Math.max(...scored.map(x=>x.score));
+      const winners=scored.filter(x=>x.score===best);
+      if(winners.length===1)return winners[0].ch;
+      throw new Error('Có nhiều chương trùng tên với chuyên đề “'+(part.vn||part.jp)+'”. Không tự chọn để tránh mở nhầm.');
+    }
+    const n=index+1,pad=String(n).padStart(2,'0');
+    const aliases=new Set([`chapter-${n}`,`chapter-${pad}`,`chapter${n}`,`ch-${n}`,`ch-${pad}`,`ch${n}`,`ch${pad}`]);
+    const slugMatches=rows.filter(ch=>aliases.has(norm(ch.slug)));
+    if(slugMatches.length===1)return slugMatches[0];
+    if(slugMatches.length>1)throw new Error('Có nhiều slug chương tương ứng chuyên đề '+n+'.');
+    const orderMatches=rows.filter(ch=>Number(ch.sort_order)===n);
+    if(orderMatches.length===1)return orderMatches[0];
+    if(orderMatches.length>1)throw new Error('Thứ tự chương '+n+' bị trùng trong Supabase. Hãy chỉnh thứ tự ở Quản lý nội dung; hệ thống không tự mở nhầm.');
+    throw new Error('Không tìm được chương “'+(part.vn||part.jp)+'” theo tên, mã chương hoặc thứ tự. Không mở chương khác thay thế.');
+  }
+  window.ejuResolvePhysicsChapterByPartIndex=resolvePhysicsChapterByPartIndex;
+
   // Retarget remaining legacy button names to database-backed records by ID.
   // This closes the last route that could still repaint the old static Physics chapter list.
   window.openPart=async function(i){
@@ -1781,8 +1810,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const cr=await sb.from('eju_chapters').select('*').eq('subject_id',subject.id).order('sort_order');
       if(cr.error)throw cr.error;
       if(window.__ejuPhysicsChapterNavToken!==navToken)return;
-      const chapter=(cr.data||[])[Number(i)];
-      if(!chapter)throw new Error('Không tìm thấy chương Vật lý ở vị trí này.');
+      const chapter=resolvePhysicsChapterByPartIndex(cr.data||[],Number(i));
+      if(!chapter||String(chapter.subject_id)!==String(subject.id))throw new Error('Không xác định được đúng chương Vật lý; đã dừng để tránh mở nhầm chương.');
       window.__ejuSubjectChapterCache=cr.data||[];
       window.__ejuCurrentDbChapter=chapter;
       window.__ejuCurrentDbChapterId=String(chapter.id);
@@ -2656,11 +2685,13 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     // resolves the selected chapter in Supabase and renders the DB-native view.
     // Do not clear its ID or run a delayed legacy decorator that can repaint old content.
     window.openPart=async function(i,...args){
-      // Admin and learners use the same ID-based chapter route.
-      // Never redirect an Admin chapter click back to the subject hub.
+      // Admin and learners use the same ID-based chapter route. Ignore a late
+      // completion from an older click so it cannot reset the active legacy index.
+      const navToken=window.__ejuPhysicsChapterNavToken;
       const result=await oldPart.call(this,i,...args);
+      if(navToken!==window.__ejuPhysicsChapterNavToken)return result;
       const selected=window.__ejuCurrentDbChapter;
-      if(selected?.id){
+      if(selected?.id&&String(selected.id)===String(window.__ejuCurrentDbChapterId||'')){
         window.__ejuCurrentDbChapterId=String(selected.id);
         window.__ejuLegacyPartIndex=Number(i);
         window.__ejuLegacyPhysicsPartIndex=Number(i);
@@ -3072,12 +3103,12 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const physicsSubjectId=sr.data?.id;
     if(!physicsSubjectId)throw new Error('Không tìm thấy môn Vật lý trong Supabase.');
     let chapter=window.__ejuCurrentDbChapter;
-    if(!chapter||String(chapter.subject_id)!==String(physicsSubjectId)||Number(chapter.sort_order)!==Number(p)+1){
-      const cr=await s.from('eju_chapters').select('*')
-        .eq('subject_id',physicsSubjectId).eq('sort_order',Number(p)+1).maybeSingle();
-      if(cr.error)throw cr.error;chapter=cr.data;
+    if(!chapter||String(chapter.subject_id)!==String(physicsSubjectId)||Number(window.__ejuLegacyPhysicsPartIndex)!==Number(p)){
+      const cr=await s.from('eju_chapters').select('*').eq('subject_id',physicsSubjectId);
+      if(cr.error)throw cr.error;
+      chapter=window.ejuResolvePhysicsChapterByPartIndex?.(cr.data||[],Number(p));
     }
-    if(!chapter)throw new Error('Không tìm thấy chương Vật lý ở vị trí '+(Number(p)+1)+'.');
+    if(!chapter||String(chapter.subject_id)!==String(physicsSubjectId))throw new Error('Không tìm thấy đúng chương Vật lý cho chuyên đề '+(Number(p)+1)+'.');
     let lessons=window.__ejuDbLessonsForCurrentChapter||[];
     if(!lessons.length||String(lessons[0]?.chapter_id)!==String(chapter.id)){
       const lr=await s.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order',{ascending:true});

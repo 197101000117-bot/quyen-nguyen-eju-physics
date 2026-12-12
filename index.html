@@ -3672,16 +3672,20 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   document.addEventListener('DOMContentLoaded',()=>setTimeout(addHomeEntry,900));
 })();
 </script>
-<script id="eju-admin-text-repaint-diagnostic">
+<script id="eju-admin-text-repaint-diagnostic-v3">
 (function(){
   'use strict';
-  const KEY='eju_admin_text_repaint_diag_v1';
-  const MAX=240;
+  const KEY='eju_admin_text_repaint_diag_v3';
+  const MAX=300;
   let logs=[];
-  try{logs=JSON.parse(sessionStorage.getItem(KEY)||'[]');if(!Array.isArray(logs))logs=[];}catch(_){logs=[];}
+  try{
+    const saved=sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||'[]';
+    logs=JSON.parse(saved);if(!Array.isArray(logs))logs=[];
+  }catch(_){logs=[];}
   const stamp=()=>new Date().toLocaleTimeString('vi-VN',{hour12:false})+'.'+String(Date.now()%1000).padStart(3,'0');
   const short=v=>String(v??'').replace(/data:image\/[a-z0-9.+-]+;base64,[^"'\s>]*/ig,'[image-base64]').replace(/\s+/g,' ').slice(0,900);
-  const insideApp=n=>{try{return !!n&&(n===document.getElementById('app')||document.getElementById('app')?.contains(n));}catch(_){return false}};
+  const appNow=()=>document.getElementById('app');
+  const insideApp=n=>{try{const a=appNow();return !!n&&!!a&&(n===a||a.contains(n));}catch(_){return false}};
   const relevant=n=>{
     if(!insideApp(n))return false;
     try{
@@ -3690,37 +3694,37 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     }catch(_){return true;}
   };
   function state(){
-    const app=document.getElementById('app');
+    const app=appNow();
     const h=app?.querySelector('.chapter-head-with-image,.chapter-head');
     const list=app?.querySelector('.chapter-list,.eju-student-lesson-list');
-    const rows=[...(list?.querySelectorAll('.chapter-row')||[])].slice(0,8).map((r,i)=>({n:i+1,id:r.dataset.ejuLessonId||'',jp:short(r.querySelector('.chapter-copy b')?.textContent||r.querySelector('b')?.textContent||''),vi:short(r.querySelector('.chapter-copy small')?.textContent||r.querySelector('small')?.textContent||''),img:!!r.querySelector('img,.chapter-illustration')}));
-    return {chapterId:window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'', chapterJP:short(window.__ejuCurrentDbChapter?.title_jp||''),chapterVI:short(window.__ejuCurrentDbChapter?.title_vi||''),head:short(h?.innerText||h?.textContent||''),headId:h?.dataset?.ejuChapterId||'',listClass:list?.className||'',listId:list?.dataset?.ejuChapterId||'',rows,legacyPart:window.__ejuLegacyPhysicsPartIndex??window.__ejuLegacyPartIndex??'', studentToken:window.__ejuStudentViewToken??'', physicsToken:window.__ejuPhysicsChapterNavToken??''};
+    const rows=[...(list?.querySelectorAll('.chapter-row')||[])].slice(0,10).map((r,i)=>({n:i+1,id:r.dataset.ejuLessonId||'',onclick:r.getAttribute('onclick')||'',jp:short(r.querySelector('.chapter-copy b')?.textContent||r.querySelector('b')?.textContent||''),vi:short(r.querySelector('.chapter-copy small')?.textContent||r.querySelector('small')?.textContent||''),img:!!r.querySelector('img,.chapter-illustration')}));
+    return {url:location.href,origin:location.origin,chapterId:window.__ejuCurrentDbChapterId||window.__ejuCurrentDbChapter?.id||'',chapterJP:short(window.__ejuCurrentDbChapter?.title_jp||''),chapterVI:short(window.__ejuCurrentDbChapter?.title_vi||''),head:short(h?.innerText||h?.textContent||''),headId:h?.dataset?.ejuChapterId||'',listClass:list?.className||'',listId:list?.dataset?.ejuChapterId||'',rows,legacyPart:window.__ejuLegacyPhysicsPartIndex??window.__ejuLegacyPartIndex??'',studentToken:window.__ejuStudentViewToken??'',physicsToken:window.__ejuPhysicsChapterNavToken??''};
   }
-  function log(type,detail,stack){
-    const item={t:stamp(),type,detail:short(detail),state:state(),stack:stack?String(stack).split('\n').slice(0,9).join('\n'):''};
-    logs.push(item);if(logs.length>MAX)logs=logs.slice(-MAX);
-    try{sessionStorage.setItem(KEY,JSON.stringify(logs));}catch(_){logs=logs.slice(-100);try{sessionStorage.setItem(KEY,JSON.stringify(logs));}catch(__){}}
-    renderCount();
-  }
-  let panel,content,counter;
+  function persist(){const value=JSON.stringify(logs);try{sessionStorage.setItem(KEY,value);}catch(_){}try{localStorage.setItem(KEY,value);}catch(_){} }
+  let panel=null,content=null,counter=null,collapsed=false;
   function renderCount(){if(counter)counter.textContent='Nhật ký: '+logs.length;}
+  function draw(){if(!content)return;content.textContent=logs.slice(-50).map(x=>`[${x.t}] ${x.type}\n${x.detail}\nURL=${x.state.origin||''} | ID=${x.state.chapterId||'∅'} | HeadID=${x.state.headId||'∅'} | ListID=${x.state.listId||'∅'}\nTiêu đề: ${x.state.head}\n${x.stack}`).join('\n-----------------------\n');renderCount();}
+  function log(type,detail,stack){
+    const item={t:stamp(),type,detail:short(detail),state:state(),stack:stack?String(stack).split('\n').slice(0,10).join('\n'):''};
+    logs.push(item);if(logs.length>MAX)logs=logs.slice(-MAX);persist();draw();
+  }
   function ensurePanel(){
     if(panel?.isConnected)return;
-    panel=document.createElement('section');panel.id='ejuAdminTextDiag';
-    panel.style.cssText='position:fixed;right:12px;bottom:12px;width:min(650px,94vw);max-height:45vh;z-index:2147483647;background:#102b3c;color:#f4fbff;border:2px solid #68a9ca;border-radius:12px;box-shadow:0 8px 35px #0008;font:12px/1.4 monospace;display:flex;flex-direction:column;';
-    panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1c4964;flex-wrap:wrap"><b style="font-family:Arial">EJU · Truy vết chữ tự nhảy (Admin)</b><span id="ejuDiagCount" style="margin-left:auto">Nhật ký: 0</span><button type="button" id="ejuDiagCopy" style="padding:5px 9px">Sao chép</button><button type="button" id="ejuDiagClear" style="padding:5px 9px">Xóa</button><button type="button" id="ejuDiagHide" style="padding:5px 9px">Ẩn</button></div><pre id="ejuDiagLines" style="margin:0;padding:8px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre>';
-    document.body.appendChild(panel);content=panel.querySelector('#ejuDiagLines');counter=panel.querySelector('#ejuDiagCount');
-    panel.querySelector('#ejuDiagCopy').onclick=async()=>{const txt=JSON.stringify(logs,null,2);try{await navigator.clipboard.writeText(txt);alert('Đã sao chép nhật ký.')}catch(_){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('Đã sao chép nhật ký.')}};
-    panel.querySelector('#ejuDiagClear').onclick=()=>{logs=[];try{sessionStorage.removeItem(KEY)}catch(_){};draw();};
-    panel.querySelector('#ejuDiagHide').onclick=()=>{panel.style.display='none';const b=document.createElement('button');b.id='ejuDiagShow';b.textContent='Mở nhật ký EJU';b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;padding:9px 12px;background:#1c4964;color:#fff;border-radius:9px';b.onclick=()=>{b.remove();panel.style.display='flex'};document.body.appendChild(b)};
+    panel=document.createElement('section');panel.id='ejuAdminTextDiagV3';
+    panel.style.cssText='position:fixed;right:12px;bottom:12px;width:min(700px,94vw);max-height:48vh;z-index:2147483647;background:#102b3c;color:#f4fbff;border:2px solid #68a9ca;border-radius:12px;box-shadow:0 8px 35px #0008;font:12px/1.4 monospace;display:flex;flex-direction:column;isolation:isolate;';
+    panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1c4964;flex-wrap:wrap"><b style="font-family:Arial">EJU · Truy vết chữ tự nhảy V3</b><span id="ejuDiagCountV3" style="margin-left:auto">Nhật ký: 0</span><button type="button" id="ejuDiagCopyV3" style="padding:5px 9px">Sao chép</button><button type="button" id="ejuDiagClearV3" style="padding:5px 9px">Xóa</button><button type="button" id="ejuDiagHideV3" style="padding:5px 9px">Thu nhỏ</button></div><pre id="ejuDiagLinesV3" style="margin:0;padding:8px;overflow:auto;white-space:pre-wrap;word-break:break-word;min-height:40px"></pre>';
+    // Attach to <html>, not #app or <body>: login can replace the whole body/app.
+    (document.documentElement||document.body).appendChild(panel);
+    content=panel.querySelector('#ejuDiagLinesV3');counter=panel.querySelector('#ejuDiagCountV3');
+    panel.querySelector('#ejuDiagCopyV3').onclick=async()=>{const txt=JSON.stringify(logs,null,2);try{await navigator.clipboard.writeText(txt);alert('Đã sao chép nhật ký.')}catch(_){const ta=document.createElement('textarea');ta.value=txt;(document.body||document.documentElement).appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('Đã sao chép nhật ký.')}};
+    panel.querySelector('#ejuDiagClearV3').onclick=()=>{logs=[];try{sessionStorage.removeItem(KEY)}catch(_){}try{localStorage.removeItem(KEY)}catch(_){};draw();log('USER CLEAR','Người dùng đã xóa nhật ký để bắt đầu lượt kiểm tra mới.');};
+    panel.querySelector('#ejuDiagHideV3').onclick=()=>{collapsed=true;panel.style.display='none';let b=document.getElementById('ejuDiagShowV3');if(!b){b=document.createElement('button');b.id='ejuDiagShowV3';b.textContent='Mở nhật ký EJU';b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;padding:9px 12px;background:#1c4964;color:#fff;border-radius:9px';(document.documentElement||document.body).appendChild(b);b.onclick=()=>{collapsed=false;b.remove();ensurePanel();panel.style.display='flex';};}};
     draw();
   }
-  function draw(){if(!content)return;content.textContent=logs.slice(-35).map(x=>`[${x.t}] ${x.type}\n${x.detail}\nID=${x.state.chapterId||'∅'} | HeadID=${x.state.headId||'∅'} | ListID=${x.state.listId||'∅'}\nTiêu đề: ${x.state.head}\n${x.stack}`).join('\n-----------------------\n');renderCount();}
-  const oldLog=log;log=function(...a){oldLog(...a);draw();};
   function wrapSetter(proto,prop,label,accept){
     if(!proto)return;
     const d=Object.getOwnPropertyDescriptor(proto,prop);if(!d?.set||!d.configurable)return;
-    try{Object.defineProperty(proto,prop,{...d,set:function(v){if(accept(this))log(label,`${this.nodeName||this.tagName||'node'}.${prop} = ${short(v)}`,new Error().stack);return d.set.call(this,v)}})}catch(_){ }
+    try{if(d.set.__ejuDiagWrapped)return;const setter=function(v){if(accept(this))log(label,`${this.nodeName||this.tagName||'node'}.${prop} = ${short(v)}`,new Error().stack);return d.set.call(this,v)};setter.__ejuDiagWrapped=true;Object.defineProperty(proto,prop,{...d,set:setter});}catch(_){ }
   }
   wrapSetter(Element.prototype,'innerHTML','WRITE innerHTML',n=>relevant(n));
   wrapSetter(Element.prototype,'outerHTML','WRITE outerHTML',n=>relevant(n));
@@ -3732,11 +3736,13 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const wrapped=function(...args){if(relevant(this))log('DOM '+name,`${this.nodeName||this.tagName}: ${short(args[0])}`,new Error().stack);return original.apply(this,args)};
     wrapped.__ejuDiagWrapped=true;try{proto[name]=wrapped}catch(_){ }
   }
-  let observerStarted=false;
+  let observedApp=null,appObserver=null;
   function startObserver(){
-    if(observerStarted)return true;
-    const app=document.getElementById('app');if(!app||!window.MutationObserver)return false;
-    const ob=new MutationObserver(records=>{
+    const app=appNow();if(!app||!window.MutationObserver)return false;
+    if(observedApp===app&&appObserver)return true;
+    try{appObserver?.disconnect()}catch(_){}
+    observedApp=app;
+    appObserver=new MutationObserver(records=>{
       for(const m of records){if(!relevant(m.target))continue;
         let d='target='+((m.target.nodeType===1?(m.target.tagName+'.'+(m.target.className?.baseVal||m.target.className||'')):m.target.parentElement?.className)||'')+'; old='+short(m.oldValue||'');
         if(m.type==='characterData')d+='; new='+short(m.target.data);
@@ -3744,16 +3750,26 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         log('MUTATION '+m.type,d,'MutationObserver (setter stack xem các WRITE phía trên)');
       }
     });
-    ob.observe(app,{subtree:true,childList:true,characterData:true,characterDataOldValue:true});
-    observerStarted=true;
+    appObserver.observe(app,{subtree:true,childList:true,characterData:true,characterDataOldValue:true});
+    log('APP OBSERVER ATTACHED','Đã gắn theo dõi vào #app hiện tại.');
     return true;
   }
-  function boot(){ensurePanel();log('DIAGNOSTIC START','Không sửa nội dung hoặc ghi Supabase. Xóa nhật ký cũ chỉ khi bấm nút Xóa.',new Error().stack);startObserver();
-    let tries=0;const timer=setInterval(()=>{if(startObserver()||++tries>20)clearInterval(timer)},250);
+  function boot(){
+    ensurePanel();
+    log('BOOT / RESTORE',`Khởi động hoặc quay lại trang. Khôi phục ${logs.length} dòng; URL=${location.href}; panel đặt ngoài #app và body.` ,new Error().stack);
+    startObserver();
   }
+  // Keep the panel alive if auth replaces <body> or rebuilds the app.
+  const rootObserver=new MutationObserver(()=>{
+    if(!panel?.isConnected&&!collapsed)ensurePanel();
+    const app=appNow();if(app!==observedApp)startObserver();
+  });
+  try{rootObserver.observe(document.documentElement,{childList:true,subtree:true});}catch(_){}
+  window.addEventListener('pageshow',()=>{if(!collapsed)ensurePanel();startObserver();log('PAGESHOW','Trang được hiển thị lại sau điều hướng/đăng nhập.');});
+  window.addEventListener('load',()=>{if(!collapsed)ensurePanel();startObserver();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!collapsed)ensurePanel();startObserver();}});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
-
 </script>
 </body></html>
 

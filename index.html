@@ -2604,7 +2604,11 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const r=oldPart.call(this,i,...args);
       const chapterId=String(window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||window.__ejuAdminPhysicsChapterId||'');
       const navVersion=Number(window.__ejuAdminPhysicsNavVersion)||0;
-      if(chapterId)setTimeout(()=>decoratePartPage(i,chapterId,navVersion),120);
+      if(chapterId)setTimeout(()=>{
+        if(String(window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||window.__ejuAdminPhysicsChapterId||'')!==chapterId)return;
+        if(Number(window.__ejuAdminPhysicsNavVersion||0)!==navVersion)return;
+        decoratePartPage(i,chapterId,navVersion);
+      },120);
       else console.warn('EJU Admin: Không chạy bộ trang trí chương vì chưa có ID chương đang chọn.');
       return r;
     };
@@ -2620,6 +2624,10 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   async function decorateCurrentAdminView(){
     if(!isAdmin()||inlineDecorateBusy)return;
     const app=document.getElementById('app');if(!app)return;
+    // Physics legacy chapter pages are decorated exactly once by the openPart wrapper
+    // with the captured Supabase chapter ID. The auth retry loop / app observer must not
+    // re-run this asynchronous repaint later: that can revive an old chapter selection.
+    if(app.querySelector('.chapter-head-with-image'))return;
     const signature=[
       !!document.getElementById('ejuSubjectHub'),
       !!document.querySelector('.course-grid'),
@@ -2635,27 +2643,15 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     try{
       if(document.getElementById('ejuSubjectHub'))await decorateHome();
       if(document.querySelector('.course-grid'))await decoratePhysicsLanding();
-      if(document.querySelector('.chapter-head-with-image')&&typeof window.openPart==='function'){
-        const activeId=String(window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||window.__ejuAdminPhysicsChapterId||'');
-        const navVersion=Number(window.__ejuAdminPhysicsNavVersion)||0;
-        if(!activeId){
-          console.warn('EJU Admin: Không trang trí giao diện chương vì thiếu ID đang chọn; không mặc định về chương 1.');
-          inlineLastSignature=signature;
-          return;
-        }
-        const chapters=await loadPhysicsChapters();
-        if(navVersion!==Number(window.__ejuAdminPhysicsNavVersion||0))return;
-        if(String(window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||window.__ejuAdminPhysicsChapterId||'')!==activeId)return;
-        const activeIndex=chapters.findIndex(ch=>String(ch.id)===activeId);
-        if(activeIndex<0){console.warn('EJU Admin: ID chương đang xem không có trong danh sách môn Lý; bỏ qua cập nhật.',activeId);return;}
-        await decoratePartPage(activeIndex,activeId,navVersion);
-      }
       if(document.querySelector('.eju-student-chapter')&&window.__ejuSelectedSubjectId)await decorateGenericSubjectCards(window.__ejuSelectedSubjectId);
       inlineLastSignature=signature;
     }catch(e){console.warn('EJU inline admin decoration:',e)}
     finally{inlineDecorateBusy=false}
   }
   function scheduleInlineAdminDecoration(delay=180){
+    // The Physics legacy chapter view has its own single ID-bound decorator. Never
+    // schedule the generic Admin observer/retry while that view is visible.
+    if(document.querySelector('#app .chapter-head-with-image'))return;
     if(inlineDecorateTimer)clearTimeout(inlineDecorateTimer);
     inlineDecorateTimer=setTimeout(()=>decorateCurrentAdminView(),delay);
   }
@@ -2671,16 +2667,16 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   }
   const appRoot=document.getElementById('app');
   if(appRoot&&window.MutationObserver){
-    const observer=new MutationObserver(()=>{if(isAdmin())scheduleInlineAdminDecoration(220)});
+    const observer=new MutationObserver(()=>{
+      // Ignore the illustrated Physics chapter view. Its exact-ID openPart wrapper
+      // already attached the inline controls; observing its mutations can only cause
+      // unnecessary repeated database reads and delayed repaint attempts.
+      if(isAdmin()&&!appRoot.querySelector('.chapter-head-with-image'))scheduleInlineAdminDecoration(220);
+    });
     observer.observe(appRoot,{childList:true,subtree:true});
   }
-  // Retry briefly while Supabase restores the session on a cold page load.
-  let adminRetryCount=0;
-  const adminRetry=setInterval(()=>{
-    adminRetryCount++;
-    if(isAdmin())scheduleInlineAdminDecoration(80);
-    if(adminRetryCount>=40)clearInterval(adminRetry);
-  },500);
+  // Auth restoration is handled by updateAuth / refreshPermissions hooks above.
+  // The old 40 x 500ms retry loop caused repeated Admin re-decoration for up to 20s.
   window.addEventListener('pageshow',()=>scheduleInlineAdminDecoration(100));
 })();
 </script>

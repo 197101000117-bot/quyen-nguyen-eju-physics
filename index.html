@@ -510,6 +510,15 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 </style>
+
+<style id="eju-device-reset-admin-style">
+.eju-roster-table .eju-col-action{min-width:132px!important;width:132px!important}
+.eju-roster-table .eju-row-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:112px!important}
+.eju-roster-table .eju-row-actions button{min-height:30px!important;padding:5px 8px!important;font-size:11px!important;white-space:nowrap!important}
+.eju-roster-table .eju-row-actions .eju-device-reset{border:1px solid #9bbbc9!important;color:#245c75!important;background:#edf7fb!important}
+.eju-roster-table .eju-row-actions .eju-device-reset:disabled{opacity:.45!important;cursor:not-allowed!important}
+.eju-roster-table .eju-device-count{display:block;margin-top:4px;color:#6b8290;font-size:10px;line-height:1.25}
+</style>
 </head>
 <body>
 <style id="eju-roster-auto-compact-final">
@@ -1093,7 +1102,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const expiryLabel=new Date(expiryDate+'T00:00:00').toLocaleDateString('vi-VN');
       return `<td class="eju-subject-cell"><label class="eju-subject-check"><input type="checkbox" ${grant?'checked':''} onchange="ejuToggleStudentSubject('${esc(email)}',this.checked,'${sub.id}',this)"></label>${grant?`<div class="eju-roster-date-fields eju-roster-date-compact" data-date-key="${esc(key)}"><label><small>Bắt đầu</small><input type="date" value="${esc(startValue)}" onchange="ejuRosterDate('${esc(key)}','start',this.value)"></label><label><small>Thời hạn</small><select onchange="ejuRosterDate('${esc(key)}','days',this.value)"><option value="30" ${daysValue===30?'selected':''}>30 ngày</option><option value="180" ${daysValue===180?'selected':''}>180 ngày</option><option value="365" ${daysValue===365?'selected':''}>365 ngày</option></select></label><div class="eju-roster-expiry-label">Hết hạn: <b data-expiry-label>${expiryLabel}</b></div></div>`:''}</td>`;
     }).join('');
-    const studentCode=ensureStudentCode(email);return `<tr data-email="${esc(email)}" data-code="${esc(studentCode.toLowerCase())}" data-name="${esc((rosterNames[email]||s.full_name||s.email).toLowerCase())}"><td class="eju-col-stt">${index}</td><td class="eju-col-code"><b>${esc(studentCode)}</b></td><td class="eju-col-name">${esc(rosterNames[email]||s.full_name||s.email)}</td><td class="eju-col-email" title="${esc(email)}">${esc(email)}</td><td class="eju-col-color">${colorControl}</td>${subjectCells}<td class="eju-col-status">${(()=>{let active=false,expired=false;const rights=subjects.filter(sub=>subjectGrant(email,sub.id)||!!localEmailRights[sub.id]);if(!rights.length)return 'Chưa cấp';rights.forEach(sub=>{const dt=dates[email+'|'+sub.id]||{};if(dt.end&&dt.end<new Date().toISOString().slice(0,10))expired=true;else active=true});return active?'<span class="eju-ok">Còn hạn</span>':expired?'<span class="eju-lock">Hết hạn</span>':'—'})()}</td><td class="eju-col-action"><div class="eju-row-actions"><button class="secondary eju-row-edit" type="button" onclick="ejuOpenRosterStudentEdit('${esc(email)}')">Sửa</button><button class="secondary" onclick="ejuHideRosterStudent('${esc(email)}')">Ẩn</button></div></td></tr>`;
+    const studentCode=ensureStudentCode(email);const deviceInfo=(s.device_count!==undefined&&s.device_count!==null)?`<small class="eju-device-count">${Math.max(0,Number(s.device_count)||0)}/3 thiết bị${s.active_device?' · '+esc(s.active_device):''}</small>`:'';
+    const deviceReset=s.user_id?`<button class="secondary eju-device-reset" type="button" onclick="ejuResetDevices('${esc(s.user_id)}','${esc(email)}')">↻ Reset thiết bị</button>`:`<button class="secondary eju-device-reset" type="button" disabled title="Học viên chưa tạo tài khoản">Reset thiết bị</button>`;
+    return `<tr data-email="${esc(email)}" data-code="${esc(studentCode.toLowerCase())}" data-name="${esc((rosterNames[email]||s.full_name||s.email).toLowerCase())}"><td class="eju-col-stt">${index}</td><td class="eju-col-code"><b>${esc(studentCode)}</b></td><td class="eju-col-name">${esc(rosterNames[email]||s.full_name||s.email)}</td><td class="eju-col-email" title="${esc(email)}">${esc(email)}${deviceInfo}</td><td class="eju-col-color">${colorControl}</td>${subjectCells}<td class="eju-col-status">${(()=>{let active=false,expired=false;const rights=subjects.filter(sub=>subjectGrant(email,sub.id)||!!localEmailRights[sub.id]);if(!rights.length)return 'Chưa cấp';rights.forEach(sub=>{const dt=dates[email+'|'+sub.id]||{};if(dt.end&&dt.end<new Date().toISOString().slice(0,10))expired=true;else active=true});return active?'<span class="eju-ok">Còn hạn</span>':expired?'<span class="eju-lock">Hết hạn</span>':'—'})()}</td><td class="eju-col-action"><div class="eju-row-actions"><button class="secondary eju-row-edit" type="button" onclick="ejuOpenRosterStudentEdit('${esc(email)}')">Sửa</button>${deviceReset}<button class="secondary" onclick="ejuHideRosterStudent('${esc(email)}')">Ẩn</button></div></td></tr>`;
   };
   window.ejuRosterToggleDates=function(show){document.querySelectorAll('.eju-roster-date-fields').forEach(x=>x.classList.toggle('hidden',!show));};
   window.ejuRosterDate=function(key,field,value){

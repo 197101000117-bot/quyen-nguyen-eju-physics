@@ -1484,14 +1484,14 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         sb.from('eju_chapters').select('id',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_site_banners').select('id',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_landing_tiles').select('id',{count:'exact',head:true}).eq('subject_id',id),
-        sb.from('eju_subject_modules').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_subject_modules').select('module_type',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_student_groups').select('id',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_student_group_members').select('id',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_student_subject_access').select('id',{count:'exact',head:true}).eq('subject_id',id)
       ]);
       const checks=[['eju_chapters',chapters],['eju_site_banners',banners],['eju_landing_tiles',tiles],['eju_subject_modules',modules],['eju_student_groups',groups],['eju_student_group_members',members],['eju_student_subject_access',rights]];
       for(const [table,result] of checks)if(result.error)throw new Error('Không kiểm tra được '+table+': '+ejuFormatDeleteError(result.error));
-      const msg=`Xóa môn “${x.name_vi}” và dữ liệu riêng của môn này?\n\n${chapters.count||0} chương · ${banners.count||0} banner · ${tiles.count||0} ô nội dung · ${modules.count||0} cấu hình\n${groups.count||0} nhóm · ${members.count||0} thành viên nhóm · ${rights.count||0} quyền truy cập\n\nDữ liệu môn khác và giới thiệu trang chủ không bị xóa. Không thể hoàn tác.`;
+      const msg=`Xóa môn “${x.name_vi}” và dữ liệu riêng của môn này?\n\n${chapters.count||0} chương · ${banners.count||0} banner · ${tiles.count||0} ô nội dung · ${modules.count||0} cấu hình mục học\n${groups.count||0} nhóm · ${members.count||0} thành viên nhóm · ${rights.count||0} quyền truy cập\n\nDữ liệu môn khác và giới thiệu trang chủ không bị xóa. Không thể hoàn tác.`;
       if(!confirm(msg))return;
       const typed=prompt('Để xác nhận, nhập chính xác tên môn: '+x.name_vi);
       if(typed!==x.name_vi){notify('Tên xác nhận chưa khớp. Không xóa dữ liệu.');return}

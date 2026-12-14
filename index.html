@@ -1460,33 +1460,56 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       await window.ejuDeleteSubject(id,true);
     }catch(error){
       console.error('EJU delete subject from homepage',error);
-      notify('Không xóa được môn: '+(error?.message||error));
+      notify('Không xóa được môn: '+ejuFormatDeleteError(error));
     }
   };
+  function ejuFormatDeleteError(error){
+    if(error==null)return 'Lỗi không xác định.';
+    if(typeof error==='string')return error;
+    const fields=['message','details','hint','code','status','statusCode'];
+    const parts=fields.map(k=>{const v=error?.[k];if(v==null||v==='')return '';return typeof v==='string'?`${k}: ${v}`:`${k}: ${JSON.stringify(v)}`}).filter(Boolean);
+    if(parts.length)return parts.join(' | ');
+    try{return JSON.stringify(error)}catch(_){return String(error)}
+  }
   window.ejuDeleteSubject=async function(id,returnHome=false){
-    const x=S.subjects.find(y=>y.id===id);
-    if(!x)return;
-    if(x.slug==='physics'){notify('Giữ môn Vật lý gốc làm môn mẫu. Bạn có thể ẩn môn, nhưng không xóa để tránh mất nguồn sao chép.');return}
-    const [chapters,banners,tiles,modules]=await Promise.all([
-      sb.from('eju_chapters').select('id',{count:'exact',head:true}).eq('subject_id',id),
-      sb.from('eju_site_banners').select('id',{count:'exact',head:true}).eq('subject_id',id),
-      sb.from('eju_landing_tiles').select('id',{count:'exact',head:true}).eq('subject_id',id),
-      sb.from('eju_subject_modules').select('id',{count:'exact',head:true}).eq('subject_id',id)
-    ]);
-    for(const r of [chapters,banners,tiles,modules])if(r.error)throw r.error;
-    const chapterCount=chapters.count||0;
-    const msg=`Xóa môn “${x.name_vi}”?\n\nMôn này có ${chapterCount} chương, ${banners.count||0} banner riêng, ${tiles.count||0} ô nội dung và ${modules.count||0} cấu hình mô-đun.\n\nThao tác này có thể xóa toàn bộ dữ liệu liên quan nếu Supabase đang cấu hình ON DELETE CASCADE. Không thể hoàn tác.`;
-    if(!confirm(msg))return;
-    const typed=prompt('Để xác nhận, nhập chính xác tên môn: '+x.name_vi);
-    if(typed!==x.name_vi){notify('Tên xác nhận chưa khớp. Không xóa dữ liệu.');return}
+    if(!adminAccess){notify('Chỉ Admin mới có quyền xóa môn học.');return}
     try{
-      const r=await sb.from('eju_subjects').delete().eq('id',id).select('id').maybeSingle();
-      if(r.error)throw r.error;
-      if(!r.data)throw new Error('Supabase không xác nhận đã xóa môn. Kiểm tra quyền Admin hoặc chính sách RLS.');
+      const list=await sb.from('eju_subjects').select('*').order('sort_order');
+      if(list.error)throw new Error('eju_subjects: '+ejuFormatDeleteError(list.error));
+      S.subjects=list.data||[];
+      const x=S.subjects.find(y=>String(y.id)===String(id));
+      if(!x)throw new Error('Không tìm thấy môn học cần xóa. Hãy tải lại trang.');
+      if(x.slug==='physics')throw new Error('Đây là môn Vật lý gốc, được giữ làm môn mẫu và không thể xóa.');
+      const [chapters,banners,tiles,modules,groups,members,rights]=await Promise.all([
+        sb.from('eju_chapters').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_site_banners').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_landing_tiles').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_subject_modules').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_student_groups').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_student_group_members').select('id',{count:'exact',head:true}).eq('subject_id',id),
+        sb.from('eju_student_subject_access').select('id',{count:'exact',head:true}).eq('subject_id',id)
+      ]);
+      const checks=[['eju_chapters',chapters],['eju_site_banners',banners],['eju_landing_tiles',tiles],['eju_subject_modules',modules],['eju_student_groups',groups],['eju_student_group_members',members],['eju_student_subject_access',rights]];
+      for(const [table,result] of checks)if(result.error)throw new Error('Không kiểm tra được '+table+': '+ejuFormatDeleteError(result.error));
+      const msg=`Xóa môn “${x.name_vi}” và dữ liệu riêng của môn này?\n\n${chapters.count||0} chương · ${banners.count||0} banner · ${tiles.count||0} ô nội dung · ${modules.count||0} cấu hình\n${groups.count||0} nhóm · ${members.count||0} thành viên nhóm · ${rights.count||0} quyền truy cập\n\nDữ liệu môn khác và giới thiệu trang chủ không bị xóa. Không thể hoàn tác.`;
+      if(!confirm(msg))return;
+      const typed=prompt('Để xác nhận, nhập chính xác tên môn: '+x.name_vi);
+      if(typed!==x.name_vi){notify('Tên xác nhận chưa khớp. Không xóa dữ liệu.');return}
+      const result=await sb.rpc('eju_admin_delete_subject',{p_subject_id:id});
+      if(result.error){
+        const detail=ejuFormatDeleteError(result.error);
+        if(/eju_admin_delete_subject|PGRST202|42883|Could not find the function/i.test(detail))throw new Error('Chưa cài chức năng xóa môn an toàn trong Supabase. Hãy chạy file EJU_SUPABASE_MIGRATION_XOA_MON_AN_TOAN.sql. Chi tiết: '+detail);
+        throw new Error(detail);
+      }
+      if(!result.data?.success)throw new Error('Supabase chưa xác nhận xóa thành công: '+ejuFormatDeleteError(result.data));
       await loadSubjects();
       if(S.subjectId===id){S.subjectId=S.subjects.find(y=>y.slug==='physics')?.id||S.subjects[0]?.id||null;localStorage.setItem('eju_admin_subject_id',S.subjectId||'');await refreshContentSeed()}
-      if(returnHome){await ejuLoadPublicHomeConfig();}else{await ejuManageSubjects();}notify('Đã xóa môn '+x.name_vi+'.');
-    }catch(e){notify('Không xóa được môn. Supabase có thể đang chặn do quan hệ dữ liệu chưa bật ON DELETE CASCADE. Không tự xóa dở dang các chương/bài. Chi tiết: '+(e.message||e))}
+      if(returnHome){await ejuLoadPublicHomeConfig();}else{await ejuManageSubjects();}
+      notify('Đã xóa môn '+(result.data.subject_name||x.name_vi)+' cùng dữ liệu riêng liên quan.');
+    }catch(error){
+      console.error('EJU delete subject failed',error);
+      notify('Không xóa được môn: '+ejuFormatDeleteError(error));
+    }
   };
   window.ejuContentHome=async()=>{S.contentLevel='chapters';S.chapter=S.lesson=S.type=null;await renderContentNav()};
   window.ejuOpenChapter=async(id)=>{S.chapter=S.chapters.find(x=>x.id===id);S.lesson=S.type=null;S.contentLevel='lessons';const r=await sb.from('eju_lessons').select('*').order('sort_order');if(r.error)throw r.error;S.lessons=r.data||[];renderContentNav()};

@@ -4091,3 +4091,126 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   .chapter-head { padding: 16px 18px !important; margin: 7px 0 12px !important; }
 }
 </style>
+<style id="eju-heading-accent-navy-v3">
+/* EJU visual hierarchy: stronger navy section headings and clearly selected location. */
+:root{
+  --eju-heading-navy:#123e5d;
+  --eju-heading-blue:#1d6687;
+  --eju-heading-soft:#e2f0f6;
+  --eju-heading-border:#8cb8ca;
+}
+
+/* Main section headings across home, chapter and learning screens. */
+.eju-public-subject-head h2,
+.home-section-title,
+.chapter-section-title,
+.chapter-overview > h2,
+.chapter-head h1,
+.chapter-head-with-image h1,
+.hero h1,
+.eju-courses-intro h3,
+.eju-content-heading h2,
+.eju-admin-content-heading h2{
+  color:var(--eju-heading-navy)!important;
+  font-weight:800!important;
+  letter-spacing:-.025em!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.55);
+}
+
+/* Subject selector title and course section title get a clean blue marker. */
+.eju-public-subject-head h2,
+.home-section-title,
+.chapter-section-title{
+  position:relative!important;
+  border-left:5px solid var(--eju-heading-blue)!important;
+  padding:5px 0 5px 12px!important;
+  border-radius:0 9px 9px 0!important;
+  background:linear-gradient(90deg,rgba(213,234,244,.92) 0%,rgba(233,244,248,.48) 76%,rgba(233,244,248,0) 100%)!important;
+}
+
+/* Chapter heading strip: strong current context without making the whole page heavy. */
+.chapter-head h1,
+.hero h1,
+.chapter-head-with-image h1{
+  color:#123b59!important;
+}
+.chapter-head .small{
+  display:inline-flex!important;
+  align-items:center!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  padding:5px 10px!important;
+  margin:0 0 5px!important;
+  border-left:3px solid var(--eju-heading-blue)!important;
+  border-radius:7px!important;
+  background:#dcecf4!important;
+  color:#164b6b!important;
+  font-weight:750!important;
+}
+
+/* Labels for major learning areas, including Japanese/Vietnamese dual headings. */
+.chapter-section-title,
+.chapter-overview > h2,
+.eju-courses-intro h3,
+.eju-content-heading h2{
+  color:#123e5d!important;
+}
+.chapter-module-card .module-jp,
+.chapter-module-card .module-vn,
+.eju-formula-overview h2,
+.eju-student-items h2{
+  color:#174f70!important;
+  font-weight:750!important;
+}
+
+/* Selected subject: unmistakable active location in the horizontal mobile/tablet picker. */
+#studySubnav .eju-sidebar-subject.active,
+.eju-sidebar-subject.active{
+  background:linear-gradient(135deg,#174a69 0%,#236b8a 100%)!important;
+  border-color:#174a69!important;
+  box-shadow:0 3px 10px rgba(18,62,93,.2),inset 0 0 0 1px rgba(255,255,255,.16)!important;
+  color:#fff!important;
+}
+#studySubnav .eju-sidebar-subject.active .eju-sidebar-subject-copy b,
+#studySubnav .eju-sidebar-subject.active .eju-sidebar-subject-copy small,
+.eju-sidebar-subject.active .eju-sidebar-subject-copy b,
+.eju-sidebar-subject.active .eju-sidebar-subject-copy small{
+  color:#fff!important;
+}
+#studySubnav .eju-sidebar-subject.active .eju-sidebar-subject-icon,
+.eju-sidebar-subject.active .eju-sidebar-subject-icon{
+  background:rgba(255,255,255,.16)!important;
+}
+
+/* Active item in desktop navigation and selected course cards. */
+.side-link.active{
+  background:#174a69!important;
+  color:#fff!important;
+  border-color:#174a69!important;
+  box-shadow:0 3px 10px rgba(18,62,93,.16)!important;
+}
+.side-link.active .side-icon{color:#fff!important;}
+.eju-public-subject-card.selected{
+  border:2px solid #1e6687!important;
+  box-shadow:0 0 0 3px rgba(38,111,143,.15),0 5px 14px rgba(18,62,93,.12)!important;
+}
+.eju-student-chapter[aria-current="page"],
+.chapter-row[aria-current="page"],
+.chapter-module-card[aria-current="page"]{
+  border:2px solid #1e6687!important;
+  background:#e1f0f6!important;
+  box-shadow:inset 0 0 0 1px rgba(30,102,135,.12)!important;
+}
+
+@media(max-width:900px){
+  .eju-public-subject-head h2,
+  .home-section-title,
+  .chapter-section-title{
+    border-left-width:4px!important;
+    padding:4px 0 4px 9px!important;
+    background:linear-gradient(90deg,rgba(210,233,243,.95),rgba(235,245,249,0))!important;
+  }
+  .chapter-head .small{font-size:11.5px!important;}
+}
+
+</style>

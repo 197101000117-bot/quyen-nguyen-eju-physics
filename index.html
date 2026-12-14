@@ -1751,6 +1751,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   };
   const legacyOpenPart=window.openPart;
   const legacyOpenChapter=window.openChapter;
+  // Retain the original illustrated renderer solely as an image source for Admin's
+  // database-backed chapter screen; its text is never used for Admin chapter titles.
+  window.__ejuRawLegacyOpenPart=legacyOpenPart;
   window.openPart=function(i){
     // The legacy renderer supplies the original banner and thumbnails. Its index is
     // presentation-only: the active record must remain the exact Supabase chapter ID.
@@ -2105,8 +2108,10 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       if(lessonsResult.error)throw lessonsResult.error;
       activeSubjectId=targetChapter.subject_id;window.__ejuSelectedSubjectId=targetChapter.subject_id;
       window.__ejuCurrentDbChapter=targetChapter;window.__ejuCurrentDbLesson=null;window.__ejuDbLessonsForCurrentChapter=lessonsResult.data||[];
-      window.__ejuLegacyPhysicsPartIndex=partIndex;window.__ejuLegacyLessonIndex=-1;pIndex=partIndex;cIndex=0;
-      window.openPart(partIndex);if(typeof ejuPublicNavigation==='function')ejuPublicNavigation();
+      window.__ejuLegacyPhysicsPartIndex=partIndex;window.__ejuLegacyPartIndex=partIndex;window.__ejuLegacyLessonIndex=-1;pIndex=partIndex;cIndex=0;
+      if(isAdmin()&&typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(String(targetChapterId));
+      else window.openPart(partIndex);
+      if(typeof ejuPublicNavigation==='function')ejuPublicNavigation();
       return;
     }
     if(typeof window.ejuStudentOpenChapter==='function')await window.ejuStudentOpenChapter(targetChapterId);
@@ -2588,19 +2593,149 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       addHiddenLessonCleanupControl(document.querySelector('.chapter-section-title')?.parentElement||document.querySelector('.eju-student-lesson-list')?.parentElement,(lr.data||[]).filter(le=>le.visible===false),()=>window.ejuStudentOpenChapter(chapterId));
     }catch(e){console.warn('decorate generic chapter',e)}
   }
-  // Wrap existing navigation: preserve original Physics banners, illustrations and learning UI.
+  // Physics Admin chapter view: render from the exact Supabase chapter/lesson IDs.
+  // Admin no longer enters the legacy `parts[]` renderer and then patches its text later.
+  // The student path remains untouched for compatibility with the existing learning content.
+  async function renderAdminPhysicsChapterById(chapter,subject,navToken){
+    const chapterId=String(chapter.id);
+    const orderedResult=await sb.from('eju_chapters').select('*').eq('subject_id',chapter.subject_id).order('sort_order');
+    if(orderedResult.error)throw orderedResult.error;
+    if(navToken!==Number(window.__ejuAdminDirectPhysicsViewSeq||0))return;
+    const ordered=orderedResult.data||[];
+    const visualPartIndex=ordered.findIndex(x=>String(x.id)===chapterId);
+    const lessonResult=await sb.from('eju_lessons').select('*').eq('chapter_id',chapterId).order('sort_order');
+    if(lessonResult.error)throw lessonResult.error;
+    if(navToken!==Number(window.__ejuAdminDirectPhysicsViewSeq||0))return;
+    const lessons=lessonResult.data||[];
+
+    // Commit the selected identity only after all reads are complete and still current.
+    window.__ejuCurrentDbChapter=chapter;
+    window.__ejuCurrentDbChapterId=chapterId;
+    window.__ejuAdminPhysicsChapterId=chapterId;
+    window.__ejuAdminPhysicsRequestedChapterId='';
+    window.__ejuCurrentDbLesson=null;
+    window.__ejuCurrentSubjectSlug='physics';
+    window.__ejuSubjectChapterCache=ordered;
+    window.__ejuDbLessonsForCurrentChapter=lessons;
+    window.__ejuSelectedSubjectId=chapter.subject_id;
+    window.__ejuSubjectAccessGranted=true;
+    window.__ejuLegacyPhysicsPartIndex=visualPartIndex;
+    window.__ejuLegacyPartIndex=visualPartIndex;
+    window.__ejuLegacyLessonIndex=-1;
+    window.__ejuAdminPhysicsNavVersion=(Number(window.__ejuAdminPhysicsNavVersion)||0)+1;
+    activeSubjectId=chapter.subject_id;
+    if(typeof publicHome!=='undefined')publicHome.activeSubjectId=chapter.subject_id;
+    if(visualPartIndex>=0){pIndex=visualPartIndex;cIndex=0;}
+
+    const safeImage=value=>cleanUrl(value);
+    // Borrow only the artwork from the original illustrated renderer. Its legacy
+    // Japanese/Vietnamese text is discarded before the browser paints this view.
+    let legacyHeroImage='';const legacyLessonImages=[];
+    try{
+      const rawLegacy=window.__ejuRawLegacyOpenPart;
+      if(typeof rawLegacy==='function'&&visualPartIndex>=0&&Array.isArray(parts)&&parts[visualPartIndex]){
+        rawLegacy.call(window,visualPartIndex);
+        const legacyHead=document.querySelector('#app .chapter-head-with-image');
+        legacyHeroImage=legacyHead?.querySelector('.chapter-head-image')?.getAttribute('src')||'';
+        [...(document.querySelectorAll('#app .chapter-list > .chapter-row')||[])].forEach(row=>legacyLessonImages.push(row.querySelector('.chapter-illustration img')?.getAttribute('src')||''));
+      }
+    }catch(artError){console.warn('EJU: Không lấy được ảnh minh họa cũ; tiếp tục dùng ảnh Supabase.',artError)}
+    const heroImage=safeImage(chapter.image_url)||safeImage(legacyHeroImage)||safeImage(window.__ejuHomeTiles?.[visualPartIndex]?.image)||'';
+    const backLabel=subject?.name_vi||'môn Vật lý';
+    const lessonRows=lessons.map((le,i)=>{
+      const image=safeImage(le.image_url)||safeImage(legacyLessonImages[i]||'');
+      const cover=image
+        ? `<span class="chapter-illustration"><img src="${escInline(image)}" alt="${escInline(le.title_vi||'')}"></span>`
+        : `<span class="chapter-illustration eju-extra-lesson-icon">📘</span>`;
+      return `<div class="chapter-row eju-admin-db-lesson-row" data-eju-lesson-id="${escInline(le.id)}" role="button" tabindex="0">
+        ${cover}<span class="chapter-number">${i+1}章</span>
+        <span class="chapter-copy"><b>${escInline(le.title_jp||'')}</b><small>${escInline(le.title_vi||'')}</small></span>
+        <span class="chapter-arrow">›</span>
+      </div>`;
+    }).join('');
+
+    const app=document.getElementById('app');
+    if(!app)throw new Error('Không tìm thấy vùng giao diện học tập.');
+    app.innerHTML=`<button class="white back" id="ejuAdminPhysicsBackToSubject">← Quay lại ${escInline(backLabel)}</button>
+      <div class="chapter-head chapter-head-with-image" data-eju-chapter-id="${escInline(chapterId)}">
+        <div class="chapter-head-copy"><div class="small">学習内容 / Nội dung học</div>
+          <h1>${escInline(chapter.title_jp||'')}</h1><p>${escInline(chapter.title_vi||'')}</p></div>
+        ${heroImage?`<img class="chapter-head-image" src="${escInline(heroImage)}" alt="${escInline(chapter.title_vi||'')}">`:''}
+      </div>
+      <h2 class="chapter-section-title">章一覧 · Các mục chính trong chương</h2>
+      <div class="chapter-list eju-student-lesson-list" data-eju-chapter-id="${escInline(chapterId)}">
+        ${lessonRows||'<div class="card">Chương chưa có bài học.</div>'}
+      </div>`;
+
+    const head=app.querySelector('.chapter-head-with-image');
+    const list=app.querySelector('.eju-student-lesson-list');
+    const back=app.querySelector('#ejuAdminPhysicsBackToSubject');
+    if(back)back.addEventListener('click',()=>window.ejuOpenStudentSubject(chapter.subject_id));
+    if(head){
+      addChip(head,'Sửa chương',()=>editChapter(chapterId,visualPartIndex,false,chapter.subject_id,'chapter'));
+      addCopyChapterChip(head,chapterId,chapter.subject_id);
+    }
+    if(list){
+      [...list.querySelectorAll('.eju-admin-db-lesson-row')].forEach((row,i)=>{
+        const lesson=lessons[i];if(!lesson)return;
+        const open=()=>window.ejuStudentOpenLesson(String(lesson.id));
+        row.addEventListener('click',e=>{if(e.target.closest('.eju-inline-edit-chip,.eju-inline-record-delete-chip,.eju-inline-copy-lesson-chip'))return;open()});
+        row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+        addChip(row,'Sửa bài',()=>editLesson(String(lesson.id),chapterId,i,visualPartIndex,false,chapter.subject_id));
+        addRecordDeleteChip(row,'Xóa bài',()=>deleteLessonRecord(String(lesson.id),chapterId,chapter.subject_id,false,visualPartIndex));
+        addCopyLessonChip(row,String(lesson.id),chapterId,chapter.subject_id);
+        if(lesson.visible===false){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ẨN';row.appendChild(flag);}
+      });
+      addHiddenLessonCleanupControl(list.parentElement,lessons.filter(x=>x.visible===false),()=>window.ejuStudentOpenChapter(chapterId));
+    }
+    return true;
+  }
+
+  // Use a navigation sequence so an older chapter read cannot paint over a newer click/back action.
+  window.__ejuAdminDirectPhysicsViewSeq=Number(window.__ejuAdminDirectPhysicsViewSeq)||0;
   if(typeof window.goHome==='function'){
-    const oldHome=window.goHome;window.goHome=function(...args){const r=oldHome.apply(this,args);setTimeout(()=>decorateHome().catch(e=>console.warn(e)),350);return r};
+    const oldHome=window.goHome;window.goHome=function(...args){window.__ejuAdminDirectPhysicsViewSeq++;const r=oldHome.apply(this,args);setTimeout(()=>decorateHome().catch(e=>console.warn(e)),350);return r};
   }
   if(typeof window.ejuOpenStudentSubject==='function'){
-    const oldOpen=window.ejuOpenStudentSubject;window.ejuOpenStudentSubject=async function(id,...args){activeSubjectId=id;window.__ejuSelectedSubjectId=id;try{const sr=await sb.from('eju_subjects').select('slug').eq('id',id).single();window.__ejuCurrentSubjectSlug=sr.data?.slug||''}catch(_){}const r=await oldOpen.call(this,id,...args);setTimeout(()=>{if(document.querySelector('.course-grid'))decoratePhysicsLanding().catch(e=>console.warn(e));else if(document.querySelector('.eju-student-chapter'))decorateGenericSubjectCards(id).catch(e=>console.warn(e));else decorateHome().catch(e=>console.warn(e))},160);return r};
+    const oldOpen=window.ejuOpenStudentSubject;window.ejuOpenStudentSubject=async function(id,...args){window.__ejuAdminDirectPhysicsViewSeq++;activeSubjectId=id;window.__ejuSelectedSubjectId=id;try{const sr=await sb.from('eju_subjects').select('slug').eq('id',id).single();window.__ejuCurrentSubjectSlug=sr.data?.slug||''}catch(_){}const r=await oldOpen.call(this,id,...args);setTimeout(()=>{if(document.querySelector('.course-grid'))decoratePhysicsLanding().catch(e=>console.warn(e));else if(document.querySelector('.eju-student-chapter'))decorateGenericSubjectCards(id).catch(e=>console.warn(e));else decorateHome().catch(e=>console.warn(e))},160);return r};
   }
   if(typeof window.ejuStudentOpenChapter==='function'){
-    const oldStudentChapter=window.ejuStudentOpenChapter;window.ejuStudentOpenChapter=async function(id,...args){const result=await oldStudentChapter.call(this,id,...args);const current=window.__ejuCurrentDbChapter;setTimeout(()=>{if(current?.subject_id){const slug=(window.__ejuCurrentSubjectSlug||'');if(slug!=='physics')decorateGenericChapterPage(id).catch(e=>console.warn(e));}},150);return result};
+    const oldStudentChapter=window.ejuStudentOpenChapter;
+    window.ejuStudentOpenChapter=async function(id,...args){
+      if(!isAdmin())return oldStudentChapter.call(this,id,...args);
+      const navToken=(window.__ejuAdminDirectPhysicsViewSeq=(Number(window.__ejuAdminDirectPhysicsViewSeq)||0)+1);
+      try{
+        let chapterResult=await sb.from('eju_chapters').select('*').eq('id',String(id)).maybeSingle();
+        if(navToken!==Number(window.__ejuAdminDirectPhysicsViewSeq||0))return;
+        if(!chapterResult.data&&!chapterResult.error)chapterResult=await sb.from('eju_chapters').select('*').eq('slug',String(id)).maybeSingle();
+        if(chapterResult.error)throw chapterResult.error;
+        if(!chapterResult.data)return oldStudentChapter.call(this,id,...args);
+        const chapter=chapterResult.data;
+        const subjectResult=await sb.from('eju_subjects').select('id,slug,name_vi').eq('id',chapter.subject_id).maybeSingle();
+        if(navToken!==Number(window.__ejuAdminDirectPhysicsViewSeq||0))return;
+        if(subjectResult.error)throw subjectResult.error;
+        if(String(subjectResult.data?.slug||'').toLowerCase()==='physics'){
+          return await renderAdminPhysicsChapterById(chapter,subjectResult.data,navToken);
+        }
+        return oldStudentChapter.call(this,id,...args);
+      }catch(e){
+        if(navToken===Number(window.__ejuAdminDirectPhysicsViewSeq||0)){
+          console.error('EJU Admin direct Physics chapter render:',e);
+          notifyInline('Không mở được chương theo dữ liệu Supabase: '+(e?.message||e));
+        }
+      }
+    };
   }
   if(typeof window.openPart==='function'){
     const oldPart=window.openPart;
     window.openPart=function(i,...args){
+      if(isAdmin()){
+        const chapters=Array.isArray(window.__ejuSubjectChapterCache)?window.__ejuSubjectChapterCache:[];
+        const target=chapters[Number(i)];
+        if(target?.id)return window.ejuStudentOpenChapter(String(target.id));
+        notifyInline('Không xác định được ID chương đang chọn; đã dừng để tránh mở nhầm chương 1.');
+        return;
+      }
       const r=oldPart.call(this,i,...args);
       const chapterId=String(window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||window.__ejuAdminPhysicsChapterId||'');
       const navVersion=Number(window.__ejuAdminPhysicsNavVersion)||0;

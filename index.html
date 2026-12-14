@@ -2727,15 +2727,11 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     };
   }
   if(typeof window.openPart==='function'){
+    // oldPart is the ID-aware legacy renderer defined earlier in this same file.
+    // Do NOT call ejuStudentOpenChapter from this wrapper: that function itself calls
+    // window.openPart for Physics, which would recurse forever for Admin accounts.
     const oldPart=window.openPart;
     window.openPart=function(i,...args){
-      if(isAdmin()){
-        const chapters=Array.isArray(window.__ejuSubjectChapterCache)?window.__ejuSubjectChapterCache:[];
-        const target=chapters[Number(i)];
-        if(target?.id)return window.ejuStudentOpenChapter(String(target.id));
-        notifyInline('Không xác định được ID chương đang chọn; đã dừng để tránh mở nhầm chương 1.');
-        return;
-      }
       const r=oldPart.call(this,i,...args);
       const chapterId=String(window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||window.__ejuAdminPhysicsChapterId||'');
       const navVersion=Number(window.__ejuAdminPhysicsNavVersion)||0;
@@ -2744,7 +2740,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         if(Number(window.__ejuAdminPhysicsNavVersion||0)!==navVersion)return;
         decoratePartPage(i,chapterId,navVersion);
       },120);
-      else console.warn('EJU Admin: Không chạy bộ trang trí chương vì chưa có ID chương đang chọn.');
+      else console.warn('EJU: Không chạy bộ trang trí chương vì chưa có ID chương đang chọn.');
       return r;
     };
   }

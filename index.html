@@ -1396,7 +1396,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   }
   window.ejuSidebarOpenSubject=async function(id){await ejuOpenStudentSubject(id);const menu=document.getElementById('studySubnav');if(menu)menu.style.display='flex';};
   window.ejuRunNavigation=async function(id){const x=publicHome.navigation.find(y=>y.id===id);if(!x)return;const v=x.route_value||'';if(x.route_type==='home'){goHome();return}if(x.route_type==='progress'){showProgress();return}if(x.route_type==='support'){showSupport();return}if(x.route_type==='settings'){showSettings();return}if(x.route_type==='subject'){const sub=publicHome.subjects.find(y=>y.id===v||y.slug===v);if(sub)await ejuOpenStudentSubject(sub.id);else notify('Không tìm thấy môn học.');return}if(x.route_type==='chapter'){await ejuStudentOpenChapter(v);return}if(x.route_type==='external'){const u=trustedUrl(v);if(u)window.open(u,x.open_new_tab?'_blank':'_self','noopener');return}if(x.route_type==='custom'&&v==='study'){goHome();setTimeout(()=>document.getElementById('ejuSubjectHub')?.scrollIntoView({behavior:'smooth',block:'start'}),180);return}if(x.route_type==='custom'){const sec=ejuPublicSection(v,publicHome.activeSubjectId);if(sec){el().innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>${esc(sec.title)}</h1><p>${esc(sec.subtitle||'')}</p></div><div class="card vn">${renderSafeMarkdown(sec.body||'')}</div>`;return}}notify('Đề mục này chưa được gán chức năng.');};
-  window.goHome=function(){window.__ejuCurrentDbChapter=null;window.__ejuCurrentDbLesson=null;window.__ejuSubjectAccessGranted=false;window.__ejuSubjectChapterCache=[];window.__ejuDbLessonsForCurrentChapter=[];publicHome.activeSubjectId=null;legacyGoHome();const subnav=document.getElementById('studySubnav');if(subnav)subnav.innerHTML='<small style="padding:10px;color:#718394">Đang tải môn học…</small>';setTimeout(async()=>{try{await ejuLoadPublicHomeConfig();if(publicHome.loadError)console.warn(publicHome.loadError)}catch(e){console.error('Không tải được cấu hình trang chủ:',e);publicHome.loadError='Không tải được dữ liệu môn học: '+(e?.message||e);ejuPublicSubjectHub();ejuPublicNavigation()}},20)};
+  window.goHome=function(){window.__ejuCurrentDbChapter=null;window.__ejuCurrentDbChapterId='';window.__ejuAdminPhysicsChapterId='';window.__ejuAdminPhysicsRequestedChapterId='';window.__ejuCurrentDbLesson=null;window.__ejuSubjectAccessGranted=false;window.__ejuSubjectChapterCache=[];window.__ejuDbLessonsForCurrentChapter=[];window.__ejuLegacyPhysicsPartIndex=null;window.__ejuLegacyPartIndex=null;window.__ejuLegacyLessonIndex=-1;window.__ejuAdminPhysicsNavVersion=(Number(window.__ejuAdminPhysicsNavVersion)||0)+1;publicHome.activeSubjectId=null;legacyGoHome();const subnav=document.getElementById('studySubnav');if(subnav)subnav.innerHTML='<small style="padding:10px;color:#718394">Đang tải môn học…</small>';setTimeout(async()=>{try{await ejuLoadPublicHomeConfig();if(publicHome.loadError)console.warn(publicHome.loadError)}catch(e){console.error('Không tải được cấu hình trang chủ:',e);publicHome.loadError='Không tải được dữ liệu môn học: '+(e?.message||e);ejuPublicSubjectHub();ejuPublicNavigation()}},20)};
   window.ejuOpenStudentSubject=async function(id){
     try{
       if(!sessionUser){showLocked();return}
@@ -1410,11 +1410,19 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       // branded banner + six original illustrated tiles + original home introduction.
       // Do not replace it with a simplified database-only chapter grid.
       if(sub.slug==='physics'){
+        // Entering the Physics landing page starts a new navigation context.
+        // Clear ALL previous chapter identities, not just the chapter object; otherwise
+        // an Admin decorator can reuse a stale chapter ID after leaving/re-entering.
         window.__ejuCurrentDbChapter=null;
+        window.__ejuCurrentDbChapterId='';
+        window.__ejuAdminPhysicsChapterId='';
+        window.__ejuAdminPhysicsRequestedChapterId='';
         window.__ejuCurrentDbLesson=null;
         window.__ejuDbLessonsForCurrentChapter=[];
         window.__ejuLegacyPhysicsPartIndex=null;
+        window.__ejuLegacyPartIndex=null;
         window.__ejuLegacyLessonIndex=-1;
+        window.__ejuAdminPhysicsNavVersion=(Number(window.__ejuAdminPhysicsNavVersion)||0)+1;
         legacyGoHome();
         ejuPublicNavigation();
         return;
@@ -1432,8 +1440,17 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       if(l.error)throw l.error;
       const sub=publicHome.subjects.find(x=>x.id===c.data.subject_id);
       if(sub?.slug==='physics'){
-        const legacyPart=Math.max(0,Number(c.data.sort_order)-1);
-        if(!parts[legacyPart])throw new Error('Không tìm thấy chương Vật lý tương ứng trong tài liệu gốc.');
+        // The database chapter ID is the identity. Resolve its legacy artwork slot
+        // from the subject's sorted chapter list instead of sort_order - 1.
+        let physicsRows=Array.isArray(window.__ejuSubjectChapterCache)?window.__ejuSubjectChapterCache:[];
+        if(!physicsRows.some(x=>String(x.id)===String(c.data.id))){
+          const ordered=await sb.from('eju_chapters').select('*').eq('subject_id',c.data.subject_id).order('sort_order');
+          if(ordered.error)throw ordered.error;
+          physicsRows=ordered.data||[];
+          window.__ejuSubjectChapterCache=physicsRows;
+        }
+        const legacyPart=physicsRows.findIndex(x=>String(x.id)===String(c.data.id));
+        if(legacyPart<0||!parts[legacyPart])throw new Error('Không xác định được vị trí hiển thị của chương Vật lý theo ID. Đã dừng để tránh mở nhầm chương.');
         window.__ejuCurrentDbChapter=c.data;
         window.__ejuCurrentDbChapterId=String(c.data.id);
         window.__ejuAdminPhysicsChapterId=String(c.data.id);
@@ -1745,20 +1762,36 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     if(requestedId){
       dbChapter=cache.find(x=>String(x.id)===requestedId)||
         (String(window.__ejuCurrentDbChapter?.id||'')===requestedId?window.__ejuCurrentDbChapter:null);
-      if(!dbChapter){
-        console.warn('EJU: Không tìm thấy ID chương được yêu cầu trong cache; không tự chọn chương theo vị trí.');
-        window.__ejuAdminPhysicsChapterId='';
-        window.__ejuCurrentDbChapterId='';
-      }
-    }else if(cache.length){
-      dbChapter=cache.find(x=>Number(x.sort_order)===partIndex+1)||null;
+    }else if(cache.length && Number.isInteger(partIndex) && partIndex>=0){
+      // cache is already sorted by sort_order in ejuOpenStudentSubject.
+      // Use the same ordered slot as the visual tile; do not infer ID from sort_order.
+      dbChapter=cache[partIndex]||null;
     }
-    if(dbChapter){
-      window.__ejuCurrentDbChapter=dbChapter;
-      window.__ejuCurrentDbChapterId=String(dbChapter.id);
-      window.__ejuAdminPhysicsChapterId=String(dbChapter.id);
+    // Never carry the previous chapter ID into a new click when resolution failed.
+    if(!dbChapter){
+      window.__ejuCurrentDbChapter=null;
+      window.__ejuCurrentDbChapterId='';
+      window.__ejuAdminPhysicsChapterId='';
       window.__ejuCurrentDbLesson=null;
+      window.__ejuDbLessonsForCurrentChapter=[];
+      window.__ejuAdminPhysicsNavVersion=(Number(window.__ejuAdminPhysicsNavVersion)||0)+1;
+      window.__ejuLegacyPhysicsPartIndex=partIndex;
+      window.__ejuLegacyPartIndex=partIndex;
+      window.__ejuLegacyLessonIndex=-1;
+      console.warn('EJU: Không xác định được ID chương cho thẻ đã chọn; đã hủy điều hướng để tránh dùng ID chương cũ.');
+      notify('Không xác định được chương vừa chọn. Vui lòng quay lại danh sách môn và mở lại chương.');
+      return;
     }
+    if(String(dbChapter.subject_id||'')!==String(window.__ejuSelectedSubjectId||dbChapter.subject_id||'')){
+      console.warn('EJU: Chương không thuộc môn đang chọn; đã chặn điều hướng.');
+      window.__ejuCurrentDbChapter=null;window.__ejuCurrentDbChapterId='';window.__ejuAdminPhysicsChapterId='';
+      return;
+    }
+    window.__ejuCurrentDbChapter=dbChapter;
+    window.__ejuCurrentDbChapterId=String(dbChapter.id);
+    window.__ejuAdminPhysicsChapterId=String(dbChapter.id);
+    window.__ejuAdminPhysicsRequestedChapterId='';
+    window.__ejuCurrentDbLesson=null;
     window.__ejuLegacyPhysicsPartIndex=partIndex;
     // Keep the old alias synchronized for code that still reads it.
     window.__ejuLegacyPartIndex=partIndex;
@@ -2400,6 +2433,16 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     cards.forEach((card,i)=>{
       const ch=chapters[i];
       if(ch){
+        // Route the visible tile by exact DB ID, not an old inline openPart(index) handler.
+        if(card.dataset.ejuChapterRouteId!==String(ch.id)){
+          card.onclick=null;card.removeAttribute('onclick');
+          card.addEventListener('click',ev=>{
+            if(ev.target?.closest?.('.eju-inline-edit-chip,.eju-inline-record-delete-chip,.eju-inline-copy-chapter-chip'))return;
+            ev.preventDefault();ev.stopPropagation();
+            if(typeof window.ejuStudentOpenChapter==='function')window.ejuStudentOpenChapter(String(ch.id));
+          });
+          card.dataset.ejuChapterRouteId=String(ch.id);
+        }
         if(!ch.visible&&!isAdmin()){card.style.display='none';return;}
         const img=card.querySelector('img');if(img&&ch.image_url)img.src=ch.image_url;
         const label=card.querySelector('.tile-label');if(label){const b=label.querySelector('b'),sm=label.querySelector('small');if(b)b.textContent=ch.title_jp||'';if(sm)sm.textContent=ch.title_vi||'';}

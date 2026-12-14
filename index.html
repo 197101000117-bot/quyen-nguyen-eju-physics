@@ -510,6 +510,15 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 </style>
+
+<style id="eju-device-reset-admin-style">
+.eju-roster-table .eju-col-action{min-width:132px!important;width:132px!important}
+.eju-roster-table .eju-row-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:112px!important}
+.eju-roster-table .eju-row-actions button{min-height:30px!important;padding:5px 8px!important;font-size:11px!important;white-space:nowrap!important}
+.eju-roster-table .eju-row-actions .eju-device-reset{border:1px solid #9bbbc9!important;color:#245c75!important;background:#edf7fb!important}
+.eju-roster-table .eju-row-actions .eju-device-reset:disabled{opacity:.45!important;cursor:not-allowed!important}
+.eju-roster-table .eju-device-count{display:block;margin-top:4px;color:#6b8290;font-size:10px;line-height:1.25}
+</style>
 </head>
 <body>
 <style id="eju-roster-auto-compact-final">
@@ -818,7 +827,8 @@ function renderCh1Formula(){const rows=[
 ['斜方投射','Ném xiên (chiều lên dương)',String.raw`\(v_x=v_0\cos\theta\)<br>\(v_y=v_0\sin\theta-gt\)<br>\(x=v_0\cos\theta\cdot t\)<br>\(y=v_0\sin\theta\cdot t-\frac12gt^2\)<br>\(H=\frac{v_0^2\sin^2\theta}{2g}\)<br>\(L=\frac{v_0^2\sin(2\theta)}{g}\) (chỉ khi độ cao lúc rơi bằng lúc ném)`]
 ];
 const units=[['x, y','位置','Vị trí','m'],['Δx','変位','Độ dời','m'],['v','速度','Vận tốc','m/s'],['v₀','初速度','Vận tốc ban đầu','m/s'],['vₓ, vᵧ','水平・鉛直速度','Vận tốc ngang・đứng','m/s'],['a','加速度','Gia tốc','m/s²'],['g','重力加速度','Gia tốc trọng trường','m/s²'],['t','時間','Thời gian','s'],['H','最高高度','Độ cao cực đại','m'],['L','水平到達距離','Tầm xa','m'],['θ','投射角','Góc ném','°']];
-el().innerHTML=`<button class="white back" onclick="openChapter(0,0)">← Chương 1</button><div class="chapter-head"><h1>公式 · Công thức Chương 1</h1><p>Đại lượng và đơn vị tổng hợp ở đầu trang; mỗi công thức được trình bày riêng.</p></div><div class="card" style="max-width:980px;margin:0 auto 14px"><h2>Đại lượng và đơn vị · 物理量と単位</h2><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:7px">Ký hiệu</th><th style="text-align:left;padding:7px">日本語</th><th style="text-align:left;padding:7px">Tiếng Việt</th><th style="text-align:left;padding:7px">Đơn vị</th></tr></thead><tbody>${units.map(a=>`<tr>${a.map(v=>`<td style="padding:7px;border-top:1px solid var(--line)">${v}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="vn"><b>Đổi đơn vị:</b><br>1 km = 1000 m<br>1 km/h = 1/3.6 m/s</p></div><section class="ch1-formula-grid">${rows.map((r,i)=>`<article class="card ch1-formula-card ${ejuFormulaNeedsWide(r[2],42)?'eju-formula-wide':''}"><h2 style="font-size:clamp(25px,3vw,34px);text-align:center;color:#244d69;margin-bottom:8px">${i+1}. ${r[0]}</h2><div style="font-size:clamp(18px,2vw,23px);font-weight:600;text-align:center;color:#526f83;margin-bottom:10px">${r[1]}</div><div class="ch1-formula-math">${r[2]}</div></article>`).join('')}</section>`;if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise();}
+const formulaBackAction=(window.__ejuStudentBackContext&&window.__ejuCurrentDbLesson?.id)?'ejuStudentBackToLesson()':'openChapter(0,0)';
+el().innerHTML=`<button class="white back" onclick="${formulaBackAction}">← Quay lại bài</button><div class="chapter-head"><h1>公式 · Công thức Chương 1</h1><p>Đại lượng và đơn vị tổng hợp ở đầu trang; mỗi công thức được trình bày riêng.</p></div><div class="card" style="max-width:980px;margin:0 auto 14px"><h2>Đại lượng và đơn vị · 物理量と単位</h2><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:7px">Ký hiệu</th><th style="text-align:left;padding:7px">日本語</th><th style="text-align:left;padding:7px">Tiếng Việt</th><th style="text-align:left;padding:7px">Đơn vị</th></tr></thead><tbody>${units.map(a=>`<tr>${a.map(v=>`<td style="padding:7px;border-top:1px solid var(--line)">${v}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="vn"><b>Đổi đơn vị:</b><br>1 km = 1000 m<br>1 km/h = 1/3.6 m/s</p></div><section class="ch1-formula-grid">${rows.map((r,i)=>`<article class="card ch1-formula-card ${ejuFormulaNeedsWide(r[2],42)?'eju-formula-wide':''}"><h2 style="font-size:clamp(25px,3vw,34px);text-align:center;color:#244d69;margin-bottom:8px">${i+1}. ${r[0]}</h2><div style="font-size:clamp(18px,2vw,23px);font-weight:600;text-align:center;color:#526f83;margin-bottom:10px">${r[1]}</div><div class="ch1-formula-math">${r[2]}</div></article>`).join('')}</section>`;if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise();}
 
 function renderCh1Simulation(){el().innerHTML=`<button class="white back" onclick="openChapter(0,0)">← Chương 1</button><div class="chapter-head"><h1>◉ Mô phỏng chuyển động</h1><p>Thí nghiệm tương tác ngay trong trang (bản mô phỏng minh họa; sẽ bổ sung thí nghiệm bạn đã chuẩn bị sau).</p></div><div class="card" style="max-width:620px;margin:0 auto 12px;padding:12px"><h2>Ném ngang</h2><div class="vn" style="font-size:13px;margin-bottom:8px">Sơ đồ tổng quát: vật rời mép bàn theo phương ngang, quỹ đạo cong và chạm đất.</div><label>Vận tốc ban đầu: <span id="simVval">8</span> m/s <input id="simV" type="range" min="1" max="20" value="8" oninput="updateProjectileSim()"></label><label>Độ cao: <span id="simHval">20</span> m <input id="simH" type="range" min="2" max="40" value="20" oninput="updateProjectileSim()"></label><button class="primary" onclick="runProjectileSim()">▶ Chạy</button><button class="secondary" onclick="resetProjectileSim()">↺ Đặt lại</button><div id="simResult" class="vn" style="margin-top:12px"></div><svg id="simSvg" viewBox="0 0 500 260" style="width:100%;max-width:360px;display:block;margin:8px auto;background:#eef6fb;border-radius:14px"><line x1="40" y1="220" x2="470" y2="220" stroke="#567" stroke-width="3"/><line x1="40" y1="30" x2="40" y2="220" stroke="#567" stroke-width="3"/><path id="simPath" d="" stroke="#287A63" stroke-width="4" fill="none"/><circle id="simBall" cx="40" cy="40" r="9" fill="#db8b43"/><text x="50" y="20">y (m)</text><text x="450" y="245">x</text></svg></div><div class="card" style="max-width:620px;margin:0 auto 12px;padding:12px"><h2>Ném thẳng đứng lên</h2><div class="vn" style="font-size:13px;margin-bottom:8px">Sơ đồ tổng quát: vật đi lên, chậm dần, dừng tức thời ở điểm cao nhất rồi rơi xuống.</div><label>v₀: <span id="simUpVval">12</span> m/s <input id="simUpV" type="range" min="2" max="30" value="12" oninput="updateUpSim()"></label><button class="primary" onclick="runUpSim()">▶ Chạy</button><button class="secondary" onclick="resetUpSim()">↺ Đặt lại</button><div id="simUpResult" class="vn"></div><svg id="simUpSvg" viewBox="0 0 300 260" style="width:100%;max-width:260px;display:block;margin:8px auto;background:#eef6fb;border-radius:14px"><line x1="150" y1="20" x2="150" y2="235" stroke="#567" stroke-width="3"/><circle id="simUpBall" cx="150" cy="220" r="10" fill="#db8b43"/><text x="170" y="30">h</text></svg></div>`;updateProjectileSim();updateUpSim();}
 function updateProjectileSim(){let v=+document.getElementById('simV').value,h=+document.getElementById('simH').value;document.getElementById('simVval').textContent=v;document.getElementById('simHval').textContent=h;let t=Math.sqrt(2*h/9.8),L=v*t;document.getElementById('simResult').innerHTML=`Thời gian rơi: <b>${t.toFixed(2)} s</b> · Tầm xa: <b>${L.toFixed(2)} m</b>`;let path='';for(let i=0;i<=40;i++){let tt=t*i/40,x=v*tt,y=h-4.9*tt*tt;let px=40+x* (400/Math.max(1,L)),py=220-y*(180/Math.max(1,h));path+=(i?' L':'M')+px.toFixed(1)+' '+py.toFixed(1);}document.getElementById('simPath').setAttribute('d',path);document.getElementById('simBall').setAttribute('cx',40);document.getElementById('simBall').setAttribute('cy',40);}
@@ -1093,7 +1103,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const expiryLabel=new Date(expiryDate+'T00:00:00').toLocaleDateString('vi-VN');
       return `<td class="eju-subject-cell"><label class="eju-subject-check"><input type="checkbox" ${grant?'checked':''} onchange="ejuToggleStudentSubject('${esc(email)}',this.checked,'${sub.id}',this)"></label>${grant?`<div class="eju-roster-date-fields eju-roster-date-compact" data-date-key="${esc(key)}"><label><small>Bắt đầu</small><input type="date" value="${esc(startValue)}" onchange="ejuRosterDate('${esc(key)}','start',this.value)"></label><label><small>Thời hạn</small><select onchange="ejuRosterDate('${esc(key)}','days',this.value)"><option value="30" ${daysValue===30?'selected':''}>30 ngày</option><option value="180" ${daysValue===180?'selected':''}>180 ngày</option><option value="365" ${daysValue===365?'selected':''}>365 ngày</option></select></label><div class="eju-roster-expiry-label">Hết hạn: <b data-expiry-label>${expiryLabel}</b></div></div>`:''}</td>`;
     }).join('');
-    const studentCode=ensureStudentCode(email);return `<tr data-email="${esc(email)}" data-code="${esc(studentCode.toLowerCase())}" data-name="${esc((rosterNames[email]||s.full_name||s.email).toLowerCase())}"><td class="eju-col-stt">${index}</td><td class="eju-col-code"><b>${esc(studentCode)}</b></td><td class="eju-col-name">${esc(rosterNames[email]||s.full_name||s.email)}</td><td class="eju-col-email" title="${esc(email)}">${esc(email)}</td><td class="eju-col-color">${colorControl}</td>${subjectCells}<td class="eju-col-status">${(()=>{let active=false,expired=false;const rights=subjects.filter(sub=>subjectGrant(email,sub.id)||!!localEmailRights[sub.id]);if(!rights.length)return 'Chưa cấp';rights.forEach(sub=>{const dt=dates[email+'|'+sub.id]||{};if(dt.end&&dt.end<new Date().toISOString().slice(0,10))expired=true;else active=true});return active?'<span class="eju-ok">Còn hạn</span>':expired?'<span class="eju-lock">Hết hạn</span>':'—'})()}</td><td class="eju-col-action"><div class="eju-row-actions"><button class="secondary eju-row-edit" type="button" onclick="ejuOpenRosterStudentEdit('${esc(email)}')">Sửa</button><button class="secondary" onclick="ejuHideRosterStudent('${esc(email)}')">Ẩn</button></div></td></tr>`;
+    const studentCode=ensureStudentCode(email);const deviceInfo=(s.device_count!==undefined&&s.device_count!==null)?`<small class="eju-device-count">${Math.max(0,Number(s.device_count)||0)}/3 thiết bị${s.active_device?' · '+esc(s.active_device):''}</small>`:'';
+    const deviceReset=s.user_id?`<button class="secondary eju-device-reset" type="button" onclick="ejuResetDevices('${esc(s.user_id)}','${esc(email)}')">↻ Reset thiết bị</button>`:`<button class="secondary eju-device-reset" type="button" disabled title="Học viên chưa tạo tài khoản">Reset thiết bị</button>`;
+    return `<tr data-email="${esc(email)}" data-code="${esc(studentCode.toLowerCase())}" data-name="${esc((rosterNames[email]||s.full_name||s.email).toLowerCase())}"><td class="eju-col-stt">${index}</td><td class="eju-col-code"><b>${esc(studentCode)}</b></td><td class="eju-col-name">${esc(rosterNames[email]||s.full_name||s.email)}</td><td class="eju-col-email" title="${esc(email)}">${esc(email)}${deviceInfo}</td><td class="eju-col-color">${colorControl}</td>${subjectCells}<td class="eju-col-status">${(()=>{let active=false,expired=false;const rights=subjects.filter(sub=>subjectGrant(email,sub.id)||!!localEmailRights[sub.id]);if(!rights.length)return 'Chưa cấp';rights.forEach(sub=>{const dt=dates[email+'|'+sub.id]||{};if(dt.end&&dt.end<new Date().toISOString().slice(0,10))expired=true;else active=true});return active?'<span class="eju-ok">Còn hạn</span>':expired?'<span class="eju-lock">Hết hạn</span>':'—'})()}</td><td class="eju-col-action"><div class="eju-row-actions"><button class="secondary eju-row-edit" type="button" onclick="ejuOpenRosterStudentEdit('${esc(email)}')">Sửa</button>${deviceReset}<button class="secondary" onclick="ejuHideRosterStudent('${esc(email)}')">Ẩn</button></div></td></tr>`;
   };
   window.ejuRosterToggleDates=function(show){document.querySelectorAll('.eju-roster-date-fields').forEach(x=>x.classList.toggle('hidden',!show));};
   window.ejuRosterDate=function(key,field,value){
@@ -1634,28 +1646,82 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   }
   window.ejuStudentLoadItems=async function(lessonId,type){
     try{
-      const data=await readStudentItemsDirect(lessonId,type);
+      const chapter=window.__ejuCurrentDbChapter||null;
+      let lesson=window.__ejuCurrentDbLesson||null;
+      if(!lesson||String(lesson.id)!==String(lessonId)){
+        const lr=await sb.from('eju_lessons').select('*').eq('id',lessonId).maybeSingle();
+        if(lr.error)throw lr.error;
+        lesson=lr.data||null;
+        if(lesson)window.__ejuCurrentDbLesson=lesson;
+      }
+      const subject=publicHome.subjects.find(x=>x.id===chapter?.subject_id);
+      const isPhysicsChapter1=subject?.slug==='physics'&&Number(chapter?.sort_order)===1&&Number(lesson?.sort_order)===1;
+      let data=[];
+      try{data=await readStudentItemsDirect(lessonId,type)}catch(readError){
+        if(type==='formula'&&isPhysicsChapter1){
+          console.warn('EJU Chapter 1 formula: use built-in formula list because CMS read failed.',readError);
+          window.__ejuStudentBackContext={lessonId,chapterId:chapter?.id};
+          window.__ejuStudentType='formula';
+          renderCh1Formula();
+          return;
+        }
+        throw readError;
+      }
+      const hasFormulaLatex=(data||[]).some(row=>{
+        const p=row?.payload||{};
+        return String(p.latex||p.formula_latex||p.formula_tex||p.formula||'').trim().length>0;
+      });
+
+      // The first Physics chapter already has a complete built-in formula set.
+      // Some older CMS rows are overview-only (no LaTeX); do not route those to
+      // an empty flashcard screen. Use the curated Chapter 1 formula renderer.
+      if(type==='formula'&&isPhysicsChapter1&&!hasFormulaLatex){
+        window.__ejuStudentBackContext={lessonId,chapterId:chapter?.id};
+        window.__ejuStudentType='formula';
+        renderCh1Formula();
+        return;
+      }
+
       if(data.length){
-        window.__ejuStudentBackContext={lessonId,chapterId:window.__ejuCurrentDbChapter?.id};
+        window.__ejuStudentBackContext={lessonId,chapterId:chapter?.id};
         window.__ejuStudentType=type;
-        const currentChapter=window.__ejuCurrentDbChapter, currentLesson=window.__ejuCurrentDbLesson;
-        const currentSubject=publicHome.subjects.find(x=>x.id===currentChapter?.subject_id);
-        if(type==='vocab'&&currentSubject?.slug==='physics'&&Number(currentChapter?.sort_order)===1&&Number(currentLesson?.sort_order)===1){
+        if(type==='vocab'&&isPhysicsChapter1){
           renderCh1CmsVocabGroups(data);
           return;
         }
-        if(type==='vocab')renderCmsVocabFlashcards(data);else if(type==='formula')renderCmsFormulaFlashcards(data);else renderStudentItems(type,data);
+        if(type==='vocab')renderCmsVocabFlashcards(data);
+        else if(type==='formula')renderCmsFormulaFlashcards(data);
+        else renderStudentItems(type,data);
         return;
       }
-      const chapter=window.__ejuCurrentDbChapter,lesson=window.__ejuCurrentDbLesson;
-      const subject=publicHome.subjects.find(x=>x.id===chapter?.subject_id);
+
       const legacyModuleIndex={formula:0,vocab:1,simulation:2,translation:3,exercise:4}[type];
       if(subject?.slug==='physics'&&chapter&&lesson&&legacyModuleIndex!==undefined){
-        const legacyPart=Math.max(0,Number(chapter.sort_order)-1);
-        const legacyLesson=(parts[legacyPart]?.chapters||[]).findIndex(x=>x[1]===lesson.title_vi);
-        if(legacyLesson>=0){pIndex=legacyPart;cIndex=legacyLesson;window.__ejuLegacyLessonIndex=legacyLesson;const previousCourseAccess=courseAccess;courseAccess=true;try{await window.openChapterModule(legacyModuleIndex)}finally{courseAccess=previousCourseAccess}return;}
+        const cache=Array.isArray(window.__ejuSubjectChapterCache)?window.__ejuSubjectChapterCache:[];
+        let legacyPart=cache.findIndex(x=>String(x.id)===String(chapter.id));
+        if(legacyPart<0)legacyPart=Math.max(0,Number(chapter.sort_order)-1);
+        const legacyChapters=parts[legacyPart]?.chapters||[];
+        const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+        let legacyLesson=legacyChapters.findIndex(x=>norm(x[1])===norm(lesson.title_vi)||norm(x[0])===norm(lesson.title_jp));
+        // The DB lesson title can be edited independently. Its stable order is
+        // the fallback; do not fail just because the display text has changed.
+        if(legacyLesson<0){
+          const order=Number(lesson.sort_order);
+          if(Number.isInteger(order)&&order>=1&&order<=legacyChapters.length)legacyLesson=order-1;
+        }
+        if(legacyLesson>=0){
+          pIndex=legacyPart;cIndex=legacyLesson;
+          window.__ejuLegacyLessonIndex=legacyLesson;
+          window.__ejuLegacyPhysicsPartIndex=legacyPart;
+          window.__ejuLegacyPartIndex=legacyPart;
+          window.__ejuStudentBackContext={lessonId,chapterId:chapter.id};
+          const previousCourseAccess=courseAccess;courseAccess=true;
+          try{await window.openChapterModule(legacyModuleIndex)}finally{courseAccess=previousCourseAccess}
+          return;
+        }
       }
-      el().innerHTML=`${backButton}<div class="chapter-head"><div class="small">${esc(TYPE_META[type]?.label||type)}</div><h1>${esc(TYPE_META[type]?.label||type)}</h1><p>${esc(lesson?.title_vi||'')}</p></div><div class="card eju-empty">Mục này chưa có nội dung. Nội dung sẽ được bổ sung sau.</div>`;
+      const backButton=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button>`;
+      el().innerHTML=`${backButton}<div class="chapter-head"><div class="small">${esc(TYPE_META[type]?.label||type)}</div><h1>${esc(TYPE_META[type]?.label||type)}</h1><p>${esc(lesson?.title_vi||'')}</p></div><div class="card eju-empty">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>`;
     }catch(e){console.error('EJU direct content read failed',e);notify('Không tải được nội dung: '+(e.message||e));}
   };
   // Chapter 1 Physics vocabulary is presented as two independent decks.
@@ -1704,7 +1770,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const stats=list=>({known:list.filter(x=>known.has(x.id)).length,forgot:list.filter(x=>forgot.has(x.id)).length});
     const a=stats(groups[0]),b=stats(groups[1]);
     el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button>
-      <div class="chapter-head"><div class="small">第1章 · 物体の運動と加速度</div><h1>Từ vựng Chương 1</h1><p>Hai bộ riêng biệt — không trộn thuật ngữ Vật lý với từ ngữ bổ trợ đọc đề EJU.</p></div>
+      <div class="chapter-head"><div class="small">第1章 · 物体の運動と加速度</div><h1>Từ vựng Chương 1</h1></div>
       <div class="eju-ch1-cms-vocab-groups">
         <section class="eju-ch1-cms-vocab-group"><div class="eju-ch1-cms-vocab-group-head"><span class="eju-ch1-cms-vocab-number">01</span><div><h2>物理用語 · Từ vựng Vật lý</h2><p>Thuật ngữ và khái niệm chuyên ngành của Chương 1</p></div></div><div class="eju-ch1-cms-vocab-stats"><span>${groups[0].length} thẻ</span><span>${a.known} đã nhớ</span><span>${a.forgot} cần ôn</span></div><button class="primary" onclick="ejuOpenCh1CmsVocabSet(0)">Mở bộ từ vựng Vật lý →</button></section>
         <section class="eju-ch1-cms-vocab-group is-aux"><div class="eju-ch1-cms-vocab-group-head"><span class="eju-ch1-cms-vocab-number">02</span><div><h2>問題文の補助語彙 · Từ vựng bổ trợ dịch đề EJU</h2><p>Động từ, từ nối và cách diễn đạt thường gặp trong đề thi</p></div></div><div class="eju-ch1-cms-vocab-stats"><span>${groups[1].length} thẻ</span><span>${b.known} đã nhớ</span><span>${b.forgot} cần ôn</span></div><button class="primary" onclick="ejuOpenCh1CmsVocabSet(1)">Mở bộ từ vựng bổ trợ →</button></section>
@@ -1981,7 +2047,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       }
       if(type==='vocab'&&Number(pIndex)===0&&Number(cIndex)===1){const legacyRows=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyRows.length>1&&rows.length===1&&isMergedLegacyVocabRow(rows[0],legacyRows)){rows=legacyRows;}}
       if(rows.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};window.__ejuStudentType=type;if(type==='vocab')renderCmsVocabFlashcards(rows);else if(type==='formula')renderCmsFormulaFlashcards(rows);else renderStudentItems(type,rows);return;}
-      if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return;}
+      if(window.__ejuLegacyLessonIndex<0 && type!=='formula'){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return;}
       if(type==='vocab'&&Number(pIndex)===0&&Number(cIndex)===0){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCh1VocabHome();return;}
       if(type==='vocab'){const legacyVocab=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyVocab.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsVocabFlashcards(legacyVocab);return;}}
       if(type==='formula'){const legacyFormulas=legacyPhysicsFormulaRows(pIndex,cIndex,()=>callLegacyPhysicsModule(0));if(legacyFormulas.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsFormulaFlashcards(legacyFormulas);return;}}
@@ -2629,7 +2695,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         if(isAdmin()&&tile&&!tile.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}
       }
     });
-    if(isAdmin()){const title=document.querySelector('.home-section-title');if(title){title.textContent='Chương trình học EJU 物理 · Quản lý trực tiếp';addAdminBar(title.parentElement,'Bấm Sửa trên từng ô chương để đổi ảnh, tên và mô tả.','',()=>{});}}
+    if(isAdmin()){const title=document.querySelector('.home-section-title');if(title){title.textContent='Chương trình học EJU 物理';title.parentElement?.querySelectorAll(':scope > .eju-inline-admin-bar').forEach(x=>x.remove());}}
   }
   async function decoratePartPage(partIndex,expectedChapterId=null,expectedNavVersion=null){
     const head=document.querySelector('.chapter-head-with-image');if(!head)return;
@@ -3714,6 +3780,1028 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
 
 <style id="eju-admin-chapter-list-css">
 .eju-chapter-list-admin{display:flex;flex-direction:column;gap:10px;margin:12px 0}.eju-chapter-admin-row{border:1px solid #d6e3ec;border-radius:12px;background:#fff;overflow:hidden}.eju-chapter-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;flex-wrap:wrap}.eju-chapter-expand{display:flex;align-items:center;gap:10px;flex:1;text-align:left;border:0;background:transparent;cursor:pointer;min-width:240px;flex-wrap:wrap}.eju-chapter-expand strong,.eju-lesson-admin-row strong{font-weight:500}.eju-chapter-expand small{color:#66788a}.eju-chapter-admin-actions{display:flex;gap:6px;flex-wrap:wrap}.eju-chapter-lock-inline{border-top:1px solid #e8eef3;padding:4px 10px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.eju-lesson-admin-nested{background:#f5f9fc;border-top:1px solid #e4edf3;padding:8px 12px 12px}.eju-lesson-admin-row{display:grid;grid-template-columns:minmax(260px,1fr) minmax(250px,auto) auto;align-items:center;gap:8px;border-bottom:1px solid #e1eaf0;padding:8px 2px}.eju-lesson-admin-row>button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;cursor:pointer}.eju-lesson-admin-row>button span:last-child{display:flex;flex-direction:column;gap:2px}.eju-lesson-admin-row small{color:#64788a}.eju-lesson-admin-num{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;background:#e4f0f7;border-radius:8px}.eju-lesson-admin-row .eju-vis-matrix{margin:0;padding:5px 8px}.eju-lesson-admin-row .eju-card-actions{margin:0}.eju-chapter-admin-row.is-hidden{opacity:.78}@media(max-width:900px){.eju-lesson-admin-row{grid-template-columns:1fr}.eju-chapter-admin-head{align-items:flex-start}}
+</style>
+
+
+<style id="eju-v4-unified-navy-headings">
+:root{
+  --eju-navy:#164864;
+  --eju-navy-deep:#103b56;
+  --eju-navy-soft:#245f7b;
+  --eju-navy-accent:#76b7cb;
+  --eju-heading-white:#f8fcff;
+}
+
+/* Major section titles use one consistent navy surface and quiet white typography. */
+.eju-public-subject-head h2,
+.home-section-title,
+.chapter-section-title,
+.chapter-overview>h2,
+.eju-courses-intro h3{
+  display:block!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin:16px 0 14px!important;
+  padding:11px 15px!important;
+  border:0!important;
+  border-left:5px solid var(--eju-navy-accent)!important;
+  border-radius:11px!important;
+  background:linear-gradient(105deg,var(--eju-navy-deep),var(--eju-navy-soft))!important;
+  color:var(--eju-heading-white)!important;
+  font-size:clamp(18px,2.2vw,23px)!important;
+  font-weight:500!important;
+  line-height:1.35!important;
+  letter-spacing:-.015em!important;
+  box-shadow:0 4px 12px rgba(16,59,86,.13)!important;
+}
+
+/* Lesson/module headers: dark blue block, all text white, no oversized heavy type. */
+.chapter-head:not(.chapter-head-with-image){
+  box-sizing:border-box!important;
+  margin:12px 0 18px!important;
+  padding:17px 19px!important;
+  border:1px solid rgba(255,255,255,.15)!important;
+  border-radius:15px!important;
+  background:linear-gradient(112deg,var(--eju-navy-deep),var(--eju-navy-soft))!important;
+  color:var(--eju-heading-white)!important;
+  box-shadow:0 5px 16px rgba(16,59,86,.15)!important;
+}
+.chapter-head:not(.chapter-head-with-image) h1,
+.chapter-head:not(.chapter-head-with-image) h2,
+.chapter-head:not(.chapter-head-with-image) p,
+.chapter-head:not(.chapter-head-with-image) .small,
+.chapter-head:not(.chapter-head-with-image) b,
+.chapter-head:not(.chapter-head-with-image) strong{
+  color:var(--eju-heading-white)!important;
+  font-weight:450!important;
+  letter-spacing:-.012em!important;
+}
+.chapter-head:not(.chapter-head-with-image) h1{
+  margin:3px 0 5px!important;
+  font-size:clamp(20px,2.5vw,27px)!important;
+  line-height:1.32!important;
+}
+.chapter-head:not(.chapter-head-with-image) p{
+  margin:4px 0 0!important;
+  font-size:clamp(14px,1.6vw,17px)!important;
+  line-height:1.5!important;
+  opacity:.94!important;
+}
+.chapter-head:not(.chapter-head-with-image) .small{
+  display:inline-flex!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  margin:0 0 5px!important;
+  padding:4px 9px!important;
+  border:1px solid rgba(255,255,255,.24)!important;
+  border-left:3px solid var(--eju-navy-accent)!important;
+  border-radius:7px!important;
+  background:rgba(255,255,255,.10)!important;
+  color:#fff!important;
+  font-size:12px!important;
+  font-weight:450!important;
+}
+
+/* Keep image banners intact, but use the same quiet white typography over them. */
+.chapter-head-with-image .chapter-head-copy h1,
+.chapter-head-with-image .chapter-head-copy p,
+.chapter-head-with-image .chapter-head-copy .small{
+  color:#fff!important;
+  font-weight:450!important;
+  text-shadow:0 1px 8px rgba(0,20,38,.38)!important;
+}
+.chapter-head-with-image .chapter-head-copy h1{
+  font-size:clamp(22px,3vw,31px)!important;
+  line-height:1.25!important;
+}
+
+/* Reduce weight and normalize type sizes on cards, chapter rows and learning modules. */
+.chapter-module-card .module-jp,
+.chapter-module-card .module-vn,
+.eju-formula-overview h2,
+.eju-student-items h2,
+.chapter-row .chapter-copy b,
+.chapter-row .chapter-copy small,
+.eju-student-chapter strong{
+  font-weight:500!important;
+  letter-spacing:-.01em!important;
+}
+.chapter-module-card .module-jp{font-size:clamp(17px,2vw,21px)!important;color:var(--eju-navy-deep)!important}
+.chapter-module-card .module-vn{font-size:15px!important;color:#365f76!important}
+.chapter-row .chapter-copy b{font-size:clamp(16px,1.8vw,19px)!important;color:#173f59!important}
+.chapter-row .chapter-copy small{font-size:14px!important;color:#547184!important}
+
+/* Formula chapter cards: restrained weights and consistent hierarchy. */
+.ch1-formula-card h2,
+.ch2-formula-card h2,
+.eju-formula-overview-card h2{
+  color:var(--eju-navy-deep)!important;
+  font-weight:500!important;
+  font-size:clamp(18px,2vw,22px)!important;
+  line-height:1.35!important;
+}
+.ch1-formula-card .ch1-formula-math,
+.eju-formula-overview-card .formula{
+  font-weight:450!important;
+}
+
+/* Current subject and active chapter remain clearly visible. */
+.eju-sidebar-subject.active,
+#studySubnav .eju-sidebar-subject.active{
+  background:linear-gradient(105deg,var(--eju-navy-deep),var(--eju-navy-soft))!important;
+  border-color:var(--eju-navy-deep)!important;
+  color:#fff!important;
+}
+.eju-sidebar-subject.active *{color:#fff!important}
+.chapter-number{
+  background:var(--eju-navy-soft)!important;
+  color:#fff!important;
+  font-weight:500!important;
+}
+.chapter-row[aria-current="page"],
+.eju-student-chapter[aria-current="page"],
+.chapter-module-card[aria-current="page"]{
+  border-color:var(--eju-navy-soft)!important;
+  box-shadow:0 0 0 2px rgba(36,95,123,.12)!important;
+}
+
+@media(max-width:760px){
+  .eju-public-subject-head h2,
+  .home-section-title,
+  .chapter-section-title,
+  .chapter-overview>h2,
+  .eju-courses-intro h3{
+    margin:12px 0 10px!important;
+    padding:9px 12px!important;
+    border-left-width:4px!important;
+    border-radius:9px!important;
+    font-size:18px!important;
+    font-weight:500!important;
+  }
+  .chapter-head:not(.chapter-head-with-image){
+    margin:9px 0 13px!important;
+    padding:14px 15px!important;
+    border-radius:13px!important;
+  }
+  .chapter-head:not(.chapter-head-with-image) h1{font-size:21px!important;font-weight:450!important}
+  .chapter-head:not(.chapter-head-with-image) p{font-size:14px!important}
+  .chapter-module-card .module-jp{font-size:18px!important}
+  .chapter-module-card .module-vn{font-size:14px!important}
+}
+</style>
+
+
+<style id="eju-final-typography-solid-navy-v5">
+:root{
+  --eju-brand-navy:#164b68;
+  --eju-brand-navy-deep:#103c57;
+  --eju-brand-white:#ffffff;
+}
+/* One final source of truth for major heading bars. Solid color prevents text/background blending. */
+.eju-public-subject-head h2,
+.home-section-title,
+.chapter-section-title,
+.chapter-overview > h2,
+.eju-courses-intro h3,
+.eju-content-heading h2,
+.eju-admin-content-heading h2{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  margin:14px 0 12px!important;
+  padding:10px 14px!important;
+  border:0!important;
+  border-left:5px solid #8bc7d8!important;
+  border-radius:10px!important;
+  background:#164b68!important;
+  background-image:none!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-family:"Be Vietnam Pro","Noto Sans JP",Arial,sans-serif!important;
+  font-size:18px!important;
+  font-weight:600!important;
+  line-height:1.35!important;
+  letter-spacing:0!important;
+  text-transform:uppercase!important;
+  box-shadow:0 3px 9px rgba(16,60,87,.12)!important;
+}
+/* Chapter and lesson title panels: always white text on opaque navy. */
+.chapter-head:not(.chapter-head-with-image){
+  background:#164b68!important;
+  background-image:none!important;
+  color:#fff!important;
+  opacity:1!important;
+}
+.chapter-head:not(.chapter-head-with-image) h1,
+.chapter-head:not(.chapter-head-with-image) h2,
+.chapter-head:not(.chapter-head-with-image) p,
+.chapter-head:not(.chapter-head-with-image) .small,
+.chapter-head:not(.chapter-head-with-image) b,
+.chapter-head:not(.chapter-head-with-image) strong{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-family:"Be Vietnam Pro","Noto Sans JP",Arial,sans-serif!important;
+  font-weight:500!important;
+  letter-spacing:0!important;
+}
+.chapter-head:not(.chapter-head-with-image) h1,
+.chapter-head:not(.chapter-head-with-image) h2{
+  font-size:22px!important;
+  line-height:1.32!important;
+  text-transform:uppercase!important;
+}
+.chapter-head:not(.chapter-head-with-image) p{
+  font-size:15px!important;
+  line-height:1.45!important;
+  text-transform:uppercase!important;
+}
+.chapter-head:not(.chapter-head-with-image) .small{
+  display:inline-flex!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  padding:5px 10px!important;
+  margin:0 0 7px!important;
+  border:1px solid rgba(255,255,255,.3)!important;
+  border-left:3px solid #9bd2e1!important;
+  border-radius:7px!important;
+  background:rgba(255,255,255,.12)!important;
+  font-size:12px!important;
+  line-height:1.35!important;
+  text-transform:uppercase!important;
+}
+/* Photo banners: crisp white labels, no blur/shadow that can create ghosted lettering. */
+.chapter-head-with-image .chapter-head-copy,
+.chapter-head-with-image .chapter-head-copy h1,
+.chapter-head-with-image .chapter-head-copy p,
+.chapter-head-with-image .chapter-head-copy .small,
+.eju-subject-banner b,
+.eju-subject-banner small{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-family:"Be Vietnam Pro","Noto Sans JP",Arial,sans-serif!important;
+  letter-spacing:0!important;
+}
+.chapter-head-with-image .chapter-head-copy h1{
+  font-size:clamp(22px,3vw,30px)!important;
+  font-weight:600!important;
+  line-height:1.28!important;
+  text-transform:uppercase!important;
+}
+.chapter-head-with-image .chapter-head-copy p{
+  font-size:clamp(14px,1.7vw,18px)!important;
+  font-weight:500!important;
+  line-height:1.4!important;
+  text-transform:uppercase!important;
+}
+.chapter-head-with-image .chapter-head-copy .small{
+  display:inline-flex!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  padding:5px 9px!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  border-radius:7px!important;
+  background:rgba(16,60,87,.72)!important;
+  font-size:11px!important;
+  font-weight:500!important;
+  line-height:1.35!important;
+  text-transform:uppercase!important;
+}
+.eju-subject-banner b{font-size:clamp(20px,2.6vw,29px)!important;font-weight:600!important;text-transform:uppercase!important}
+.eju-subject-banner small{font-size:clamp(13px,1.5vw,17px)!important;font-weight:500!important;text-transform:uppercase!important}
+/* Normalize the small learning-category label, which previously mixed all-caps and sentence case. */
+.eju-study-status .small,
+.eju-study-toolbar .small,
+.eju-formula-study .small,
+.eju-vocab-study .small{
+  text-transform:uppercase!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:none!important;
+}
+/* Keep regular content readable and avoid inherited gradient/clipped text effects. */
+.chapter-row .chapter-copy b,
+.chapter-row .chapter-copy small,
+.chapter-module-card .module-jp,
+.chapter-module-card .module-vn,
+.ch1-formula-card h2,
+.ch2-formula-card h2,
+.eju-formula-overview-card h2{
+  -webkit-text-fill-color:currentColor!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+@media(max-width:760px){
+  .eju-public-subject-head h2,
+  .home-section-title,
+  .chapter-section-title,
+  .chapter-overview > h2,
+  .eju-courses-intro h3,
+  .eju-content-heading h2,
+  .eju-admin-content-heading h2{
+    margin:10px 0 9px!important;
+    padding:9px 11px!important;
+    border-left-width:4px!important;
+    border-radius:9px!important;
+    font-size:16px!important;
+    line-height:1.35!important;
+  }
+  .chapter-head:not(.chapter-head-with-image){padding:13px 14px!important;margin:8px 0 12px!important}
+  .chapter-head:not(.chapter-head-with-image) h1,
+  .chapter-head:not(.chapter-head-with-image) h2{font-size:19px!important}
+  .chapter-head:not(.chapter-head-with-image) p{font-size:13px!important}
+  .chapter-head:not(.chapter-head-with-image) .small{font-size:10.5px!important}
+  .chapter-head-with-image .chapter-head-copy h1{font-size:22px!important}
+  .chapter-head-with-image .chapter-head-copy p{font-size:14px!important}
+}
+</style>
+
+
+<style id="eju-clean-chapter-square-layout-v6">
+/* Remove secondary labels and repeated headings; keep actual chapter and subject names. */
+.eju-public-subject-head > div > .small,
+.chapter-head-copy > .small,
+.chapter-section-title,
+.chapter-overview > h2,
+.home-intro,
+.home-section-title + .eju-inline-admin-bar,
+.eju-public-subject-head .eju-inline-admin-bar {
+  display:none!important;
+}
+
+/* Chapter entries become image-led square tiles, matching the learning-category cards. */
+#app .chapter-list {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important;
+  gap:16px!important;
+  margin:12px 0 24px!important;
+  align-items:stretch!important;
+}
+#app .chapter-list > .chapter-row {
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  gap:8px!important;
+  padding:12px!important;
+  padding-right:12px!important;
+  border:1px solid #d7e5ed!important;
+  border-radius:18px!important;
+  background:#f8fcff!important;
+  color:#244b64!important;
+  box-shadow:0 4px 14px rgba(31,74,99,.09)!important;
+  text-align:left!important;
+  cursor:pointer!important;
+  transform:none;
+}
+#app .chapter-list > .chapter-row:hover {
+  background:#eef7fb!important;
+  border-color:#9bbdce!important;
+  box-shadow:0 7px 20px rgba(31,74,99,.13)!important;
+  transform:translateY(-2px)!important;
+}
+#app .chapter-row .chapter-illustration {
+  position:relative!important;
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:16 / 9!important;
+  min-width:0!important;
+  border-radius:12px!important;
+  overflow:hidden!important;
+  background:#dcebf3!important;
+  box-shadow:none!important;
+}
+#app .chapter-row .chapter-illustration img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#app .chapter-row .chapter-number {
+  position:absolute!important;
+  top:20px!important;
+  left:20px!important;
+  z-index:3!important;
+  display:grid!important;
+  place-items:center!important;
+  min-width:42px!important;
+  width:auto!important;
+  height:38px!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  padding:0 10px!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  border-radius:11px!important;
+  background:#246b85!important;
+  color:#fff!important;
+  font-size:15px!important;
+  font-weight:650!important;
+  line-height:1!important;
+  box-shadow:0 2px 8px rgba(12,46,65,.18)!important;
+}
+#app .chapter-row .chapter-copy {
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  justify-content:flex-start!important;
+  align-items:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  gap:4px!important;
+  margin:0!important;
+  padding:2px 24px 0 2px!important;
+  box-sizing:border-box!important;
+}
+#app .chapter-row .chapter-copy b {
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  color:#214a63!important;
+  font-size:clamp(14px,1.3vw,18px)!important;
+  font-weight:650!important;
+  line-height:1.3!important;
+  overflow-wrap:anywhere!important;
+}
+#app .chapter-row .chapter-copy small {
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  color:#527286!important;
+  font-size:clamp(11px,1vw,14px)!important;
+  font-weight:500!important;
+  line-height:1.35!important;
+  overflow-wrap:anywhere!important;
+}
+#app .chapter-row .chapter-arrow {
+  position:absolute!important;
+  right:13px!important;
+  bottom:12px!important;
+  z-index:2!important;
+  margin:0!important;
+  color:#2d708b!important;
+  font-size:23px!important;
+  line-height:1!important;
+}
+
+/* Keep Admin actions available, as a compact stack in the image corner. */
+#app .chapter-row.eju-inline-edit-anchor,
+#app .chapter-row.eju-has-copy-lesson-actions {
+  position:relative!important;
+  overflow:hidden!important;
+  min-height:0!important;
+  padding:12px!important;
+  padding-right:12px!important;
+}
+#app .chapter-row .eju-inline-edit-chip,
+#app .chapter-row .eju-inline-record-delete-chip,
+#app .chapter-row .eju-inline-copy-lesson-chip {
+  right:8px!important;
+  z-index:10!important;
+  min-height:23px!important;
+  padding:4px 7px!important;
+  font-size:9px!important;
+  line-height:1.1!important;
+  box-shadow:0 1px 5px rgba(12,40,55,.14)!important;
+}
+#app .chapter-row .eju-inline-edit-chip {top:8px!important;}
+#app .chapter-row .eju-inline-record-delete-chip {top:36px!important;}
+#app .chapter-row .eju-inline-copy-lesson-chip {top:64px!important;}
+
+/* The five learning-category tiles use the same square-card rhythm. */
+#app .chapter-module-grid {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;
+  gap:14px!important;
+  margin-top:12px!important;
+}
+#app .chapter-module-card {
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:1 / 1!important;
+  padding:0!important;
+  gap:0!important;
+  overflow:hidden!important;
+  border-radius:17px!important;
+  background:#f8fcff!important;
+  color:#244b64!important;
+}
+#app .chapter-module-card .module-image {
+  width:100%!important;
+  height:52%!important;
+  flex:0 0 52%!important;
+  object-fit:cover!important;
+}
+#app .chapter-module-card .module-jp {
+  padding:8px 8px 0!important;
+  font-size:clamp(15px,1.25vw,19px)!important;
+  line-height:1.25!important;
+  color:#234d66!important;
+  font-weight:650!important;
+}
+#app .chapter-module-card .module-vn {
+  padding:2px 8px 0!important;
+  font-size:clamp(12px,1vw,15px)!important;
+  line-height:1.25!important;
+  color:#527286!important;
+}
+#app .chapter-module-card .module-action {
+  width:calc(100% - 24px)!important;
+  margin:auto 12px 11px!important;
+  padding:8px 10px!important;
+  border-radius:20px!important;
+  background:#286d88!important;
+  color:#fff!important;
+  font-size:13px!important;
+  font-weight:600!important;
+}
+
+@media(max-width:760px){
+  #app .chapter-list {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #app .chapter-list > .chapter-row {aspect-ratio:1 / 1.04!important;padding:9px!important;gap:6px!important;border-radius:14px!important}
+  #app .chapter-row .chapter-illustration {aspect-ratio:16 / 10!important;border-radius:10px!important}
+  #app .chapter-row .chapter-number {top:15px!important;left:15px!important;min-width:34px!important;height:31px!important;padding:0 7px!important;border-radius:9px!important;font-size:12px!important}
+  #app .chapter-row .chapter-copy {padding:1px 18px 0 1px!important;gap:3px!important}
+  #app .chapter-row .chapter-copy b {font-size:13px!important;line-height:1.27!important}
+  #app .chapter-row .chapter-copy small {font-size:10.5px!important;line-height:1.27!important}
+  #app .chapter-row .chapter-arrow {right:9px!important;bottom:9px!important;font-size:19px!important}
+  #app .chapter-row .eju-inline-edit-chip,
+  #app .chapter-row .eju-inline-record-delete-chip,
+  #app .chapter-row .eju-inline-copy-lesson-chip {right:6px!important;padding:3px 5px!important;font-size:8px!important;min-height:20px!important}
+  #app .chapter-row .eju-inline-edit-chip {top:6px!important}
+  #app .chapter-row .eju-inline-record-delete-chip {top:29px!important}
+  #app .chapter-row .eju-inline-copy-lesson-chip {top:52px!important}
+  #app .chapter-module-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #app .chapter-module-card {aspect-ratio:1 / 1.06!important;border-radius:14px!important}
+  #app .chapter-module-card .module-image {height:49%!important;flex-basis:49%!important}
+  #app .chapter-module-card .module-jp {font-size:14px!important;padding-top:7px!important}
+  #app .chapter-module-card .module-vn {font-size:11px!important}
+  #app .chapter-module-card .module-action {width:calc(100% - 18px)!important;margin: auto 9px 9px!important;padding:7px 8px!important;font-size:11px!important}
+}
+@media(min-width:761px) and (max-width:1050px){
+  #app .chapter-list {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+  #app .chapter-module-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+</style>
+
+
+<style id="eju-full-width-all-subjects-v7">
+/* ===== EJU V7: full usable width and one consistent learning layout ===== */
+main#app {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+#app > *, #app .chapter-head, #app .chapter-banner,
+#app .eju-subject-banner, #app .eju-student-chapter-grid,
+#app .eju-student-lesson-list, #app .chapter-list,
+#app .chapter-module-grid {
+  max-width: none !important;
+}
+
+/* Remove exactly the two repeated course-title panels shown in screenshots 3 and 4. */
+#app > .home-section-title,
+#ejuSubjectHub > .eju-public-subject-head,
+#ejuSubjectHub .eju-public-subject-head,
+#app > .hero:has(+ .eju-student-chapter-grid) {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-height: 0 !important;
+}
+
+/* Full-width chapter/lesson lists: no 980px centered column. */
+#app .chapter-list,
+#app .eju-student-lesson-list {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 12px 0 24px !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  align-items: stretch !important;
+}
+
+/* All non-Physics subjects use the same large square chapter tiles. */
+#app .eju-student-chapter-grid {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 12px 0 24px !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  align-items: stretch !important;
+}
+#app .eju-student-chapter {
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1.04 !important;
+  box-sizing: border-box !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  padding: 12px !important;
+  overflow: hidden !important;
+  border-radius: 18px !important;
+  text-align: left !important;
+}
+#app .eju-student-chapter .eju-student-chapter-cover {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 auto !important;
+  aspect-ratio: 16 / 9 !important;
+  overflow: hidden !important;
+  border-radius: 12px !important;
+}
+#app .eju-student-chapter .eju-student-chapter-cover img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+#app .eju-student-chapter > b,
+#app .eju-student-chapter > strong {
+  display: block !important;
+  margin: 0 !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere !important;
+}
+#app .eju-student-chapter > b {font-size: clamp(15px, 1.25vw, 19px) !important; color: #244c65 !important;}
+#app .eju-student-chapter > strong {font-size: clamp(13px, 1.05vw, 16px) !important; color: #527286 !important;}
+#app .eju-student-chapter > small {margin-top: auto !important; font-size: 12px !important; color: #527286 !important;}
+
+/* Keep chapter rows image-led, square, and spread edge-to-edge on every subject. */
+#app .chapter-list > .chapter-row,
+#app .eju-student-lesson-list > .chapter-row {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1.04 !important;
+  box-sizing: border-box !important;
+}
+
+/* Five learning categories fill the available page width consistently. */
+#app .chapter-module-grid {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 12px 0 24px !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+#app .chapter-module-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1.04 !important;
+  box-sizing: border-box !important;
+}
+
+/* Tablet: 3 large cards per row. */
+@media (min-width: 761px) and (max-width: 1120px) {
+  #app .chapter-list,
+  #app .eju-student-lesson-list,
+  #app .eju-student-chapter-grid {grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important;}
+  #app .chapter-module-grid {grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important;}
+}
+
+/* Phone: two columns, large touch targets, no sideways overflow. */
+@media (max-width: 760px) {
+  main#app {padding-left: 10px !important; padding-right: 10px !important;}
+  #app .chapter-list,
+  #app .eju-student-lesson-list,
+  #app .eju-student-chapter-grid {grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;}
+  #app .chapter-list > .chapter-row,
+  #app .eju-student-lesson-list > .chapter-row,
+  #app .eju-student-chapter {aspect-ratio: 1 / 1.08 !important; padding: 9px !important; border-radius: 14px !important;}
+  #app .chapter-row .chapter-copy b {font-size: 13px !important; line-height: 1.28 !important;}
+  #app .chapter-row .chapter-copy small {font-size: 11px !important; line-height: 1.28 !important;}
+  #app .chapter-row .chapter-number {min-width: 34px !important; height: 31px !important; font-size: 12px !important;}
+  #app .eju-student-chapter > b {font-size: 13px !important;}
+  #app .eju-student-chapter > strong {font-size: 11px !important;}
+  #app .eju-student-chapter > small {font-size: 10px !important;}
+  #app .chapter-module-grid {grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;}
+  #app .chapter-module-card {aspect-ratio: 1 / 1.08 !important; border-radius: 14px !important;}
+}
+</style>
+
+
+<style id="eju-v8-crisp-banner-and-learning-card-grid">
+/* V8: remove the dark-on-dark/outlined banner typography that made Japanese text look blurry. */
+#app .chapter-head-with-image,
+#app .chapter-head-with-image * {
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+}
+#app .chapter-head-with-image .chapter-head-copy > .small {
+  display: none !important;
+}
+#app .chapter-head-with-image .chapter-head-copy h1,
+#app .chapter-head-with-image .chapter-head-copy p {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 0 transparent !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  font-family: "Noto Sans JP", "Be Vietnam Pro", system-ui, sans-serif !important;
+  font-weight: 550 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.3 !important;
+  text-transform: uppercase !important;
+}
+#app .chapter-head-with-image .chapter-head-copy h1 {
+  color: #fff !important;
+  font-size: clamp(25px, 2.6vw, 36px) !important;
+  margin: 0 0 7px !important;
+}
+#app .chapter-head-with-image .chapter-head-copy p {
+  color: #fff !important;
+  font-size: clamp(15px, 1.45vw, 20px) !important;
+  font-weight: 500 !important;
+  margin: 0 !important;
+}
+#app .chapter-head-with-image .chapter-head-copy h1::before,
+#app .chapter-head-with-image .chapter-head-copy h1::after,
+#app .chapter-head-with-image .chapter-head-copy p::before,
+#app .chapter-head-with-image .chapter-head-copy p::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Remove the duplicated chapter-list caption under the banner. */
+#app .chapter-head-with-image + .chapter-section-title {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* Every lesson list becomes an edge-to-edge grid of large, image-led cards. */
+#app .chapter-list.eju-student-lesson-list,
+#app .eju-student-lesson-list,
+#app .chapter-list {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 16px 0 28px !important;
+  padding: 0 !important;
+  gap: 18px !important;
+  box-sizing: border-box !important;
+}
+
+/* Cards used in the Admin view and the student view share the same structure. */
+#app .chapter-list > .chapter-row,
+#app .eju-student-lesson-list > .chapter-row {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(145px, 1fr) auto 38px !important;
+  align-items: stretch !important;
+  align-content: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1.02 !important;
+  padding: 12px !important;
+  gap: 7px 8px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1px solid #d5e6ef !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  color: #173f59 !important;
+  box-shadow: 0 5px 18px rgba(28, 69, 94, .09) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease !important;
+}
+#app .chapter-list > .chapter-row:hover,
+#app .eju-student-lesson-list > .chapter-row:hover {
+  transform: translateY(-2px) !important;
+  border-color: #8eb9cb !important;
+  background: #fff !important;
+  box-shadow: 0 10px 24px rgba(28, 69, 94, .14) !important;
+}
+
+/* Image is a large top panel; no tiny thumbnail at the side. */
+#app .chapter-list > .chapter-row > .chapter-illustration,
+#app .eju-student-lesson-list > .chapter-row > .chapter-illustration {
+  display: block !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  flex: none !important;
+  margin: 0 !important;
+  border-radius: 13px !important;
+  overflow: hidden !important;
+  background: #dcecf4 !important;
+  box-shadow: none !important;
+}
+#app .chapter-list > .chapter-row > .chapter-illustration img,
+#app .eju-student-lesson-list > .chapter-row > .chapter-illustration img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: inherit !important;
+}
+#app .chapter-list > .chapter-row > .chapter-number,
+#app .eju-student-lesson-list > .chapter-row > .chapter-number {
+  position: absolute !important;
+  z-index: 5 !important;
+  top: 20px !important;
+  left: 20px !important;
+  display: grid !important;
+  place-items: center !important;
+  min-width: 43px !important;
+  width: auto !important;
+  height: 40px !important;
+  padding: 0 10px !important;
+  flex: none !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(255,255,255,.55) !important;
+  background: #1c6482 !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  box-shadow: 0 2px 8px rgba(10, 35, 52, .22) !important;
+}
+#app .chapter-list > .chapter-row > .chapter-copy,
+#app .eju-student-lesson-list > .chapter-row > .chapter-copy {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  align-self: stretch !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 3px 5px 0 !important;
+  gap: 5px !important;
+  overflow: hidden !important;
+}
+#app .chapter-list > .chapter-row > .chapter-copy b,
+#app .eju-student-lesson-list > .chapter-row > .chapter-copy b {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  color: #17445f !important;
+  -webkit-text-fill-color: #17445f !important;
+  -webkit-text-stroke: 0 transparent !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  font-size: clamp(15px, 1.25vw, 19px) !important;
+  font-weight: 650 !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere !important;
+}
+#app .chapter-list > .chapter-row > .chapter-copy small,
+#app .eju-student-lesson-list > .chapter-row > .chapter-copy small {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  color: #5b7180 !important;
+  -webkit-text-fill-color: #5b7180 !important;
+  -webkit-text-stroke: 0 transparent !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  font-size: clamp(12px, 1vw, 14px) !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  overflow-wrap: anywhere !important;
+}
+#app .chapter-list > .chapter-row > .chapter-arrow,
+#app .eju-student-lesson-list > .chapter-row > .chapter-arrow {
+  grid-column: 3 !important;
+  grid-row: 3 !important;
+  align-self: center !important;
+  justify-self: end !important;
+  margin: 0 5px 0 0 !important;
+  color: #1d6a88 !important;
+  font-size: 22px !important;
+}
+
+/* Admin controls are arranged in their own bottom strip, not floating over the lesson text. */
+#app .chapter-list > .chapter-row.eju-admin-db-lesson-row,
+#app .eju-student-lesson-list > .chapter-row.eju-admin-db-lesson-row {
+  grid-template-rows: minmax(145px, 1fr) auto 38px !important;
+  padding-bottom: 11px !important;
+}
+#app .chapter-row.eju-admin-db-lesson-row > .chapter-arrow { display: none !important; }
+#app .chapter-row.eju-admin-db-lesson-row > .eju-inline-edit-chip,
+#app .chapter-row.eju-admin-db-lesson-row > .eju-inline-record-delete-chip,
+#app .chapter-row.eju-admin-db-lesson-row > .eju-inline-copy-lesson-chip {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: stretch !important;
+  justify-self: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 5px 3px !important;
+  overflow: hidden !important;
+  border-radius: 9px !important;
+  box-sizing: border-box !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  line-height: 1.15 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  box-shadow: none !important;
+}
+#app .chapter-row.eju-admin-db-lesson-row > .eju-inline-edit-chip { grid-column: 1 !important; grid-row: 3 !important; background: #e8f2f7 !important; color: #194f6c !important; border: 1px solid #c7dce7 !important; }
+#app .chapter-row.eju-admin-db-lesson-row > .eju-inline-record-delete-chip { grid-column: 2 !important; grid-row: 3 !important; background: #fff0ef !important; color: #a13b36 !important; border: 1px solid #f2d0ce !important; }
+#app .chapter-row.eju-admin-db-lesson-row > .eju-inline-copy-lesson-chip { grid-column: 3 !important; grid-row: 3 !important; background: #eaf5fa !important; color: #195b7d !important; border: 1px solid #c8e0eb !important; }
+
+/* Do not apply a dark outline/fill effect to lesson labels in any subject. */
+#app .chapter-copy b,
+#app .chapter-copy small,
+#app .chapter-row .chapter-number,
+#app .eju-student-chapter strong,
+#app .eju-student-chapter small {
+  -webkit-text-stroke: 0 transparent !important;
+  text-shadow: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+@media (min-width: 761px) and (max-width: 1120px) {
+  #app .chapter-list,
+  #app .eju-student-lesson-list { grid-template-columns: repeat(3, minmax(0,1fr)) !important; gap: 14px !important; }
+  #app .chapter-list > .chapter-row,
+  #app .eju-student-lesson-list > .chapter-row { aspect-ratio: 1 / 1.08 !important; }
+}
+@media (max-width: 760px) {
+  #app .chapter-list,
+  #app .eju-student-lesson-list { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 10px !important; }
+  #app .chapter-list > .chapter-row,
+  #app .eju-student-lesson-list > .chapter-row { aspect-ratio: 1 / 1.16 !important; padding: 8px !important; border-radius: 14px !important; grid-template-rows: minmax(100px,1fr) auto 34px !important; gap: 5px 5px !important; }
+  #app .chapter-list > .chapter-row > .chapter-illustration,
+  #app .eju-student-lesson-list > .chapter-row > .chapter-illustration { border-radius: 10px !important; }
+  #app .chapter-list > .chapter-row > .chapter-number,
+  #app .eju-student-lesson-list > .chapter-row > .chapter-number { top: 14px !important; left: 14px !important; min-width: 34px !important; height: 32px !important; padding: 0 7px !important; border-radius: 8px !important; font-size: 12px !important; }
+  #app .chapter-list > .chapter-row > .chapter-copy,
+  #app .eju-student-lesson-list > .chapter-row > .chapter-copy { padding: 2px 3px 0 !important; gap: 3px !important; }
+  #app .chapter-list > .chapter-row > .chapter-copy b,
+  #app .eju-student-lesson-list > .chapter-row > .chapter-copy b { font-size: 13px !important; line-height: 1.25 !important; }
+  #app .chapter-list > .chapter-row > .chapter-copy small,
+  #app .eju-student-lesson-list > .chapter-row > .chapter-copy small { font-size: 11px !important; line-height: 1.25 !important; }
+  #app .chapter-row.eju-admin-db-lesson-row > .eju-inline-edit-chip,
+  #app .chapter-row.eju-admin-db-lesson-row > .eju-inline-record-delete-chip,
+  #app .chapter-row.eju-admin-db-lesson-row > .eju-inline-copy-lesson-chip { min-height: 30px !important; padding: 4px 2px !important; font-size: 9px !important; }
+}
 </style>
 
 </body></html>

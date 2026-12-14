@@ -2047,7 +2047,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       }
       if(type==='vocab'&&Number(pIndex)===0&&Number(cIndex)===1){const legacyRows=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyRows.length>1&&rows.length===1&&isMergedLegacyVocabRow(rows[0],legacyRows)){rows=legacyRows;}}
       if(rows.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};window.__ejuStudentType=type;if(type==='vocab')renderCmsVocabFlashcards(rows);else if(type==='formula')renderCmsFormulaFlashcards(rows);else renderStudentItems(type,rows);return;}
-      if(window.__ejuLegacyLessonIndex<0){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return;}
+      if(window.__ejuLegacyLessonIndex<0 && type!=='formula'){el().innerHTML='<button class="white back" onclick="openPart('+pIndex+')">← Quay lại chương</button><div class="card">Mục này chưa có nội dung. Admin có thể bổ sung trong phần Quản lý nội dung.</div>';return;}
       if(type==='vocab'&&Number(pIndex)===0&&Number(cIndex)===0){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCh1VocabHome();return;}
       if(type==='vocab'){const legacyVocab=legacyPhysicsVocabRows(pIndex,cIndex);if(legacyVocab.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsVocabFlashcards(legacyVocab);return;}}
       if(type==='formula'){const legacyFormulas=legacyPhysicsFormulaRows(pIndex,cIndex,()=>callLegacyPhysicsModule(0));if(legacyFormulas.length){window.__ejuStudentBackContext={lessonId:lesson.data.id,chapterId:chapter.data.id};renderCmsFormulaFlashcards(legacyFormulas);return;}}
@@ -3947,6 +3947,181 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   .chapter-head:not(.chapter-head-with-image) p{font-size:14px!important}
   .chapter-module-card .module-jp{font-size:18px!important}
   .chapter-module-card .module-vn{font-size:14px!important}
+}
+</style>
+
+
+<style id="eju-final-typography-solid-navy-v5">
+:root{
+  --eju-brand-navy:#164b68;
+  --eju-brand-navy-deep:#103c57;
+  --eju-brand-white:#ffffff;
+}
+/* One final source of truth for major heading bars. Solid color prevents text/background blending. */
+.eju-public-subject-head h2,
+.home-section-title,
+.chapter-section-title,
+.chapter-overview > h2,
+.eju-courses-intro h3,
+.eju-content-heading h2,
+.eju-admin-content-heading h2{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  margin:14px 0 12px!important;
+  padding:10px 14px!important;
+  border:0!important;
+  border-left:5px solid #8bc7d8!important;
+  border-radius:10px!important;
+  background:#164b68!important;
+  background-image:none!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-family:"Be Vietnam Pro","Noto Sans JP",Arial,sans-serif!important;
+  font-size:18px!important;
+  font-weight:600!important;
+  line-height:1.35!important;
+  letter-spacing:0!important;
+  text-transform:uppercase!important;
+  box-shadow:0 3px 9px rgba(16,60,87,.12)!important;
+}
+/* Chapter and lesson title panels: always white text on opaque navy. */
+.chapter-head:not(.chapter-head-with-image){
+  background:#164b68!important;
+  background-image:none!important;
+  color:#fff!important;
+  opacity:1!important;
+}
+.chapter-head:not(.chapter-head-with-image) h1,
+.chapter-head:not(.chapter-head-with-image) h2,
+.chapter-head:not(.chapter-head-with-image) p,
+.chapter-head:not(.chapter-head-with-image) .small,
+.chapter-head:not(.chapter-head-with-image) b,
+.chapter-head:not(.chapter-head-with-image) strong{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-family:"Be Vietnam Pro","Noto Sans JP",Arial,sans-serif!important;
+  font-weight:500!important;
+  letter-spacing:0!important;
+}
+.chapter-head:not(.chapter-head-with-image) h1,
+.chapter-head:not(.chapter-head-with-image) h2{
+  font-size:22px!important;
+  line-height:1.32!important;
+  text-transform:uppercase!important;
+}
+.chapter-head:not(.chapter-head-with-image) p{
+  font-size:15px!important;
+  line-height:1.45!important;
+  text-transform:uppercase!important;
+}
+.chapter-head:not(.chapter-head-with-image) .small{
+  display:inline-flex!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  padding:5px 10px!important;
+  margin:0 0 7px!important;
+  border:1px solid rgba(255,255,255,.3)!important;
+  border-left:3px solid #9bd2e1!important;
+  border-radius:7px!important;
+  background:rgba(255,255,255,.12)!important;
+  font-size:12px!important;
+  line-height:1.35!important;
+  text-transform:uppercase!important;
+}
+/* Photo banners: crisp white labels, no blur/shadow that can create ghosted lettering. */
+.chapter-head-with-image .chapter-head-copy,
+.chapter-head-with-image .chapter-head-copy h1,
+.chapter-head-with-image .chapter-head-copy p,
+.chapter-head-with-image .chapter-head-copy .small,
+.eju-subject-banner b,
+.eju-subject-banner small{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-family:"Be Vietnam Pro","Noto Sans JP",Arial,sans-serif!important;
+  letter-spacing:0!important;
+}
+.chapter-head-with-image .chapter-head-copy h1{
+  font-size:clamp(22px,3vw,30px)!important;
+  font-weight:600!important;
+  line-height:1.28!important;
+  text-transform:uppercase!important;
+}
+.chapter-head-with-image .chapter-head-copy p{
+  font-size:clamp(14px,1.7vw,18px)!important;
+  font-weight:500!important;
+  line-height:1.4!important;
+  text-transform:uppercase!important;
+}
+.chapter-head-with-image .chapter-head-copy .small{
+  display:inline-flex!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  padding:5px 9px!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  border-radius:7px!important;
+  background:rgba(16,60,87,.72)!important;
+  font-size:11px!important;
+  font-weight:500!important;
+  line-height:1.35!important;
+  text-transform:uppercase!important;
+}
+.eju-subject-banner b{font-size:clamp(20px,2.6vw,29px)!important;font-weight:600!important;text-transform:uppercase!important}
+.eju-subject-banner small{font-size:clamp(13px,1.5vw,17px)!important;font-weight:500!important;text-transform:uppercase!important}
+/* Normalize the small learning-category label, which previously mixed all-caps and sentence case. */
+.eju-study-status .small,
+.eju-study-toolbar .small,
+.eju-formula-study .small,
+.eju-vocab-study .small{
+  text-transform:uppercase!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:none!important;
+}
+/* Keep regular content readable and avoid inherited gradient/clipped text effects. */
+.chapter-row .chapter-copy b,
+.chapter-row .chapter-copy small,
+.chapter-module-card .module-jp,
+.chapter-module-card .module-vn,
+.ch1-formula-card h2,
+.ch2-formula-card h2,
+.eju-formula-overview-card h2{
+  -webkit-text-fill-color:currentColor!important;
+  -webkit-text-stroke:0 transparent!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+@media(max-width:760px){
+  .eju-public-subject-head h2,
+  .home-section-title,
+  .chapter-section-title,
+  .chapter-overview > h2,
+  .eju-courses-intro h3,
+  .eju-content-heading h2,
+  .eju-admin-content-heading h2{
+    margin:10px 0 9px!important;
+    padding:9px 11px!important;
+    border-left-width:4px!important;
+    border-radius:9px!important;
+    font-size:16px!important;
+    line-height:1.35!important;
+  }
+  .chapter-head:not(.chapter-head-with-image){padding:13px 14px!important;margin:8px 0 12px!important}
+  .chapter-head:not(.chapter-head-with-image) h1,
+  .chapter-head:not(.chapter-head-with-image) h2{font-size:19px!important}
+  .chapter-head:not(.chapter-head-with-image) p{font-size:13px!important}
+  .chapter-head:not(.chapter-head-with-image) .small{font-size:10.5px!important}
+  .chapter-head-with-image .chapter-head-copy h1{font-size:22px!important}
+  .chapter-head-with-image .chapter-head-copy p{font-size:14px!important}
 }
 </style>
 

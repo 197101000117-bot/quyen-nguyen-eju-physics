@@ -2695,7 +2695,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         if(isAdmin()&&tile&&!tile.visible){const flag=document.createElement('span');flag.className='eju-inline-hidden-flag';flag.textContent='ĐANG ẨN';card.appendChild(flag);}
       }
     });
-    if(isAdmin()){const title=document.querySelector('.home-section-title');if(title){title.textContent='Chương trình học EJU 物理 · Quản lý trực tiếp';addAdminBar(title.parentElement,'Bấm Sửa trên từng ô chương để đổi ảnh, tên và mô tả.','',()=>{});}}
+    if(isAdmin()){const title=document.querySelector('.home-section-title');if(title){title.textContent='Chương trình học EJU 物理';title.parentElement?.querySelectorAll(':scope > .eju-inline-admin-bar').forEach(x=>x.remove());}}
   }
   async function decoratePartPage(partIndex,expectedChapterId=null,expectedNavVersion=null){
     const head=document.querySelector('.chapter-head-with-image');if(!head)return;
@@ -4122,6 +4122,244 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   .chapter-head:not(.chapter-head-with-image) .small{font-size:10.5px!important}
   .chapter-head-with-image .chapter-head-copy h1{font-size:22px!important}
   .chapter-head-with-image .chapter-head-copy p{font-size:14px!important}
+}
+</style>
+
+
+<style id="eju-clean-chapter-square-layout-v6">
+/* Remove secondary labels and repeated headings; keep actual chapter and subject names. */
+.eju-public-subject-head > div > .small,
+.chapter-head-copy > .small,
+.chapter-section-title,
+.chapter-overview > h2,
+.home-intro,
+.home-section-title + .eju-inline-admin-bar,
+.eju-public-subject-head .eju-inline-admin-bar {
+  display:none!important;
+}
+
+/* Chapter entries become image-led square tiles, matching the learning-category cards. */
+#app .chapter-list {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important;
+  gap:16px!important;
+  margin:12px 0 24px!important;
+  align-items:stretch!important;
+}
+#app .chapter-list > .chapter-row {
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  gap:8px!important;
+  padding:12px!important;
+  padding-right:12px!important;
+  border:1px solid #d7e5ed!important;
+  border-radius:18px!important;
+  background:#f8fcff!important;
+  color:#244b64!important;
+  box-shadow:0 4px 14px rgba(31,74,99,.09)!important;
+  text-align:left!important;
+  cursor:pointer!important;
+  transform:none;
+}
+#app .chapter-list > .chapter-row:hover {
+  background:#eef7fb!important;
+  border-color:#9bbdce!important;
+  box-shadow:0 7px 20px rgba(31,74,99,.13)!important;
+  transform:translateY(-2px)!important;
+}
+#app .chapter-row .chapter-illustration {
+  position:relative!important;
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:16 / 9!important;
+  min-width:0!important;
+  border-radius:12px!important;
+  overflow:hidden!important;
+  background:#dcebf3!important;
+  box-shadow:none!important;
+}
+#app .chapter-row .chapter-illustration img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#app .chapter-row .chapter-number {
+  position:absolute!important;
+  top:20px!important;
+  left:20px!important;
+  z-index:3!important;
+  display:grid!important;
+  place-items:center!important;
+  min-width:42px!important;
+  width:auto!important;
+  height:38px!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  padding:0 10px!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  border-radius:11px!important;
+  background:#246b85!important;
+  color:#fff!important;
+  font-size:15px!important;
+  font-weight:650!important;
+  line-height:1!important;
+  box-shadow:0 2px 8px rgba(12,46,65,.18)!important;
+}
+#app .chapter-row .chapter-copy {
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  justify-content:flex-start!important;
+  align-items:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  gap:4px!important;
+  margin:0!important;
+  padding:2px 24px 0 2px!important;
+  box-sizing:border-box!important;
+}
+#app .chapter-row .chapter-copy b {
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  color:#214a63!important;
+  font-size:clamp(14px,1.3vw,18px)!important;
+  font-weight:650!important;
+  line-height:1.3!important;
+  overflow-wrap:anywhere!important;
+}
+#app .chapter-row .chapter-copy small {
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  color:#527286!important;
+  font-size:clamp(11px,1vw,14px)!important;
+  font-weight:500!important;
+  line-height:1.35!important;
+  overflow-wrap:anywhere!important;
+}
+#app .chapter-row .chapter-arrow {
+  position:absolute!important;
+  right:13px!important;
+  bottom:12px!important;
+  z-index:2!important;
+  margin:0!important;
+  color:#2d708b!important;
+  font-size:23px!important;
+  line-height:1!important;
+}
+
+/* Keep Admin actions available, as a compact stack in the image corner. */
+#app .chapter-row.eju-inline-edit-anchor,
+#app .chapter-row.eju-has-copy-lesson-actions {
+  position:relative!important;
+  overflow:hidden!important;
+  min-height:0!important;
+  padding:12px!important;
+  padding-right:12px!important;
+}
+#app .chapter-row .eju-inline-edit-chip,
+#app .chapter-row .eju-inline-record-delete-chip,
+#app .chapter-row .eju-inline-copy-lesson-chip {
+  right:8px!important;
+  z-index:10!important;
+  min-height:23px!important;
+  padding:4px 7px!important;
+  font-size:9px!important;
+  line-height:1.1!important;
+  box-shadow:0 1px 5px rgba(12,40,55,.14)!important;
+}
+#app .chapter-row .eju-inline-edit-chip {top:8px!important;}
+#app .chapter-row .eju-inline-record-delete-chip {top:36px!important;}
+#app .chapter-row .eju-inline-copy-lesson-chip {top:64px!important;}
+
+/* The five learning-category tiles use the same square-card rhythm. */
+#app .chapter-module-grid {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;
+  gap:14px!important;
+  margin-top:12px!important;
+}
+#app .chapter-module-card {
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:1 / 1!important;
+  padding:0!important;
+  gap:0!important;
+  overflow:hidden!important;
+  border-radius:17px!important;
+  background:#f8fcff!important;
+  color:#244b64!important;
+}
+#app .chapter-module-card .module-image {
+  width:100%!important;
+  height:52%!important;
+  flex:0 0 52%!important;
+  object-fit:cover!important;
+}
+#app .chapter-module-card .module-jp {
+  padding:8px 8px 0!important;
+  font-size:clamp(15px,1.25vw,19px)!important;
+  line-height:1.25!important;
+  color:#234d66!important;
+  font-weight:650!important;
+}
+#app .chapter-module-card .module-vn {
+  padding:2px 8px 0!important;
+  font-size:clamp(12px,1vw,15px)!important;
+  line-height:1.25!important;
+  color:#527286!important;
+}
+#app .chapter-module-card .module-action {
+  width:calc(100% - 24px)!important;
+  margin:auto 12px 11px!important;
+  padding:8px 10px!important;
+  border-radius:20px!important;
+  background:#286d88!important;
+  color:#fff!important;
+  font-size:13px!important;
+  font-weight:600!important;
+}
+
+@media(max-width:760px){
+  #app .chapter-list {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #app .chapter-list > .chapter-row {aspect-ratio:1 / 1.04!important;padding:9px!important;gap:6px!important;border-radius:14px!important}
+  #app .chapter-row .chapter-illustration {aspect-ratio:16 / 10!important;border-radius:10px!important}
+  #app .chapter-row .chapter-number {top:15px!important;left:15px!important;min-width:34px!important;height:31px!important;padding:0 7px!important;border-radius:9px!important;font-size:12px!important}
+  #app .chapter-row .chapter-copy {padding:1px 18px 0 1px!important;gap:3px!important}
+  #app .chapter-row .chapter-copy b {font-size:13px!important;line-height:1.27!important}
+  #app .chapter-row .chapter-copy small {font-size:10.5px!important;line-height:1.27!important}
+  #app .chapter-row .chapter-arrow {right:9px!important;bottom:9px!important;font-size:19px!important}
+  #app .chapter-row .eju-inline-edit-chip,
+  #app .chapter-row .eju-inline-record-delete-chip,
+  #app .chapter-row .eju-inline-copy-lesson-chip {right:6px!important;padding:3px 5px!important;font-size:8px!important;min-height:20px!important}
+  #app .chapter-row .eju-inline-edit-chip {top:6px!important}
+  #app .chapter-row .eju-inline-record-delete-chip {top:29px!important}
+  #app .chapter-row .eju-inline-copy-lesson-chip {top:52px!important}
+  #app .chapter-module-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #app .chapter-module-card {aspect-ratio:1 / 1.06!important;border-radius:14px!important}
+  #app .chapter-module-card .module-image {height:49%!important;flex-basis:49%!important}
+  #app .chapter-module-card .module-jp {font-size:14px!important;padding-top:7px!important}
+  #app .chapter-module-card .module-vn {font-size:11px!important}
+  #app .chapter-module-card .module-action {width:calc(100% - 18px)!important;margin: auto 9px 9px!important;padding:7px 8px!important;font-size:11px!important}
+}
+@media(min-width:761px) and (max-width:1050px){
+  #app .chapter-list {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+  #app .chapter-module-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 </style>
 

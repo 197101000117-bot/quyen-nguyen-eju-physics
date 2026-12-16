@@ -1856,7 +1856,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const legacyTitle=document.querySelector('.home-section-title');if(legacyTitle)legacyTitle.style.display='none';
     const legacyGrid=document.querySelector('.course-grid');if(legacyGrid)legacyGrid.style.display='none';
     const active=localStorage.getItem('eju_student_subject_id')||'';
-    const sorted=publicHome.subjects.slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+    const sorted=publicHome.subjects.filter(x=>adminAccess||x.lock_all!==true).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
     const courseIntro=ejuPublicSection('home-courses-intro')||ejuPublicSection('home-intro');
     const legacyIntro=document.querySelector('.home-intro');
     const introBody=String(courseIntro?.body||legacyIntro?.innerText||'').trim();
@@ -1905,12 +1905,40 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     showLocked();
     return false;
   }
+  // Overview access is separate from detailed lesson access.
+  // Signed-in learners may browse the subject/chapter/lesson outline unless the
+  // whole subject is marked lock_all. Detail access is checked only when a lesson
+  // is opened or learning items are read.
+  async function ejuCheckSubjectOverview(subjectId){
+    if(!sessionUser){showLocked();return false;}
+    if(adminAccess)return true;
+    if(!subjectId){notify('Không xác định được môn học.');return false;}
+    const result=await sb.rpc('eju_can_view_subject_overview',{p_subject_id:subjectId});
+    if(result.error)throw new Error('Không kiểm tra được quyền xem tổng quan môn học: '+(result.error.message||result.error));
+    if(result.data===true)return true;
+    showLocked();return false;
+  }
+  async function ejuCheckChapterOverview(chapterId){
+    if(!sessionUser){showLocked();return false;}
+    if(adminAccess)return true;
+    if(!chapterId){notify('Không xác định được chương.');return false;}
+    const result=await sb.rpc('eju_can_view_chapter_overview',{p_chapter_id:chapterId});
+    if(result.error)throw new Error('Không kiểm tra được quyền xem danh sách bài của chương: '+(result.error.message||result.error));
+    if(result.data===true)return true;
+    showLocked();return false;
+  }
 
   window.ejuOpenStudentSubject=async function(id){
     try{
       if(!sessionUser){showLocked();return}
-      if(!await ejuCheckStudentContentAccess(id,null,null))return;window.__ejuSubjectAccessGranted=true;
-      const sub=publicHome.subjects.find(x=>x.id===id)||S.subjects.find(x=>x.id===id);if(!sub)throw new Error('Môn học không tồn tại hoặc đang ẩn.');
+      if(!await ejuCheckSubjectOverview(id))return;
+      window.__ejuSubjectAccessGranted=true;
+      window.__ejuSelectedSubjectId=String(id);
+      const subjectResult=await sb.from('eju_subjects').select('*').eq('id',id).maybeSingle();
+      if(subjectResult.error)throw subjectResult.error;
+      const sub=subjectResult.data||publicHome.subjects.find(x=>String(x.id)===String(id))||S.subjects.find(x=>String(x.id)===String(id));
+      if(!sub)throw new Error('Môn học không tồn tại hoặc đang ẩn.');
+      if(!adminAccess&&sub.lock_all===true){showLocked();return;}
       publicHome.activeSubjectId=id;localStorage.setItem('eju_student_subject_id',id);
       const r=await sb.from('eju_chapters').select('*').eq('subject_id',id).order('sort_order');if(r.error)throw r.error;
       const chapters=r.data||[];window.__ejuSubjectChapterCache=chapters;
@@ -1938,7 +1966,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         window.__ejuSubjectChapterCache=chapters;
         window.__ejuSelectedSubjectId=id;
         window.__ejuPublicPhysicsSubjectId=id;
-        activeSubjectId=id;
+        window.__ejuSelectedSubjectId=String(id);
         publicHome.activeSubjectId=id;
         const bindPhysicsChapterIds=()=>{
           if(String(publicHome.activeSubjectId||'')!==String(id))return;
@@ -1971,8 +1999,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       let c=await sb.from('eju_chapters').select('*').eq('id',chapterId).maybeSingle();
       if(!c.data&&!c.error)c=await sb.from('eju_chapters').select('*').eq('slug',chapterId).single();
       if(c.error)throw c.error;
-      if(!c.data)throw new Error('Không tải được chương từ Supabase. Kiểm tra quyền đọc chương (RLS) hoặc trạng thái hiển thị của chương.');
-      if(!await ejuCheckStudentContentAccess(c.data.subject_id,c.data.id,null))return;
+      if(!c.data)throw new Error('Không tìm thấy chương hoặc môn học đã bị khóa với tất cả. Kiểm tra danh sách chương và quyền đọc tổng quan (RLS).');
+      if(!await ejuCheckChapterOverview(c.data.id))return;
       const l=await sb.from('eju_lessons').select('*').eq('chapter_id',c.data.id).order('sort_order');
       if(l.error)throw l.error;
       const sub=publicHome.subjects.find(x=>x.id===c.data.subject_id);
@@ -2376,7 +2404,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       ? cache.find(x=>String(x.id)===requestedId)||(String(window.__ejuCurrentDbChapter?.id||'')===requestedId?window.__ejuCurrentDbChapter:null)
       : (Number.isInteger(partIndex)&&partIndex>=0?cache[partIndex]||null:null);
     if(!dbChapter){
-      const subjectId=String(window.__ejuSelectedSubjectId||window.__ejuPublicPhysicsSubjectId||activeSubjectId||publicHome.activeSubjectId||'');
+      const subjectId=String(window.__ejuSelectedSubjectId||window.__ejuPublicPhysicsSubjectId||publicHome.activeSubjectId||'');
       if(subjectId){
         try{
           const query=requestedId

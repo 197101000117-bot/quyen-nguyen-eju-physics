@@ -5403,6 +5403,225 @@ main#app {
 })();
 </script>
 
+
+<style id="eju-v23-access-label-style">
+.eju-v23-access-panel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;max-width:100%;}
+.eju-v23-access-chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:750;line-height:1.25;letter-spacing:.01em;white-space:normal;max-width:100%;box-sizing:border-box;}
+.eju-v23-access-chip.free{background:#e3f8ed;border:1px solid #a9dfbf;color:#176541;}
+.eju-v23-access-chip.course{background:#fff4dc;border:1px solid #f0d08b;color:#85520c;}
+.eju-v23-access-chip.all{background:#fce8e8;border:1px solid #e8b0b0;color:#9c2525;}
+.eju-v23-access-chip.overview{background:#e7f1f8;border:1px solid #c4d9e8;color:#315d78;}
+.eju-v23-access-cta{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;background:#315d78;color:#fff;font-size:11px;font-weight:750;line-height:1.25;}
+.eju-v23-card-access{position:absolute;left:12px;right:12px;bottom:10px;z-index:4;pointer-events:none;}
+.eju-student-chapter{position:relative;}
+.eju-student-chapter .eju-v23-card-access{left:12px;right:12px;bottom:10px;}
+.course-grid .course-tile{position:relative;}
+.course-grid .course-tile .eju-v23-card-access{left:14px;right:14px;bottom:12px;}
+.chapter-row .eju-v23-access-panel{order:4;flex:0 1 auto;margin:0 0 0 auto;justify-content:flex-end;max-width:290px;}
+.chapter-row .eju-v23-access-chip{font-size:11px;}
+.chapter-row.eju-v23-lesson-course-locked{border-color:#e7c781!important;}
+.chapter-row.eju-v23-lesson-all-locked{border-color:#e5b5b5!important;}
+.eju-v23-lesson-detail-label{display:inline-flex;align-items:center;margin:0 0 10px;padding:6px 11px;border-radius:999px;background:#e3f8ed;border:1px solid #a9dfbf;color:#176541;font-size:12px;font-weight:800;}
+@media(max-width:760px){
+  .chapter-row .eju-v23-access-panel{flex-basis:100%;margin:5px 0 0;justify-content:flex-start;max-width:100%;}
+  .eju-v23-access-chip,.eju-v23-access-cta{font-size:10px;padding:5px 8px;}
+  .eju-v23-card-access{left:8px;right:8px;bottom:8px;}
+}
+</style>
+<script id="eju-access-label-flow-v23">
+/* V23: identify free-trial and locked lessons visibly; locked rows always open the enrollment gate. */
+(function(){
+  const q=(s,r=document)=>r.querySelector(s);
+  const qa=(s,r=document)=>[...r.querySelectorAll(s)];
+  const escV23=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isTrue=v=>v===true||v==='true'||v===1;
+  const sortRows=rows=>(rows||[]).slice().sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+  async function readSubject(subjectId){
+    const cached=(window.publicHome?.subjects||[]).find(x=>String(x.id)===String(subjectId));
+    if(cached&&Object.prototype.hasOwnProperty.call(cached,'lock_guest')&&Object.prototype.hasOwnProperty.call(cached,'lock_all'))return cached;
+    const r=await sb.from('eju_subjects').select('id,slug,visible,lock_guest,lock_all,name_vi,name_jp').eq('id',subjectId).maybeSingle();
+    if(r.error)throw r.error;return r.data||cached||{};
+  }
+  function accessKind(subject,chapter,lesson){
+    const rows=[subject||{},chapter||{},lesson||{}];
+    if(rows.some(x=>x.visible===false)||rows.some(x=>isTrue(x.lock_all)))return 'all';
+    if(rows.some(x=>isTrue(x.lock_guest)))return 'course';
+    return 'free';
+  }
+  function makePanel(kind,mode='lesson'){
+    const panel=document.createElement('span');panel.className='eju-v23-access-panel';
+    if(kind==='free'){
+      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC THỬ MIỄN PHÍ</span>`;
+    }else if(kind==='course'){
+      panel.innerHTML=`<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta">Đăng ký khóa học để mở →</span>`;
+    }else{
+      panel.innerHTML=`<span class="eju-v23-access-chip all">⛔ KHÓA VỚI TẤT CẢ</span>`;
+    }
+    panel.setAttribute('aria-label',kind==='free'?'Học thử miễn phí':kind==='course'?'Đã khóa, đăng ký khóa học để mở':'Đã khóa với tất cả');
+    if(mode==='chapter'&&kind==='free')panel.innerHTML=`<span class="eju-v23-access-chip overview">XEM DANH SÁCH BÀI HỌC</span>`;
+    return panel;
+  }
+  function applyPanel(card,kind,mode='lesson'){
+    if(!card)return;
+    card.querySelector(':scope > .eju-v23-access-panel, :scope > .eju-v23-card-access')?.remove();
+    const panel=makePanel(kind,mode);
+    if(mode==='chapter'){
+      panel.classList.add('eju-v23-card-access');
+      card.appendChild(panel);
+    }else{
+      card.classList.toggle('eju-v23-lesson-course-locked',kind==='course');
+      card.classList.toggle('eju-v23-lesson-all-locked',kind==='all');
+      card.appendChild(panel);
+    }
+  }
+  async function decorateSubjectCards(subjectId){
+    if(!subjectId||!sb)return;
+    const [subjectResult,chapterResult]=await Promise.all([
+      readSubject(subjectId),
+      sb.from('eju_chapters').select('*').eq('subject_id',subjectId).order('sort_order')
+    ]);
+    if(chapterResult.error)throw chapterResult.error;
+    const subject=subjectResult,chapters=chapterResult.data||[];
+    const generic=qa('.eju-student-chapter');
+    generic.forEach((card,i)=>{
+      const chapter=chapters.find(x=>String(x.id)===String(card.dataset.ejuChapterId))||chapters[i];
+      if(!chapter)return;
+      card.dataset.ejuChapterId=chapter.id;
+      applyPanel(card,accessKind(subject,chapter,null),'chapter');
+    });
+    const legacy=qa('.course-grid .course-tile');
+    legacy.forEach((card,i)=>{
+      const chapter=chapters[i];
+      if(!chapter)return;
+      card.dataset.ejuChapterId=chapter.id;
+      applyPanel(card,accessKind(subject,chapter,null),'chapter');
+    });
+  }
+  async function decorateLessonRows(){
+    const chapter=window.__ejuCurrentDbChapter;
+    if(!chapter?.id||!sb)return;
+    const subject=await readSubject(chapter.subject_id);
+    let lessons=sortRows(window.__ejuDbLessonsForCurrentChapter||[]);
+    if(!lessons.length){
+      const r=await sb.from('eju_lessons').select('*').eq('chapter_id',chapter.id).order('sort_order');
+      if(r.error)throw r.error;lessons=r.data||[];window.__ejuDbLessonsForCurrentChapter=lessons;
+    }
+    const visibleLessons=lessons.filter(x=>x.visible!==false);
+    const rows=qa('.chapter-list .chapter-row, .eju-student-lesson-list .chapter-row');
+    rows.forEach((row,i)=>{
+      let lessonId=row.dataset.ejuLessonId||'';
+      let lesson=lessonId?visibleLessons.find(x=>String(x.id)===String(lessonId)):null;
+      if(!lesson)lesson=visibleLessons[i];
+      if(!lesson)return;
+      row.dataset.ejuLessonId=lesson.id;
+      applyPanel(row,accessKind(subject,chapter,lesson),'lesson');
+    });
+  }
+  async function decorateLessonDetail(){
+    const chapter=window.__ejuCurrentDbChapter,lesson=window.__ejuCurrentDbLesson;
+    const head=q('.chapter-head');
+    if(!chapter||!lesson||!head)return;
+    const subject=await readSubject(chapter.subject_id);const kind=accessKind(subject,chapter,lesson);
+    head.querySelector('.eju-v23-lesson-detail-label')?.remove();
+    if(kind==='free'){
+      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent='✓ HỌC THỬ MIỄN PHÍ';head.prepend(label);
+    }
+  }
+  function showV23AccessError(err,label){
+    console.error('EJU V23 '+label,err);
+    const message=err?.message||String(err||'Lỗi chưa xác định');
+    if(typeof notify==='function')notify('Không mở được nội dung: '+message);
+    else alert('Không mở được nội dung: '+message);
+  }
+
+  // After selecting a subject, mark chapter cards. Does not block overview navigation.
+  const previousSubject=window.ejuOpenStudentSubject;
+  if(typeof previousSubject==='function'&&!previousSubject.__ejuV23Wrapped){
+    const wrapped=async function(id,...args){
+      const result=await previousSubject.call(this,id,...args);
+      const decorate=()=>decorateSubjectCards(id).catch(err=>showV23AccessError(err,'chapter cards'));
+      setTimeout(decorate,100);setTimeout(decorate,420);
+      return result;
+    };
+    wrapped.__ejuV23Wrapped=true;window.ejuOpenStudentSubject=wrapped;
+  }
+
+  // Mark lesson rows for both the generic renderer and the legacy illustrated Physics renderer.
+  const previousChapter=window.ejuStudentOpenChapter;
+  if(typeof previousChapter==='function'&&!previousChapter.__ejuV23Wrapped){
+    const wrapped=async function(id,...args){
+      const result=await previousChapter.call(this,id,...args);
+      const decorate=()=>decorateLessonRows().catch(err=>showV23AccessError(err,'lesson labels'));
+      setTimeout(decorate,60);setTimeout(decorate,240);
+      return result;
+    };
+    wrapped.__ejuV23Wrapped=true;window.ejuStudentOpenChapter=wrapped;
+  }
+  const previousOpenPart=window.openPart;
+  if(typeof previousOpenPart==='function'&&!previousOpenPart.__ejuV23Wrapped){
+    const wrapped=async function(index,...args){
+      const result=await previousOpenPart.apply(this,[index,...args]);
+      const decorate=()=>decorateLessonRows().catch(err=>showV23AccessError(err,'Physics lesson labels'));
+      setTimeout(decorate,50);setTimeout(decorate,220);
+      return result;
+    };
+    wrapped.__ejuV23Wrapped=true;window.openPart=wrapped;
+  }
+
+  // Legacy Physics clicks use openChapter(index,index). Resolve the exact lesson ID,
+  // show a visible error if mapping fails, and let the existing access check render
+  // the course-registration gate for a locked lesson.
+  const previousOpenChapter=window.openChapter;
+  if(typeof previousOpenChapter==='function'&&!previousOpenChapter.__ejuV23Wrapped){
+    const wrapped=async function(partIndex,lessonIndex,...args){
+      try{
+        const chapter=window.__ejuCurrentDbChapter;
+        const rows=sortRows(window.__ejuDbLessonsForCurrentChapter||[]);
+        if(!chapter?.id||!rows.length){
+          if(typeof showLocked==='function')showLocked({kind:'mismatch',subjectId:chapter?.subject_id,message:'Không xác định được bài học trong chương đang mở. Hãy quay lại danh sách môn và mở lại chương.'});
+          else notify('Không xác định được bài học. Hãy quay lại danh sách môn và mở lại chương.');
+          return false;
+        }
+        const lesson=rows.find(x=>Number(x.sort_order)===Number(lessonIndex)+1)||rows[Number(lessonIndex)]||null;
+        if(!lesson){notify('Không tìm thấy bài học tương ứng trong dữ liệu. Bạn hãy báo Admin kiểm tra thứ tự bài.');return false;}
+        window.__ejuCurrentDbLesson=lesson;
+        // V22's legacy wrapper resolves by sort_order. Pass a temporary one-row identity
+        // map so the exact lesson ID is used even when the database sort_order has gaps.
+        const oldRows=window.__ejuDbLessonsForCurrentChapter;
+        window.__ejuDbLessonsForCurrentChapter=[{...lesson,sort_order:Number(lessonIndex)+1}];
+        try{
+          const result=await previousOpenChapter.call(this,partIndex,lessonIndex,...args);
+          await decorateLessonDetail().catch(err=>console.warn('EJU V23 Physics lesson detail label',err));
+          return result;
+        }finally{window.__ejuDbLessonsForCurrentChapter=oldRows;}
+      }catch(err){showV23AccessError(err,'opening Physics lesson');return false;}
+    };
+    wrapped.__ejuV23Wrapped=true;window.openChapter=wrapped;
+  }
+
+  // Put the free-trial label on the lesson detail header as well.
+  const previousOpenLesson=window.ejuStudentOpenLesson;
+  if(typeof previousOpenLesson==='function'&&!previousOpenLesson.__ejuV23Wrapped){
+    const wrapped=async function(lessonId,...args){
+      const result=await previousOpenLesson.call(this,lessonId,...args);
+      const chapter=window.__ejuCurrentDbChapter,lesson=window.__ejuCurrentDbLesson;
+      if(chapter&&lesson&&String(lesson.id)===String(lessonId)){
+        try{await decorateLessonDetail()}catch(err){console.warn('EJU V23 lesson detail label',err)}
+      }
+      return result;
+    };
+    wrapped.__ejuV23Wrapped=true;window.ejuStudentOpenLesson=wrapped;
+  }
+
+  // Public helper for a manual refresh after lock settings are changed by Admin.
+  window.ejuRefreshAccessLabels=async function(){
+    const subjectId=window.__ejuSelectedSubjectId||window.__ejuPublicPhysicsSubjectId||localStorage.getItem('eju_student_subject_id');
+    if(subjectId)await decorateSubjectCards(subjectId);
+    await decorateLessonRows();
+  };
+})();
+</script>
+
 </body></html>
 
 <style>

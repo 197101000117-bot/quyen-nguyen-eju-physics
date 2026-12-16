@@ -1487,7 +1487,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         sb.from('eju_subject_modules').select('module_type',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_student_groups').select('id',{count:'exact',head:true}).eq('subject_id',id),
         sb.from('eju_student_group_members').select('id',{count:'exact',head:true}).eq('subject_id',id),
-        sb.from('eju_student_subject_access').select('id',{count:'exact',head:true}).eq('subject_id',id)
+        sb.from('eju_student_subject_access').select('*',{count:'exact',head:true}).eq('subject_id',id)
       ]);
       const checks=[['eju_chapters',chapters],['eju_site_banners',banners],['eju_landing_tiles',tiles],['eju_subject_modules',modules],['eju_student_groups',groups],['eju_student_group_members',members],['eju_student_subject_access',rights]];
       for(const [table,result] of checks)if(result.error)throw new Error('Không kiểm tra được '+table+': '+ejuFormatDeleteError(result.error));

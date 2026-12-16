@@ -1892,7 +1892,13 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   // Access rules are evaluated in Supabase so UI checks and RLS use one source of truth.
   // Signed-in learners can read any subject/chapter/lesson with no lock flags set.
   async function ejuCheckStudentContentAccess(subjectId,chapterId=null,lessonId=null){
-    if(!sessionUser){showLocked();return false;}
+    // Re-read the persisted Supabase session before checking a protected detail.
+    // This avoids treating a signed-in Google user as a guest during auth-state startup.
+    if(!sessionUser&&sb?.auth?.getSession){
+      const sessionResult=await sb.auth.getSession();
+      if(sessionResult.data?.session?.user){sessionUser=sessionResult.data.session.user;await refreshPermissions();}
+    }
+    if(!sessionUser){showLocked({kind:'login',subjectId});return false;}
     if(adminAccess)return true;
     if(!subjectId){notify('Không xác định được môn học của nội dung này.');return false;}
     const result=await sb.rpc('eju_can_read_subject_content',{
@@ -1901,8 +1907,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       p_lesson_id:lessonId
     });
     if(result.error)throw new Error('Không kiểm tra được quyền xem nội dung: '+(result.error.message||result.error));
-    if(result.data===true)return true;
-    showLocked();
+    if(result.data===true||result.data==='true')return true;
+    const lockState=await window.ejuV22ClassifyLock(subjectId,chapterId,lessonId);
+    showLocked({...lockState,subjectId});
     return false;
   }
   // Overview access is separate from detailed lesson access.
@@ -1910,22 +1917,24 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   // whole subject is marked lock_all. Detail access is checked only when a lesson
   // is opened or learning items are read.
   async function ejuCheckSubjectOverview(subjectId){
-    if(!sessionUser){showLocked();return false;}
+    if(!sessionUser&&sb?.auth?.getSession){const q=await sb.auth.getSession();if(q.data?.session?.user){sessionUser=q.data.session.user;await refreshPermissions();}}
+    if(!sessionUser){showLocked({kind:'login',subjectId});return false;}
     if(adminAccess)return true;
     if(!subjectId){notify('Không xác định được môn học.');return false;}
     const result=await sb.rpc('eju_can_view_subject_overview',{p_subject_id:subjectId});
     if(result.error)throw new Error('Không kiểm tra được quyền xem tổng quan môn học: '+(result.error.message||result.error));
-    if(result.data===true)return true;
-    showLocked();return false;
+    if(result.data===true||result.data==='true')return true;
+    showLocked({kind:'all',subjectId,message:'Môn học đang bị ẩn hoặc được Admin chọn “Khóa với tất cả”.'});return false;
   }
   async function ejuCheckChapterOverview(chapterId){
-    if(!sessionUser){showLocked();return false;}
+    if(!sessionUser&&sb?.auth?.getSession){const q=await sb.auth.getSession();if(q.data?.session?.user){sessionUser=q.data.session.user;await refreshPermissions();}}
+    if(!sessionUser){showLocked({kind:'login'});return false;}
     if(adminAccess)return true;
     if(!chapterId){notify('Không xác định được chương.');return false;}
     const result=await sb.rpc('eju_can_view_chapter_overview',{p_chapter_id:chapterId});
     if(result.error)throw new Error('Không kiểm tra được quyền xem danh sách bài của chương: '+(result.error.message||result.error));
-    if(result.data===true)return true;
-    showLocked();return false;
+    if(result.data===true||result.data==='true')return true;
+    showLocked({kind:'all',message:'Chương đang ẩn hoặc môn học đang bị khóa với tất cả tài khoản.'});return false;
   }
 
   window.ejuOpenStudentSubject=async function(id){
@@ -5261,6 +5270,139 @@ main#app {
 .eju-home-subject-editor-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
 @media(max-width:760px){.eju-home-subject-tools{top:8px!important;left:8px!important;gap:4px!important;max-width:calc(100% - 116px)!important}.eju-home-subject-tools button{min-height:27px!important;padding:4px 7px!important;font-size:10px!important}.eju-home-copy-subject{top:8px!important;right:8px!important;min-height:27px!important;padding:4px 7px!important;font-size:10px!important}.eju-home-subject-editor{padding:15px}}
 </style>
+
+<script id="eju-access-flow-v22">
+/* EJU V22: login to browse, request enrolment only when opening locked details. */
+(function(){
+  const e=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function resolveUser(){
+    if(!sb||!sb.auth||typeof sb.auth.getSession!=='function')return sessionUser||null;
+    try{
+      const result=await sb.auth.getSession();if(result.error)throw result.error;
+      const next=result.data?.session?.user||null;const changed=String(next?.id||'')!==String(sessionUser?.id||'');
+      sessionUser=next;
+      if(changed){try{await refreshPermissions()}catch(err){console.warn('EJU V22 refresh permissions:',err)}}
+      else if(!next){courseAccess=false;adminAccess=false;try{updateAuth()}catch(err){}}
+      return sessionUser;
+    }catch(err){console.warn('EJU V22 getSession:',err);return sessionUser||null;}
+  }
+  function currentSubjectId(explicitId){return String(explicitId||window.__ejuSelectedSubjectId||window.__ejuPublicPhysicsSubjectId||window.__ejuCurrentDbChapter?.subject_id||localStorage.getItem('eju_student_subject_id')||'');}
+  async function currentSubjectName(subjectId){
+    if(window.__ejuActiveSubjectName&&currentSubjectId(subjectId)===String(subjectId||''))return window.__ejuActiveSubjectName;
+    if(!subjectId||!sb)return 'khóa học này';
+    try{const r=await sb.from('eju_subjects').select('name_vi,name_jp').eq('id',subjectId).maybeSingle();if(!r.error&&r.data){window.__ejuActiveSubjectName=r.data.name_vi||r.data.name_jp||'khóa học này';return window.__ejuActiveSubjectName;}}catch(err){}
+    return 'khóa học này';
+  }
+  async function classifyLock(subjectId,chapterId,lessonId){
+    try{
+      const overview=await sb.rpc('eju_can_view_subject_overview',{p_subject_id:subjectId});
+      if(!overview.error&&(overview.data===false||overview.data==='false'))return {kind:'all',message:'Môn học đang bị ẩn hoặc được Admin chọn “Khóa với tất cả”.'};
+      const s=await sb.from('eju_subjects').select('visible,lock_guest,lock_all').eq('id',subjectId).maybeSingle();
+      if(s.error)throw s.error;if(!s.data||s.data.visible===false)return {kind:'hidden',message:'Môn học hiện đang ẩn hoặc chưa được xuất bản.'};
+      if(s.data.lock_all)return {kind:'all',message:'Môn học đang được Admin chọn “Khóa với tất cả”.'};
+      let needs=false;if(s.data.lock_guest)needs=true;
+      if(chapterId){const c=await sb.from('eju_chapters').select('visible,lock_guest,lock_all').eq('id',chapterId).maybeSingle();if(c.error)throw c.error;if(!c.data||c.data.visible===false)return {kind:'hidden',message:'Chương hiện đang ẩn hoặc chưa được xuất bản.'};if(c.data.lock_all)return {kind:'all',message:'Chương này đang được Admin chọn “Khóa với tất cả”.'};if(c.data.lock_guest)needs=true;}
+      if(lessonId){const l=await sb.from('eju_lessons').select('visible,lock_guest,lock_all').eq('id',lessonId).maybeSingle();if(l.error)throw l.error;if(!l.data||l.data.visible===false)return {kind:'hidden',message:'Bài học hiện đang ẩn hoặc chưa được xuất bản.'};if(l.data.lock_all)return {kind:'all',message:'Bài học này đang được Admin chọn “Khóa với tất cả”.'};if(l.data.lock_guest)needs=true;}
+      if(needs)return {kind:'course'};
+      return {kind:'mismatch',message:'Admin đang để bài ở trạng thái không khóa, nhưng Supabase vẫn từ chối quyền đọc. Không tự mở quyền ở trình duyệt để tránh lộ nội dung; cần kiểm tra lại hàm eju_can_read_subject_content và RLS V20/V21.'};
+    }catch(err){return {kind:'mismatch',message:'Không đối chiếu được cấu hình khóa trên Supabase: '+(err?.message||err)};}
+  }
+  async function renderGate(options={}){
+    const user=await resolveUser();const kind=!user?'login':(options.kind||'course');const sid=currentSubjectId(options.subjectId);
+    const root=document.getElementById('app');if(!root)return;
+    if(kind==='login'){
+      root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><div style="font-size:30px">🎓</div><h2>Đăng nhập để xem nội dung</h2><p class="vn">Bạn cần đăng nhập Google để xem tổng quan môn học, danh sách chương và các bài học được mở.</p><button class="primary" onclick="showAuth()">Đăng nhập Google để tiếp tục</button><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;return;
+    }
+    if(kind==='all'||kind==='hidden'||kind==='mismatch'){
+      const title=kind==='all'?'Nội dung đang khóa với tất cả':kind==='hidden'?'Nội dung chưa được mở':'Quyền xem chưa đồng bộ';
+      root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><h2>${title}</h2><p class="vn">${e(options.message||'Nội dung này hiện không được phép truy cập.')}</p><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;return;
+    }
+    const course=await currentSubjectName(sid);
+    root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><div style="font-size:30px">📘</div><h2>Đăng ký khóa học để xem đầy đủ</h2><p class="vn">Bạn đã đăng nhập. Bài học này thuộc <b>${e(course)}</b> và đang được khóa. Bạn vẫn xem được tổng quan và danh sách bài; hãy gửi yêu cầu đăng ký để Admin xét duyệt.</p><button class="primary" onclick="ejuV22RequestCourse('${e(sid)}')">Đăng ký khóa học · Gửi yêu cầu Admin</button><div id="ejuV22RequestMessage" class="vn" style="margin-top:10px"></div><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;
+  }
+
+  window.ejuV22ClassifyLock=classifyLock;
+  window.showLocked=function(options={}){renderGate(options||{}).catch(err=>{console.error('EJU V22 access gate',err);showAuth()})};
+  window.ejuV22RequestCourse=async function(subjectId){
+    const msg=document.getElementById('ejuV22RequestMessage');
+    try{
+      const user=await resolveUser();if(!user){await renderGate({kind:'login',subjectId});return;}
+      const sid=currentSubjectId(subjectId);if(!sid)throw new Error('Không xác định được môn học cần đăng ký.');
+      const check=await sb.from('access_requests').select('id,status').eq('user_id',user.id).eq('subject_id',sid).eq('status','pending').limit(1);
+      if(check.error)throw new Error('Cần chạy SQL V22A để lưu yêu cầu theo từng môn: '+check.error.message);
+      if(check.data?.length){if(msg)msg.textContent='Bạn đã gửi yêu cầu đăng ký môn này. Vui lòng chờ Admin xét duyệt.';return;}
+      const r=await sb.from('access_requests').insert({user_id:user.id,email:user.email,subject_id:sid,status:'pending'});
+      if(r.error)throw r.error;
+      if(msg)msg.textContent='Đã gửi yêu cầu đăng ký '+await currentSubjectName(sid)+' đến Admin. Khi được duyệt, bạn sẽ xem được đầy đủ nội dung.';
+    }catch(err){if(msg)msg.textContent='Chưa gửi được yêu cầu: '+(err?.message||err);else alert('Chưa gửi được yêu cầu: '+(err?.message||err));}
+  };
+  window.requestAccess=window.ejuV22RequestCourse;
+
+  // Resolve the subject context once a course is selected; retain existing renderer/layout.
+  const oldOpenSubject=window.ejuOpenStudentSubject;
+  if(typeof oldOpenSubject==='function'&&!oldOpenSubject.__ejuV22Wrapped){
+    const wrapped=async function(id,...args){
+      const user=await resolveUser();if(!user){await renderGate({kind:'login',subjectId:id});return;}
+      try{const s=await sb.from('eju_subjects').select('name_vi,name_jp').eq('id',id).maybeSingle();if(!s.error&&s.data)window.__ejuActiveSubjectName=s.data.name_vi||s.data.name_jp||'';}catch(err){}
+      const out=await oldOpenSubject.call(this,id,...args);
+      window.__ejuSelectedSubjectId=String(id);window.__ejuSubjectAccessGranted=true;
+      return out;
+    };wrapped.__ejuV22Wrapped=true;window.ejuOpenStudentSubject=wrapped;
+  }
+  const wrapLogin=(name)=>{
+    const old=window[name];if(typeof old!=='function'||old.__ejuV22Wrapped)return;
+    const wrapped=async function(...args){const user=await resolveUser();if(!user){await renderGate({kind:'login'});return;}return old.apply(this,args)};
+    wrapped.__ejuV22Wrapped=true;window[name]=wrapped;
+  };
+  wrapLogin('ejuStudentOpenChapter');wrapLogin('ejuStudentOpenLesson');wrapLogin('ejuStudentLoadItems');
+
+  // The original Physics lesson renderer had a global courseAccess gate. Temporarily
+  // satisfy that legacy gate only after checking the exact DB lesson against lock flags.
+  const oldOpenChapter=window.openChapter;
+  if(typeof oldOpenChapter==='function'&&!oldOpenChapter.__ejuV22Wrapped){
+    const wrapped=async function(p,c,...args){
+      const user=await resolveUser();if(!user){await renderGate({kind:'login'});return;}
+      const chapter=window.__ejuCurrentDbChapter;const lessons=window.__ejuDbLessonsForCurrentChapter||[];
+      const lesson=lessons.find(x=>Number(x.sort_order)===Number(c)+1)||null;
+      if(!chapter||!lesson){alert('Không xác định được bài theo ID Supabase. Hãy quay lại danh sách chương và mở lại.');return;}
+      if(!await window.ejuCheckStudentContentAccess(chapter.subject_id,chapter.id,lesson.id))return;
+      window.__ejuCurrentDbLesson=lesson;window.__ejuSubjectAccessGranted=true;
+      const was=courseAccess;courseAccess=true;try{return await oldOpenChapter.call(this,p,c,...args)}finally{courseAccess=was;}
+    };wrapped.__ejuV22Wrapped=true;window.openChapter=wrapped;
+  }
+  const oldOpenModule=window.openChapterModule;
+  if(typeof oldOpenModule==='function'&&!oldOpenModule.__ejuV22Wrapped){
+    const wrapped=async function(i,...args){
+      const user=await resolveUser();if(!user){await renderGate({kind:'login'});return;}
+      const chapter=window.__ejuCurrentDbChapter,lesson=window.__ejuCurrentDbLesson;
+      if(!chapter||!lesson){alert('Không xác định được bài học đang mở. Hãy quay lại chương và mở bài lại.');return;}
+      if(!await window.ejuCheckStudentContentAccess(chapter.subject_id,chapter.id,lesson.id))return;
+      window.__ejuSubjectAccessGranted=true;
+      const was=courseAccess;courseAccess=true;try{return await oldOpenModule.call(this,i,...args)}finally{courseAccess=was;}
+    };wrapped.__ejuV22Wrapped=true;window.openChapterModule=wrapped;
+  }
+
+  // Show the course name in Admin's pending-request list and grant that subject only.
+  window.loadPendingRequests=async function(){
+    const box=document.getElementById('pendingRequests');if(!box)return;
+    const r=await sb.from('access_requests').select('*').eq('status','pending').order('created_at',{ascending:false});
+    if(r.error){box.innerText='Lỗi tải yêu cầu: '+r.error.message;return;}
+    const rows=r.data||[],ids=[...new Set(rows.map(x=>x.subject_id).filter(Boolean))];let names={};
+    if(ids.length){const q=await sb.from('eju_subjects').select('id,name_vi,name_jp').in('id',ids);if(!q.error)for(const x of q.data||[])names[x.id]=x.name_vi||x.name_jp||'Môn học';}
+    box.innerHTML=rows.length?rows.map(x=>`<div class="chapter" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b>${e(x.email||'')}</b><div class="small">${x.subject_id?'Đăng ký môn: '+e(names[x.subject_id]||'Môn học'):'Yêu cầu cấp quyền chung'} · ${x.created_at?new Date(x.created_at).toLocaleString('vi-VN'):''}</div></div><button class="primary" onclick="approveRequest('${e(x.id)}','${e(x.email||'')}','${e(x.subject_id||'')}')">Duyệt</button></div>`).join(''):'<div class="vn">Không có yêu cầu đang chờ.</div>';
+  };
+  window.approveRequest=async function(id,email,subjectId=''){
+    if(!confirm(subjectId?`Cấp quyền môn cho ${email}?`:`Cấp quyền truy cập cho ${email}?`))return;
+    try{
+      const active=await sb.rpc('admin_add_email',{p_email:email,p_note:subjectId?'Duyệt yêu cầu đăng ký khóa học':'Duyệt yêu cầu cấp quyền'});if(active.error)throw active.error;
+      if(subjectId){const grant=await sb.rpc('eju_admin_set_student_subject_access',{p_email:email,p_subject_id:subjectId,p_status:'active',p_note:'Duyệt yêu cầu đăng ký khóa học'});if(grant.error)throw grant.error;}
+      const u=await sb.from('access_requests').update({status:'approved'}).eq('id',id);if(u.error)throw u.error;
+      alert(subjectId?'Đã duyệt và cấp quyền môn học.':'Đã duyệt yêu cầu cấp quyền.');await window.loadPendingRequests();
+    }catch(err){alert('Không duyệt được: '+(err?.message||err));}
+  };
+})();
+</script>
+
 </body></html>
 
 <style>

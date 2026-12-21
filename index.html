@@ -949,7 +949,7 @@ async function refreshPermissions(){courseAccess=false;adminAccess=false;if(sb&&
   // after permissions are resolved so Admin sees copy/edit/reorder controls immediately.
   const appRoot=document.getElementById('app');
   if(adminAccess&&document.getElementById('ejuSubjectHub')&&appRoot?.classList.contains('eju-subject-selector-home')){
-    try{ejuPublicSubjectHub();}catch(e){console.warn('EJU admin homepage refresh:',e)}
+    try{window.ejuPublicSubjectHub?.();}catch(e){console.warn('EJU admin homepage refresh:',e)}
   }
 }
 async function login(){let e=document.getElementById("email").value.trim(),p=document.getElementById("password").value,m=document.getElementById("authmsg");if(!e||!p){m.innerText="Vui lòng nhập email và mật khẩu.";return}if(!sb){m.innerText="Chưa cấu hình kết nối Supabase.";return}m.innerText="Đang đăng nhập...";try{let r=await sb.auth.signInWithPassword({email:e,password:p});m.innerText=r.error?("Lỗi: "+r.error.message):"Đăng nhập thành công";if(!r.error){sessionUser=r.data.user;await refreshPermissions();goHome()}}catch(err){m.innerText="Lỗi kết nối: "+(err?.message||String(err))}}
@@ -1893,6 +1893,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const section=ejuPublicSection('home-courses');const title=hub.querySelector('.eju-public-subject-head h2');if(section&&title){title.textContent=section.title||'Chương trình học';const sub=hub.querySelector('.eju-public-subject-head p');if(sub)sub.textContent=section.subtitle||'Chọn môn học để bắt đầu';}
     const intro=ejuPublicSection('home-intro');const introEl=document.querySelector('.home-intro');if(introEl){const h=introEl.querySelector('h3'),p=introEl.querySelector('p');if(h)h.textContent=intro?.title||'Học tập EJU theo từng môn';if(p)p.textContent=intro?.body||intro?.subtitle||'Chọn Toán 1, Toán 2, Lý, Hóa hoặc Sinh để mở chương trình học. Mỗi môn có nội dung, bài tập và mô phỏng riêng.';}
   }
+  // Expose the homepage renderer for the earlier global auth script.
+  window.ejuPublicSubjectHub=ejuPublicSubjectHub;
   function ejuPublicNavigation(){
     const nav=document.querySelector('.side-nav');if(!nav)return;
     const active=publicHome.activeSubjectId;
@@ -1970,6 +1972,10 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
 
   window.ejuOpenStudentSubject=async function(id){
     try{
+      // Restore the persisted JWT before any protected table query.
+      const authState=await sb.auth.getSession();
+      if(authState.error)throw authState.error;
+      sessionUser=authState.data?.session?.user||null;
       if(!sessionUser){showLocked();return}
       if(!await ejuCheckSubjectOverview(id))return;
       window.__ejuSubjectAccessGranted=true;
@@ -2529,6 +2535,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
 
   function renderSafeMarkdown(value){let h=esc(value);h=h.replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h2>$1</h2>');h=h.replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)/g,'<img src="$2" alt="$1" loading="lazy">');h=h.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');h=h.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');return h}
   function trustedUrl(u){try{const x=new URL(String(u||''),location.href);return ['https:'].includes(x.protocol)?x.href:''}catch{return ''}}
+  // Later editor/access scripts are separate IIFEs; expose this shared URL sanitizer.
+  window.trustedUrl=trustedUrl;window.ejuTrustedUrl=trustedUrl;
   window.ejuCheckAnswer=async(btn,id,index)=>{const target=$('#eju_ex_'+id),chosen=String.fromCharCode(65+index);if(btn)btn.parentElement?.querySelectorAll('button.choice').forEach(x=>x.disabled=true);if(target)target.textContent='Đang kiểm tra…';try{const r=await sb.rpc('eju_check_exercise_answer',{p_item_id:id,p_submitted_answer:chosen});if(r.error)throw r.error;const correct=!!r.data?.correct;if(target)target.textContent=correct?('Chính xác! '+(r.data.explanation||'')):'Chưa đúng, hãy thử lại.';if(btn){btn.classList.toggle('incorrect',!correct);if(correct){btn.classList.add('correct');btn.parentElement?.querySelectorAll('button.choice').forEach(x=>x.disabled=true)}else btn.parentElement?.querySelectorAll('button.choice').forEach(x=>x.disabled=false)}}catch(e){if(target)target.textContent='Chưa kiểm tra được: '+(e.message||e);btn?.parentElement?.querySelectorAll('button.choice').forEach(x=>x.disabled=false)}};window.ejuRevealAnswer=async id=>{const target=$('#eju_ex_'+id);if(target)target.textContent='Đang tải lời giải…';try{const r=await sb.rpc('eju_reveal_exercise_answer',{p_item_id:id});if(r.error)throw r.error;if(target)target.textContent='Đáp án: '+String(r.data?.answer||'Chưa có đáp án được nhập.')+(r.data?.explanation?' · '+r.data.explanation:'')}catch(e){if(target)target.textContent='Chưa tải được lời giải: '+(e.message||e)}};
 
   // Website CMS: editable banners, navigation labels/items and headings.
@@ -5524,6 +5532,11 @@ main#app {
   }
   async function decorateSubjectCards(subjectId){
     if(!subjectId||!sb)return;
+    // This decoration is optional UI. Never query protected chapter rows as anon.
+    const authState=await sb.auth.getSession();
+    if(authState.error)throw authState.error;
+    sessionUser=authState.data?.session?.user||null;
+    if(!sessionUser)return;
     const [subjectResult,chapterResult]=await Promise.all([
       readSubject(subjectId),
       sb.from('eju_chapters').select('*').eq('subject_id',subjectId).order('sort_order')

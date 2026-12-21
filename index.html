@@ -2322,7 +2322,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x};
     const japaneseName=row=>row?.payload?.japanese_name||row?.payload?.formula_name||row?.payload?.name_jp||row?.title||'公式';
     const vietnameseName=row=>row?.payload?.meaning||row?.payload?.explanation||row?.payload?.description||'';
-    const mathMarkup=row=>latex(row)?`<div class="formula eju-formula-math">\\(${escF(latex(row))}\\)</div>`:'<div class="formula eju-formula-math">Chưa nhập công thức</div>';
+    const mathMarkup=row=>{const raw=String(latex(row)||'').replace(/\r\n?/g,'\n');if(!raw.trim())return '<div class=\"formula eju-formula-math\">Chưa nhập công thức</div>';const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean);return `<div class=\"formula eju-formula-math ${lines.length>1?'eju-formula-math-multiline':''}\">${lines.map(line=>`<div class=\"eju-formula-math-line\">\\[${escF(line)}\\]</div>`).join('')}</div>`};
     const generalTitle=row=>row?.title||row?.payload?.title||'Diễn giải chung';
     function persist(){try{localStorage.setItem(storeKey,JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(_){}}
     function typeset(){const root=el();if(window.MathJax?.typesetPromise){try{window.MathJax.typesetClear?.([root]);window.MathJax.typesetPromise([root]).catch(e=>console.warn('MathJax formula cards',e));}catch(e){console.warn(e)}}}
@@ -2388,7 +2388,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const push=(name,meaning,html,key)=>{
       const expressions=legacyMathExpressions(html);
       if(!expressions.length)return;
-      const latex=expressions.join(' \\;\\; ');
+      const latex=expressions.join('\n');
       items.push({id:`legacy_formula_${chapterIndex}_${key}_${items.length}`,title:String(name||'公式'),payload:{formula_name:String(name||'公式'),japanese_name:String(name||'公式'),latex,explanation:String(meaning||'')}});
     };
     const formulaCards=[...root.querySelectorAll('.ch2-formula-card')];
@@ -5892,6 +5892,15 @@ main#app {
 #app .ch1-formula-card.eju-ch1-formula-known{background:#eff9f1!important;border:1px solid #c5e6cd!important}
 @media(max-width:520px){#app .ch1-formula-actions{flex-direction:column!important}}
 </style>
+
+<style id="eju-v29-formula-newline-fix">
+#app .eju-formula-math{max-width:100%;min-width:0;overflow:visible!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#app .eju-formula-math-multiline{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:12px 14px!important}
+#app .eju-formula-math-line{display:block;width:100%;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.55;padding:2px 0}
+#app .eju-formula-math-line mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden;margin:0 auto!important}
+#app .eju-inline-table textarea[data-key="latex"]{min-width:230px;min-height:115px;white-space:pre-wrap;line-height:1.55;tab-size:2}
+@media(max-width:1024px){#app .eju-formula-overview-grid,#app .ch1-formula-grid,#app .ch2-formula-grid{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 </body></html>
 
 <style>
@@ -6390,4 +6399,3 @@ main#app {
 }
 
 </style>
-

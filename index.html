@@ -1912,6 +1912,10 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     showLocked({...lockState,subjectId});
     return false;
   }
+  // Expose the checker for the later V23 lesson-detail handlers.
+  // The original function lives inside this script's closure, so callers using
+  // window.ejuCheckStudentContentAccess need this explicit bridge.
+  window.ejuCheckStudentContentAccess=ejuCheckStudentContentAccess;
   // Overview access is separate from detailed lesson access.
   // Signed-in learners may browse the subject/chapter/lesson outline unless the
   // whole subject is marked lock_all. Detail access is checked only when a lesson
@@ -5423,7 +5427,7 @@ main#app {
 .chapter-row.eju-v23-lesson-all-locked{border-color:#e5b5b5!important;}
 .eju-v23-lesson-detail-label{display:inline-flex;align-items:center;margin:0 0 10px;padding:6px 11px;border-radius:999px;background:#e3f8ed;border:1px solid #a9dfbf;color:#176541;font-size:12px;font-weight:800;}
 @media(max-width:760px){
-  .chapter-row .eju-v23-access-panel{flex-basis:100%;margin:5px 0 0;justify-content:flex-start;max-width:100%;}
+  .chapter-row .eju-v23-access-panel{flex:0 1 auto;flex-basis:auto;margin:5px 0 0;justify-content:flex-start;max-width:100%;gap:5px!important;}
   .eju-v23-access-chip,.eju-v23-access-cta{font-size:10px;padding:5px 8px;}
   .eju-v23-card-access{left:8px;right:8px;bottom:8px;}
 }
@@ -5453,7 +5457,7 @@ main#app {
     if(kind==='free'){
       panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC THỬ MIỄN PHÍ</span>`;
     }else if(kind==='course'){
-      panel.innerHTML=`<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta">Đăng ký khóa học để mở →</span>`;
+      panel.innerHTML=`<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta" role="button" tabindex="0" aria-label="Đăng ký khóa học">Đăng ký khóa học →</span>`;
     }else{
       panel.innerHTML=`<span class="eju-v23-access-chip all">⛔ KHÓA VỚI TẤT CẢ</span>`;
     }
@@ -5619,6 +5623,98 @@ main#app {
     if(subjectId)await decorateSubjectCards(subjectId);
     await decorateLessonRows();
   };
+})();
+</script>
+
+
+<style id="eju-registration-modal-v24">
+/* V24: prevent course-card labels and registration actions from colliding. */
+.eju-public-subject-card,.course-grid .course-tile,.eju-student-chapter{box-sizing:border-box;min-width:0;}
+.course-grid .course-tile{padding-bottom:58px!important;}
+.eju-v23-card-access{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:7px!important;max-width:calc(100% - 24px)!important;box-sizing:border-box!important;}
+.eju-v23-access-panel{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:7px!important;min-width:0!important;max-width:100%!important;margin-top:7px!important;}
+.eju-v23-access-chip,.eju-v23-access-cta{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;line-height:1.25!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;text-align:center!important;}
+.eju-v23-access-cta{cursor:pointer!important;pointer-events:auto!important;padding:5px 9px!important;border-radius:999px!important;background:#315d78!important;color:#fff!important;font-size:10px!important;font-weight:750!important;}
+.course-grid .course-tile .eju-v23-card-access{left:12px!important;right:12px!important;bottom:11px!important;max-width:calc(100% - 24px)!important;}
+.chapter-row .eju-v23-access-panel{max-width:100%!important;flex-wrap:nowrap!important;}
+@media(max-width:420px){.chapter-row .eju-v23-access-chip,.chapter-row .eju-v23-access-cta{font-size:9px!important;padding:4px 6px!important}.chapter-row .eju-v23-access-panel{gap:4px!important;}}
+.eju-reg-v24-backdrop{position:fixed;inset:0;z-index:1000000;background:rgba(12,31,47,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;}
+.eju-reg-v24-dialog{width:min(620px,96vw);max-height:min(90vh,820px);overflow:auto;background:#fff;color:#244b64;border-radius:18px;padding:22px;box-shadow:0 22px 70px rgba(0,0,0,.28);box-sizing:border-box;}
+.eju-reg-v24-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;}
+.eju-reg-v24-head h2{font-size:22px;line-height:1.3;margin:0;color:#244b64;}
+.eju-reg-v24-close{border:0;background:#edf3f6;color:#315d78;border-radius:50%;width:34px;height:34px;font-size:20px;cursor:pointer;flex:0 0 auto;}
+.eju-reg-v24-user{padding:11px 13px;background:#f1f6f8;border:1px solid #dce8ed;border-radius:10px;margin:12px 0;font-size:13px;overflow-wrap:anywhere;}
+.eju-reg-v24-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0;}
+.eju-reg-v24-option{display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid #d7e4ea;border-radius:11px;background:#fff;cursor:pointer;min-width:0;}
+.eju-reg-v24-option:has(input:checked){border-color:#6e9eb5;background:#f2f8fb;}
+.eju-reg-v24-option input{margin:3px 0 0;accent-color:#315d78;flex:0 0 auto;}
+.eju-reg-v24-option span{min-width:0;overflow-wrap:anywhere;}
+.eju-reg-v24-option b{display:block;font-size:14px;line-height:1.35;}
+.eju-reg-v24-option small{display:block;color:#6c8190;font-size:11px;line-height:1.35;margin-top:2px;}
+.eju-reg-v24-note{padding:11px 13px;border-radius:10px;background:#fff8e9;border:1px solid #f0dfb6;color:#77551b;font-size:12px;line-height:1.5;margin:12px 0;}
+.eju-reg-v24-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:16px;}
+.eju-reg-v24-actions button{min-height:40px;padding:9px 15px;border-radius:9px;line-height:1.3;white-space:normal;}
+.eju-reg-v24-submit{background:#315d78!important;color:white!important;border:1px solid #315d78!important;font-weight:700!important;}
+.eju-reg-v24-status{font-size:13px;line-height:1.5;margin-top:12px;}
+@media(max-width:520px){.eju-reg-v24-dialog{padding:16px}.eju-reg-v24-list{grid-template-columns:1fr}.eju-reg-v24-head h2{font-size:19px}.course-grid .course-tile{padding-bottom:64px!important;}}
+</style>
+<script id="eju-registration-modal-v24">
+(function(){
+  if(window.__ejuRegistrationV24Installed)return;window.__ejuRegistrationV24Installed=true;
+  const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const close=()=>document.getElementById('ejuRegV24')?.remove();
+  async function openRegistration(preselectId){
+    close();
+    let user=null;
+    try{const r=await sb.auth.getUser();if(r.error)throw r.error;user=r.data?.user||null;}catch(err){alert('Không kiểm tra được tài khoản đăng nhập: '+(err.message||err));return;}
+    if(!user){if(typeof showAuth==='function')showAuth();else alert('Vui lòng đăng nhập trước khi đăng ký khóa học.');return;}
+    let subjects=[];
+    try{const r=await sb.from('eju_subjects').select('id,name_vi,name_jp,slug,visible,sort_order').order('sort_order');if(r.error)throw r.error;subjects=(r.data||[]).filter(x=>x.visible!==false);}catch(err){alert('Không tải được danh sách môn học: '+(err.message||err));return;}
+    if(!subjects.length){alert('Hiện chưa có môn học để đăng ký.');return;}
+    const modal=document.createElement('div');modal.id='ejuRegV24';modal.className='eju-reg-v24-backdrop';
+    modal.innerHTML=`<section class="eju-reg-v24-dialog" role="dialog" aria-modal="true" aria-labelledby="ejuRegV24Title">
+      <div class="eju-reg-v24-head"><div><h2 id="ejuRegV24Title">Đăng ký khóa học</h2><p style="margin:5px 0 0;color:#6c8190;font-size:13px;line-height:1.45">Chọn môn học bạn muốn đăng ký.</p></div><button type="button" class="eju-reg-v24-close" aria-label="Đóng">×</button></div>
+      <div class="eju-reg-v24-user"><b>Tài khoản đăng ký:</b> ${esc(user.email||'')}</div>
+      <b style="font-size:14px">Môn học đăng ký</b>
+      <div class="eju-reg-v24-list">${subjects.map(x=>`<label class="eju-reg-v24-option"><input type="checkbox" value="${esc(x.id)}" ${String(x.id)===String(preselectId||'')?'checked':''}><span><b>${esc(x.name_vi||x.name_jp||'Môn học')}</b>${x.name_jp?`<small>${esc(x.name_jp)}</small>`:''}</span></label>`).join('')}</div>
+      <div class="eju-reg-v24-note">Ở bước này, hệ thống chỉ ghi nhận môn học bạn muốn đăng ký và gửi yêu cầu đến Admin. Phần gói học và học phí sẽ được bổ sung ở bước tiếp theo.</div>
+      <div id="ejuRegV24Status" class="eju-reg-v24-status" aria-live="polite"></div>
+      <div class="eju-reg-v24-actions"><button type="button" class="white eju-reg-v24-cancel">Để sau</button><button type="button" class="eju-reg-v24-submit">Gửi đăng ký</button></div>
+    </section>`;
+    document.body.appendChild(modal);
+    modal.querySelector('.eju-reg-v24-close').onclick=close;modal.querySelector('.eju-reg-v24-cancel').onclick=close;
+    modal.addEventListener('click',ev=>{if(ev.target===modal)close()});
+    modal.querySelector('.eju-reg-v24-submit').onclick=async()=>{
+      const btn=modal.querySelector('.eju-reg-v24-submit'),status=modal.querySelector('#ejuRegV24Status');
+      const ids=[...modal.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
+      if(!ids.length){status.style.color='#a3362d';status.textContent='Vui lòng chọn ít nhất một môn học.';return;}
+      btn.disabled=true;btn.textContent='Đang gửi...';status.style.color='#315d78';status.textContent='Đang gửi yêu cầu đăng ký...';
+      try{
+        let added=0,already=0;
+        for(const subjectId of ids){
+          const check=await sb.from('access_requests').select('id,status').eq('user_id',user.id).eq('subject_id',subjectId).in('status',['pending','approved']).limit(1);
+          if(check.error)throw check.error;
+          if((check.data||[]).length){already++;continue;}
+          const ins=await sb.from('access_requests').insert({user_id:user.id,email:user.email,subject_id:subjectId,status:'pending'});
+          if(ins.error)throw ins.error;added++;
+        }
+        status.style.color='#176541';status.textContent=`Đã gửi ${added} yêu cầu đăng ký${already?`; ${already} môn đã có yêu cầu hoặc đã được duyệt`:''}. Admin sẽ xét duyệt và cấp quyền học.`;
+        btn.textContent='Đã gửi';btn.disabled=true;
+      }catch(err){status.style.color='#a3362d';status.textContent='Chưa gửi được đăng ký: '+(err?.message||err);btn.disabled=false;btn.textContent='Thử gửi lại';}
+    };
+  }
+  window.ejuOpenRegistrationV24=openRegistration;
+  // Intercept existing registration buttons and locked-course labels without changing course navigation.
+  document.addEventListener('click',function(ev){
+    const target=ev.target.closest('button,a,.eju-v23-access-cta,[role="button"]');if(!target)return;
+    const label=(target.innerText||target.textContent||'').trim().toLowerCase();
+    const isReg=label.includes('đăng ký khóa học')||target.classList.contains('eju-v23-access-cta');
+    if(!isReg)return;
+    if(target.closest('.eju-reg-v24-dialog'))return;
+    ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+    const subjectId=target.dataset.subjectId||target.closest('[data-subject-id]')?.dataset.subjectId||window.__ejuSelectedSubjectId||window.__ejuCurrentDbChapter?.subject_id||null;
+    openRegistration(subjectId);
+  },true);
 })();
 </script>
 

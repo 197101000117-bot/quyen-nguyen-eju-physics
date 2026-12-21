@@ -5482,7 +5482,7 @@ main#app {
 }
 </style>
 <script id="eju-access-label-flow-v23">
-/* V23: identify free-trial and locked lessons visibly; locked rows always open the enrollment gate. */
+/* V31: resolve subject-specific learner grants before showing the enrollment gate. */
 (function(){
   const q=(s,r=document)=>r.querySelector(s);
   const qa=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -5495,16 +5495,33 @@ main#app {
     const r=await sb.from('eju_subjects').select('id,slug,visible,lock_guest,lock_all,name_vi,name_jp').eq('id',subjectId).maybeSingle();
     if(r.error)throw r.error;return r.data||cached||{};
   }
-  function accessKind(subject,chapter,lesson){
+  async function accessKind(subject,chapter,lesson){
     const rows=[subject||{},chapter||{},lesson||{}];
     if(rows.some(x=>x.visible===false)||rows.some(x=>isTrue(x.lock_all)))return 'all';
-    if(rows.some(x=>isTrue(x.lock_guest)))return 'course';
-    return 'free';
+    const requiresGrant=rows.some(x=>isTrue(x.lock_guest));
+    if(!requiresGrant)return 'free';
+    // lock_guest means guests/unapproved learners are blocked, not learners who
+    // already have an active grant for this subject. Ask the same server-side
+    // access function used by the lesson gate; never infer a grant from UI text.
+    if(adminAccess)return 'course';
+    if(!sessionUser||!sb)return 'course';
+    try{
+      const access=await sb.rpc('eju_can_read_subject_content',{
+        p_subject_id:subject?.id||chapter?.subject_id||window.__ejuSelectedSubjectId,
+        p_chapter_id:chapter?.id||null,
+        p_lesson_id:lesson?.id||null
+      });
+      if(access.error){console.warn('EJU V31 subject access check:',access.error);return 'course';}
+      if(access.data===true||access.data==='true')return 'granted';
+    }catch(err){console.warn('EJU V31 subject access check:',err);}
+    return 'course';
   }
   function makePanel(kind,mode='lesson'){
     const panel=document.createElement('span');panel.className='eju-v23-access-panel';
     if(kind==='free'){
       panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC THỬ MIỄN PHÍ</span>`;
+    }else if(kind==='granted'){
+      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ ĐÃ CẤP QUYỀN</span>`;
     }else if(kind==='course'){
       // Admins can inspect and manage locked content; never show them the student registration CTA.
       panel.innerHTML=adminAccess
@@ -5513,7 +5530,7 @@ main#app {
     }else{
       panel.innerHTML=`<span class="eju-v23-access-chip all">⛔ KHÓA VỚI TẤT CẢ</span>`;
     }
-    panel.setAttribute('aria-label',kind==='free'?'Học thử miễn phí':kind==='course'?'Đã khóa, đăng ký khóa học để mở':'Đã khóa với tất cả');
+    panel.setAttribute('aria-label',kind==='free'?'Học thử miễn phí':kind==='granted'?'Đã được cấp quyền học':kind==='course'?'Đã khóa, đăng ký khóa học để mở':'Đã khóa với tất cả');
     if(mode==='chapter'&&kind==='free')panel.innerHTML=`<span class="eju-v23-access-chip overview">XEM DANH SÁCH BÀI HỌC</span>`;
     return panel;
   }
@@ -5544,19 +5561,19 @@ main#app {
     if(chapterResult.error)throw chapterResult.error;
     const subject=subjectResult,chapters=chapterResult.data||[];
     const generic=qa('.eju-student-chapter');
-    generic.forEach((card,i)=>{
+    await Promise.all(generic.map(async(card,i)=>{
       const chapter=chapters.find(x=>String(x.id)===String(card.dataset.ejuChapterId))||chapters[i];
       if(!chapter)return;
       card.dataset.ejuChapterId=chapter.id;
-      applyPanel(card,accessKind(subject,chapter,null),'chapter');
-    });
+      applyPanel(card,await accessKind(subject,chapter,null),'chapter');
+    }));
     const legacy=qa('.course-grid .course-tile');
-    legacy.forEach((card,i)=>{
+    await Promise.all(legacy.map(async(card,i)=>{
       const chapter=chapters[i];
       if(!chapter)return;
       card.dataset.ejuChapterId=chapter.id;
-      applyPanel(card,accessKind(subject,chapter,null),'chapter');
-    });
+      applyPanel(card,await accessKind(subject,chapter,null),'chapter');
+    }));
   }
   async function decorateLessonRows(){
     const chapter=window.__ejuCurrentDbChapter;
@@ -5569,23 +5586,23 @@ main#app {
     }
     const visibleLessons=lessons.filter(x=>x.visible!==false);
     const rows=qa('.chapter-list .chapter-row, .eju-student-lesson-list .chapter-row');
-    rows.forEach((row,i)=>{
+    await Promise.all(rows.map(async(row,i)=>{
       let lessonId=row.dataset.ejuLessonId||'';
       let lesson=lessonId?visibleLessons.find(x=>String(x.id)===String(lessonId)):null;
       if(!lesson)lesson=visibleLessons[i];
       if(!lesson)return;
       row.dataset.ejuLessonId=lesson.id;
-      applyPanel(row,accessKind(subject,chapter,lesson),'lesson');
-    });
+      applyPanel(row,await accessKind(subject,chapter,lesson),'lesson');
+    }));
   }
   async function decorateLessonDetail(){
     const chapter=window.__ejuCurrentDbChapter,lesson=window.__ejuCurrentDbLesson;
     const head=q('.chapter-head');
     if(!chapter||!lesson||!head)return;
-    const subject=await readSubject(chapter.subject_id);const kind=accessKind(subject,chapter,lesson);
+    const subject=await readSubject(chapter.subject_id);const kind=await accessKind(subject,chapter,lesson);
     head.querySelector('.eju-v23-lesson-detail-label')?.remove();
-    if(kind==='free'){
-      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent='✓ HỌC THỬ MIỄN PHÍ';head.prepend(label);
+    if(kind==='free'||kind==='granted'){
+      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent=kind==='granted'?'✓ ĐÃ CẤP QUYỀN':'✓ HỌC THỬ MIỄN PHÍ';head.prepend(label);
     }
   }
   let lastV23AccessError='',lastV23AccessErrorAt=0;

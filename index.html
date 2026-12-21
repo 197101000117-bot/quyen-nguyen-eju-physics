@@ -5457,7 +5457,10 @@ main#app {
     if(kind==='free'){
       panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC THỬ MIỄN PHÍ</span>`;
     }else if(kind==='course'){
-      panel.innerHTML=`<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta" role="button" tabindex="0" aria-label="Đăng ký khóa học">Đăng ký khóa học →</span>`;
+      // Admins can inspect and manage locked content; never show them the student registration CTA.
+      panel.innerHTML=adminAccess
+        ? `<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span>`
+        : `<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta" role="button" tabindex="0" aria-label="Đăng ký khóa học">Đăng ký khóa học →</span>`;
     }else{
       panel.innerHTML=`<span class="eju-v23-access-chip all">⛔ KHÓA VỚI TẤT CẢ</span>`;
     }
@@ -5717,6 +5720,64 @@ main#app {
   },true);
 })();
 </script>
+
+
+<style id="eju-v26-flashcard-centering-formula-scale-admin">
+/* Center the study controls consistently below the flashcard. */
+#app .ch1fc-card + .row,
+#app .ch1fc-card + .row + .row,
+#app .eju-formula-study > .row,
+#app .eju-formula-study .row {
+  display:flex!important;justify-content:center!important;align-items:center!important;
+  flex-wrap:wrap!important;gap:12px!important;width:100%!important;
+}
+#app .ch1fc-card + .row > button,
+#app .ch1fc-card + .row + .row > button,
+#app .eju-formula-study > .row > button,
+#app .eju-formula-study .row > button {min-width:112px!important}
+#app .eju-study-toolbar {display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important}
+#app .eju-study-toolbar button {flex:0 1 auto!important}
+/* Formula catalogue: one consistent full-width card per row, with larger readable equations. */
+#app .eju-formula-overview-grid,
+#app .ch2-formula-grid,
+#app .ch1-formula-grid {
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;max-width:1500px!important;margin:16px auto 28px!important;
+  gap:18px!important;align-items:stretch!important;
+}
+#app .eju-formula-overview-card,
+#app .ch2-formula-card,
+#app .ch1-formula-card {
+  width:100%!important;max-width:none!important;min-height:210px!important;
+  padding:26px 30px!important;display:flex!important;flex-direction:column!important;
+  justify-content:center!important;align-items:stretch!important;box-sizing:border-box!important;
+}
+#app .eju-formula-overview-card.eju-formula-wide,
+#app .ch2-formula-card.eju-formula-wide,
+#app .ch1-formula-card.eju-formula-wide {grid-column:1!important}
+#app .eju-formula-overview-card .eju-formula-math,
+#app .eju-formula-general-card .eju-formula-math,
+#app .ch2-formula-card .ch2-formula-body,
+#app .ch1-formula-card .ch1-formula-math {
+  font-size:clamp(27px,3.2vw,42px)!important;line-height:1.8!important;
+  text-align:center!important;padding:18px 14px!important;width:100%!important;
+  color:#286f8b!important;box-sizing:border-box!important;
+}
+#app .eju-formula-overview-card .eju-formula-math mjx-container,
+#app .eju-formula-general-card .eju-formula-math mjx-container,
+#app .ch2-formula-card .ch2-formula-body mjx-container,
+#app .ch1-formula-card .ch1-formula-math mjx-container {
+  font-size:1.12em!important;max-width:100%!important;margin:10px auto!important;
+}
+#app .eju-formula-overview-card h2,
+#app .ch2-formula-card h2,
+#app .ch1-formula-card h2 {text-align:center!important;font-size:clamp(21px,2.3vw,28px)!important}
+@media(max-width:760px){
+  #app .eju-formula-overview-card,#app .ch2-formula-card,#app .ch1-formula-card {padding:18px 14px!important;min-height:165px!important}
+  #app .eju-formula-overview-card .eju-formula-math,#app .eju-formula-general-card .eju-formula-math,
+  #app .ch2-formula-card .ch2-formula-body,#app .ch1-formula-card .ch1-formula-math {font-size:clamp(23px,5vw,32px)!important;padding:12px 4px!important}
+}
+</style>
 
 </body></html>
 

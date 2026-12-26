@@ -5932,109 +5932,115 @@ main#app {
 @media(max-width:1024px){#app .eju-formula-overview-grid,#app .ch1-formula-grid,#app .ch2-formula-grid{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 
-
-
-
-<style id="eju-progress-ui-v34-demo">
-/* Progress is integrated into the existing chapter header and module cards. */
-.chapter-head .eju-chapter-progress-v34{
-  margin:18px 0 0;padding:12px 15px;border-radius:13px;
-  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.78);
-  box-shadow:0 2px 8px rgba(20,55,78,.06)
+<style id="eju-progress-ui-v35-style">
+/* Progress layout: contained within each learning tile, never as a detached row. */
+.chapter-head .eju-v35-chapter-meter{
+  display:flex;align-items:center;gap:14px;margin-top:16px;padding:11px 14px;
+  max-width:520px;border:1px solid rgba(255,255,255,.58);border-radius:12px;
+  background:rgba(255,255,255,.72);box-shadow:0 2px 8px rgba(27,65,88,.06)
 }
-.eju-chapter-progress-v34 .eju-progress-v34-meta,
-.eju-module-progress-v34 .eju-progress-v34-meta{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  font-size:12px;line-height:1.35;color:#587487;font-weight:650;margin-bottom:7px
+.eju-v35-chapter-meter .eju-v35-meter-copy{flex:1;min-width:0}
+.eju-v35-meter-label{font-size:12px;font-weight:700;color:#4f6d7e;line-height:1.3}
+.eju-v35-meter-track{height:7px;width:100%;margin-top:6px;border-radius:99px;background:#dce8e8;overflow:hidden}
+.eju-v35-meter-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#83c6a1,#378864)}
+.eju-v35-meter-value{flex:0 0 auto;font-size:16px;font-weight:800;color:#267453;font-variant-numeric:tabular-nums}
+.chapter-module-card{min-height:320px!important;justify-content:flex-start!important}
+.chapter-module-card .eju-v35-module-meter{
+  display:block;box-sizing:border-box;width:calc(100% - 28px);margin:10px 14px 0;
+  padding:9px 11px 10px;border:1px solid #e1ece7;border-radius:11px;
+  background:linear-gradient(180deg,#f8fcfa,#eff7f2);text-align:left
 }
-.eju-chapter-progress-v34 strong,
-.eju-module-progress-v34 strong{font-size:13px;color:#287a5a;font-weight:800}
-.eju-progress-v34-track{height:7px;width:100%;background:#dfe9eb;border-radius:99px;overflow:hidden}
-.eju-progress-v34-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7dbd9b,#398765)}
-.chapter-module-card .eju-module-progress-v34{
-  width:calc(100% - 30px);box-sizing:border-box;margin:12px 15px 0;
-  padding:10px 11px 11px;border-radius:11px;background:#f0f7f4;
-  border:1px solid #dfede5;text-align:left
+.eju-v35-module-meter .eju-v35-meter-label-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  color:#668092;font-size:11px;font-weight:650;line-height:1.3
 }
-.chapter-module-card .eju-module-progress-v34 .eju-progress-v34-meta{margin:0 0 6px;font-size:11px}
-.chapter-module-card .eju-module-progress-v34 .eju-progress-v34-meta strong{font-size:12px}
+.eju-v35-module-meter .eju-v35-meter-value{font-size:12px}
 .chapter-module-card .module-action{margin-top:auto!important}
-.chapter-module-card{justify-content:flex-start!important}
-.chapter-module-card .module-image{flex:0 0 auto}
-.chapter-module-card .module-jp{margin-top:0}
-.chapter-module-card .module-vn{margin-bottom:0}
-.chapter-module-card .eju-module-no-progress-v34{
-  width:calc(100% - 30px);height:48px;box-sizing:border-box;margin:12px 15px 0;
-  display:flex;align-items:center;justify-content:center;border-radius:11px;
-  background:#f5f8f9;border:1px dashed #dce7e9;color:#82949d;font-size:11px
+.chapter-module-card .eju-v35-simulation-note{
+  box-sizing:border-box;width:calc(100% - 28px);margin:10px 14px 0;padding:9px 10px;
+  border:1px dashed #dce6e8;border-radius:11px;background:#f6f9fa;
+  color:#81929a;font-size:11px;line-height:1.35;text-align:center
+}
+@media(max-width:1050px){
+ .chapter-module-card{min-height:305px!important}
 }
 @media(max-width:760px){
- .chapter-head .eju-chapter-progress-v34{padding:10px 12px;margin-top:14px}
- .chapter-module-card .eju-module-progress-v34{width:calc(100% - 20px);margin:9px 10px 0;padding:8px}
- .chapter-module-card .eju-module-no-progress-v34{width:calc(100% - 20px);margin:9px 10px 0;height:43px}
- .chapter-module-card .eju-progress-v34-meta{font-size:10px}
+ .chapter-head .eju-v35-chapter-meter{max-width:none;margin-top:13px;padding:9px 11px}
+ .chapter-module-card{min-height:280px!important}
+ .chapter-module-card .eju-v35-module-meter,
+ .chapter-module-card .eju-v35-simulation-note{width:calc(100% - 20px);margin:8px 10px 0;padding:8px}
+ .eju-v35-meter-label{font-size:11px}
 }
 </style>
-<script id="eju-progress-ui-v34-demo-script">
+<script id="eju-progress-ui-v35-script">
 (function(){
-  if(window.__ejuProgressUiV34Installed)return;
-  window.__ejuProgressUiV34Installed=true;
+  if(window.__ejuProgressUiV35Installed)return;
+  window.__ejuProgressUiV35Installed=true;
 
-  // DEMO ONLY: percentages illustrate the intended layout for visual review.
-  // The production version will replace these sample values with Supabase progress.
-  const demoChapterPct=[68,42,0,0];
-  const demoModulePct=[75,82,null,55,60];
-
-  function bar(label,pct,cls){
-    const n=Math.max(0,Math.min(100,Number(pct)||0));
-    return `<div class="${cls}"><div class="eju-progress-v34-meta"><span>${label}</span><strong>${n}%</strong></div><div class="eju-progress-v34-track"><div class="eju-progress-v34-fill" style="width:${n}%"></div></div></div>`;
+  // DEMO data: chỉ để kiểm tra vị trí, màu sắc và độ cân đối của thanh tiến độ.
+  // Sẽ thay bằng số liệu Supabase sau khi hoàn thiện bảng ghi nhận học tập.
+  const demo={chapter:72,modules:{formula:76,vocab:84,simulation:null,translation:58,exercise:63}};
+  const safePct=n=>Math.max(0,Math.min(100,Number(n)||0));
+  function chapterMeter(pct){
+    const n=safePct(pct);
+    return `<div class="eju-v35-chapter-meter"><div class="eju-v35-meter-copy"><div class="eju-v35-meter-label">Mức độ hoàn thành chương</div><div class="eju-v35-meter-track"><div class="eju-v35-meter-fill" style="width:${n}%"></div></div></div><div class="eju-v35-meter-value">${n}%</div></div>`;
   }
-  function decorateChapterDemo(){
+  function moduleMeter(pct){
+    const n=safePct(pct);
+    return `<div class="eju-v35-module-meter"><div class="eju-v35-meter-label-row"><span>Hoàn thành</span><strong class="eju-v35-meter-value">${n}%</strong></div><div class="eju-v35-meter-track"><div class="eju-v35-meter-fill" style="width:${n}%"></div></div></div>`;
+  }
+  function addProgressToCurrentLesson(){
+    // Admin view is intentionally left untouched; this preview is for students only.
+    try{if(typeof adminAccess!=='undefined'&&adminAccess)return false;}catch(_){}
     const root=document.getElementById('app');
-    if(!root)return;
-    const head=root.querySelector('.chapter-head');
-    const grid=root.querySelector('.chapter-module-grid');
-    if(!head||!grid)return;
+    const head=root?.querySelector('.chapter-head');
+    const grid=root?.querySelector('.chapter-module-grid');
+    if(!head||!grid)return false;
+    // Replace only the preview's own elements; safe when a user reopens the same lesson.
+    head.querySelector('.eju-v35-chapter-meter')?.remove();
+    head.insertAdjacentHTML('beforeend',chapterMeter(demo.chapter));
 
-    const cards=[...grid.querySelectorAll('.chapter-module-card')];
-    if(!cards.length)return;
-
-    // Clear only this demo's previous decoration to make repeated chapter opens safe.
-    head.querySelector('.eju-chapter-progress-v34')?.remove();
-    cards.forEach(c=>{c.querySelector('.eju-module-progress-v34')?.remove();c.querySelector('.eju-module-no-progress-v34')?.remove();});
-
-    const chapterIndex=Number(window.cIndex||0);
-    const chapterPct=demoChapterPct[chapterIndex]??0;
-    head.insertAdjacentHTML('beforeend',bar('Mức độ hoàn thành chương',chapterPct,'eju-chapter-progress-v34'));
-
-    cards.forEach((card,i)=>{
-      const vn=card.querySelector('.module-vn');
-      const action=card.querySelector('.module-action');
-      if(i===2){
-        const no=document.createElement('div');
-        no.className='eju-module-no-progress-v34';
-        no.textContent='Không tính vào tiến độ học tập';
-        (action||card).before(no);
+    const cards=[...grid.querySelectorAll(':scope > .chapter-module-card')];
+    const types=['formula','vocab','simulation','translation','exercise'];
+    cards.forEach((card,index)=>{
+      card.querySelector('.eju-v35-module-meter,.eju-v35-simulation-note')?.remove();
+      const type=types[index];
+      if(type==='simulation'){
+        const note=document.createElement('div');
+        note.className='eju-v35-simulation-note';
+        note.textContent='Mô phỏng · Không tính tiến độ';
+        const action=card.querySelector('.module-action');
+        (action||card).before(note);
         return;
       }
-      const pct=demoModulePct[i]??0;
-      const holder=document.createElement('div');
-      holder.innerHTML=bar('Mức độ hoàn thành',pct,'eju-module-progress-v34');
-      (vn||action||card).insertAdjacentElement('afterend',holder.firstElementChild);
+      const pct=demo.modules[type];
+      const action=card.querySelector('.module-action');
+      if(action)action.insertAdjacentHTML('beforebegin',moduleMeter(pct));
+      else card.insertAdjacentHTML('beforeend',moduleMeter(pct));
     });
+    return true;
   }
-
-  const originalOpenChapter=window.openChapter;
-  if(typeof originalOpenChapter==='function'){
-    window.openChapter=function(){
-      const result=originalOpenChapter.apply(this,arguments);
-      window.setTimeout(decorateChapterDemo,0);
-      return result;
+  function schedule(){window.setTimeout(addProgressToCurrentLesson,60);window.setTimeout(addProgressToCurrentLesson,260);}
+  function wrapRender(name){
+    const original=window[name];
+    if(typeof original!=='function'||original.__ejuV35Wrapped)return;
+    const wrapped=function(){
+      const result=original.apply(this,arguments);
+      if(result&&typeof result.then==='function')return result.finally(schedule);
+      schedule();return result;
     };
+    wrapped.__ejuV35Wrapped=true;
+    window[name]=wrapped;
   }
-  // Also decorate the currently visible chapter if the file is opened directly there.
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.setTimeout(decorateChapterDemo,0),{once:true});
-  else window.setTimeout(decorateChapterDemo,0);
+  // Physics legacy path and all Supabase-powered subject paths.
+  wrapRender('openChapter');
+  wrapRender('ejuStudentOpenLesson');
+  // For any direct navigation that restores an already-rendered lesson.
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',schedule,{once:true});
+  }else{
+    schedule();
+  }
 })();
 </script>
 

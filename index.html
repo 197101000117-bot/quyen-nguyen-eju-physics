@@ -5932,68 +5932,109 @@ main#app {
 @media(max-width:1024px){#app .eju-formula-overview-grid,#app .ch1-formula-grid,#app .ch2-formula-grid{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 
-<style id="eju-progress-ui-v33">
-.eju-progress-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 5px;font-size:12px;color:#607b8b;font-weight:650}
-.eju-progress-line strong{color:#287a5a;font-size:13px;font-weight:800}
-.eju-progress-track{height:7px;background:#e5edf0;border-radius:99px;overflow:hidden;width:100%}
-.eju-progress-fill{height:100%;background:linear-gradient(90deg,#6ab18c,#398765);border-radius:99px;min-width:0}
-.chapter-module-card .eju-module-progress{width:100%;margin-top:2px}
-.eju-chapter-progress{max-width:100%;margin:12px 0 18px;padding:12px 15px;border:1px solid #dce9e8;border-radius:14px;background:#f7fbf9}
-.eju-chapter-progress .eju-progress-line{margin:0 0 7px}
-.eju-progress-note{font-size:11px;color:#78909b;margin-top:5px}
-@media(max-width:760px){.eju-chapter-progress{padding:10px 12px}.chapter-module-card .eju-progress-line{font-size:11px}}
+
+
+
+<style id="eju-progress-ui-v34-demo">
+/* Progress is integrated into the existing chapter header and module cards. */
+.chapter-head .eju-chapter-progress-v34{
+  margin:18px 0 0;padding:12px 15px;border-radius:13px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.78);
+  box-shadow:0 2px 8px rgba(20,55,78,.06)
+}
+.eju-chapter-progress-v34 .eju-progress-v34-meta,
+.eju-module-progress-v34 .eju-progress-v34-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:12px;line-height:1.35;color:#587487;font-weight:650;margin-bottom:7px
+}
+.eju-chapter-progress-v34 strong,
+.eju-module-progress-v34 strong{font-size:13px;color:#287a5a;font-weight:800}
+.eju-progress-v34-track{height:7px;width:100%;background:#dfe9eb;border-radius:99px;overflow:hidden}
+.eju-progress-v34-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7dbd9b,#398765)}
+.chapter-module-card .eju-module-progress-v34{
+  width:calc(100% - 30px);box-sizing:border-box;margin:12px 15px 0;
+  padding:10px 11px 11px;border-radius:11px;background:#f0f7f4;
+  border:1px solid #dfede5;text-align:left
+}
+.chapter-module-card .eju-module-progress-v34 .eju-progress-v34-meta{margin:0 0 6px;font-size:11px}
+.chapter-module-card .eju-module-progress-v34 .eju-progress-v34-meta strong{font-size:12px}
+.chapter-module-card .module-action{margin-top:auto!important}
+.chapter-module-card{justify-content:flex-start!important}
+.chapter-module-card .module-image{flex:0 0 auto}
+.chapter-module-card .module-jp{margin-top:0}
+.chapter-module-card .module-vn{margin-bottom:0}
+.chapter-module-card .eju-module-no-progress-v34{
+  width:calc(100% - 30px);height:48px;box-sizing:border-box;margin:12px 15px 0;
+  display:flex;align-items:center;justify-content:center;border-radius:11px;
+  background:#f5f8f9;border:1px dashed #dce7e9;color:#82949d;font-size:11px
+}
+@media(max-width:760px){
+ .chapter-head .eju-chapter-progress-v34{padding:10px 12px;margin-top:14px}
+ .chapter-module-card .eju-module-progress-v34{width:calc(100% - 20px);margin:9px 10px 0;padding:8px}
+ .chapter-module-card .eju-module-no-progress-v34{width:calc(100% - 20px);margin:9px 10px 0;height:43px}
+ .chapter-module-card .eju-progress-v34-meta{font-size:10px}
+}
 </style>
-<script id="eju-progress-ui-v33-script">
+<script id="eju-progress-ui-v34-demo-script">
 (function(){
-  if(window.__ejuProgressUiV33Installed)return;
-  window.__ejuProgressUiV33Installed=true;
-  const escText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function readLocalProgress(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(_){return {}}}
-  function pctFromStatus(obj){
-    if(!obj||typeof obj!=='object')return 0;
-    const vals=Object.values(obj);if(!vals.length)return 0;
-    const done=vals.filter(v=>v===true||v==='known'||v==='remembered'||v==='understood'||v==='done'||v?.status==='known'||v?.status==='done'||v?.status==='remembered'||v?.status==='understood').length;
-    return Math.round(done/vals.length*100);
+  if(window.__ejuProgressUiV34Installed)return;
+  window.__ejuProgressUiV34Installed=true;
+
+  // DEMO ONLY: percentages illustrate the intended layout for visual review.
+  // The production version will replace these sample values with Supabase progress.
+  const demoChapterPct=[68,42,0,0];
+  const demoModulePct=[75,82,null,55,60];
+
+  function bar(label,pct,cls){
+    const n=Math.max(0,Math.min(100,Number(pct)||0));
+    return `<div class="${cls}"><div class="eju-progress-v34-meta"><span>${label}</span><strong>${n}%</strong></div><div class="eju-progress-v34-track"><div class="eju-progress-v34-fill" style="width:${n}%"></div></div></div>`;
   }
-  function progressBar(label,pct){
-    pct=Math.max(0,Math.min(100,Number(pct)||0));
-    return `<div class="eju-progress-line"><span>${escText(label)}</span><strong>${pct}%</strong></div><div class="eju-progress-track"><div class="eju-progress-fill" style="width:${pct}%"></div></div>`;
-  }
-  function modulePercent(i){
-    const lesson=window.__ejuCurrentDbLesson||{},lessonId=String(lesson.id||'');
-    if(!lessonId)return 0;
-    const keys=i===0?[`eju_formula_progress_${lessonId}`,`eju_ch1_formula_status_v1`]
-      :i===1?[`eju_vocab_progress_${lessonId}`,`eju_ch1_vocab_status_v1`]
-      :i===3?[`eju_translation_progress_${lessonId}`]:[`eju_quiz_progress_${lessonId}`];
-    for(const k of keys){const v=readLocalProgress(k);if(Object.keys(v).length)return pctFromStatus(v);}
-    const chapterId=window.__ejuCurrentDbChapter?.id||window.__ejuCurrentDbChapterId||'legacy';
-    return pctFromStatus(readLocalProgress(`eju_progress_${chapterId}_${['formula','vocab','sim','translation','quiz'][i]}`));
-  }
-  function decorateLegacyModulePage(){
-    const root=document.getElementById('app'),grid=root?.querySelector('.chapter-module-grid');
-    if(!grid)return;
-    const cards=[...grid.querySelectorAll('.chapter-module-card')];if(!cards.length)return;
-    cards.forEach((card,i)=>{
-      let box=card.querySelector(':scope > .eju-module-progress');
-      if(i===2){box?.remove();return;}
-      if(!box){box=document.createElement('div');box.className='eju-module-progress';const action=card.querySelector('.module-action');(action||card).before(box);}
-      const next=progressBar('Hoàn thành',modulePercent(i));
-      if(box.innerHTML!==next)box.innerHTML=next;
-    });
+  function decorateChapterDemo(){
+    const root=document.getElementById('app');
+    if(!root)return;
     const head=root.querySelector('.chapter-head');
-    if(head&&!root.querySelector('.eju-chapter-progress')){
-      const box=document.createElement('div');box.className='eju-chapter-progress';
-      const vals=[0,1,3,4].map(modulePercent),p=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
-      box.innerHTML=progressBar('Mức độ hoàn thành chương',p);
-      head.insertAdjacentElement('afterend',box);
-    }
+    const grid=root.querySelector('.chapter-module-grid');
+    if(!head||!grid)return;
+
+    const cards=[...grid.querySelectorAll('.chapter-module-card')];
+    if(!cards.length)return;
+
+    // Clear only this demo's previous decoration to make repeated chapter opens safe.
+    head.querySelector('.eju-chapter-progress-v34')?.remove();
+    cards.forEach(c=>{c.querySelector('.eju-module-progress-v34')?.remove();c.querySelector('.eju-module-no-progress-v34')?.remove();});
+
+    const chapterIndex=Number(window.cIndex||0);
+    const chapterPct=demoChapterPct[chapterIndex]??0;
+    head.insertAdjacentHTML('beforeend',bar('Mức độ hoàn thành chương',chapterPct,'eju-chapter-progress-v34'));
+
+    cards.forEach((card,i)=>{
+      const vn=card.querySelector('.module-vn');
+      const action=card.querySelector('.module-action');
+      if(i===2){
+        const no=document.createElement('div');
+        no.className='eju-module-no-progress-v34';
+        no.textContent='Không tính vào tiến độ học tập';
+        (action||card).before(no);
+        return;
+      }
+      const pct=demoModulePct[i]??0;
+      const holder=document.createElement('div');
+      holder.innerHTML=bar('Mức độ hoàn thành',pct,'eju-module-progress-v34');
+      (vn||action||card).insertAdjacentElement('afterend',holder.firstElementChild);
+    });
   }
-  function scheduleDecorate(){window.setTimeout(decorateLegacyModulePage,180);window.setTimeout(decorateLegacyModulePage,650);}
-  const oldOpen=window.openChapter;
-  if(typeof oldOpen==='function')window.openChapter=function(){const r=oldOpen.apply(this,arguments);scheduleDecorate();return r;};
-  const oldDbOpen=window.ejuStudentOpenChapter;
-  if(typeof oldDbOpen==='function')window.ejuStudentOpenChapter=async function(){const r=await oldDbOpen.apply(this,arguments);scheduleDecorate();return r;};
-  // Không dùng MutationObserver: tránh vòng lặp tự kích hoạt khi chèn thanh tiến độ.
+
+  const originalOpenChapter=window.openChapter;
+  if(typeof originalOpenChapter==='function'){
+    window.openChapter=function(){
+      const result=originalOpenChapter.apply(this,arguments);
+      window.setTimeout(decorateChapterDemo,0);
+      return result;
+    };
+  }
+  // Also decorate the currently visible chapter if the file is opened directly there.
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.setTimeout(decorateChapterDemo,0),{once:true});
+  else window.setTimeout(decorateChapterDemo,0);
 })();
 </script>
 

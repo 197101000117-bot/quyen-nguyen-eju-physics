@@ -5981,6 +5981,8 @@ main#app {
 .eju-v38-landing-meter .eju-v38-meter-fill{background:linear-gradient(90deg,#91d2ae,#49a37b)}
 .course-tile .tile-label{max-width:74%!important}
 @media(max-width:760px){.eju-v38-landing-meter .eju-v38-meter{padding:6px 7px;margin-top:6px}.eju-v38-landing-meter .eju-v38-meter-head{font-size:9px}}
+
+.eju-v38-diagnostic{margin:10px 0 14px;padding:10px 13px;border:1px solid #e9c9a7;border-radius:10px;background:#fff8ef;color:#875323;font-size:12px;line-height:1.5}
 </style>
 <script id="eju-progress-v38-runtime">
 (function(){
@@ -6236,7 +6238,7 @@ main#app {
     if(isPhysics){
       // The illustrated Physics home has five actual study-topic tiles and a separate
       // sixth EJU past-paper tile. Only the first N tiles map to database chapters.
-      cards=[...root.querySelectorAll('.course-grid .course-tile')].slice(0,chapterList.length);
+      cards=[...root.querySelectorAll('.course-grid .course-tile, .course-grid .course-card')].slice(0,chapterList.length);
     }else{
       cards=[...root.querySelectorAll('.eju-student-chapter')];
     }
@@ -6300,8 +6302,33 @@ main#app {
     if(chapter?.id&&(root.querySelector('.chapter-list')||root.querySelector('.eju-student-lesson-list'))){decorateChapterPage38(data);return;}
     decorateSubjectPage38(data);
   }
+  function showProgressDiagnostic38(message){
+    const root=document.getElementById('app');if(!root)return;
+    let box=root.querySelector('.eju-v38-diagnostic');
+    if(!box){box=document.createElement('div');box.className='eju-v38-diagnostic';const head=root.querySelector('.chapter-head,.hero');if(head)head.insertAdjacentElement('afterend',box);else root.prepend(box);}
+    box.textContent='Chưa tải được thanh tiến độ: '+String(message||'Không rõ lỗi')+'. Hãy gửi ảnh thông báo này để kiểm tra đúng lỗi.';
+  }
+  function clearProgressDiagnostic38(){
+    document.getElementById('app')?.querySelector('.eju-v38-diagnostic')?.remove();
+  }
   function scheduleDecorate38(){
-    window.setTimeout(async()=>{try{const d=await loadProgress38();await decorateCurrentView38(d);}catch(e){console.warn('EJU V38 meter:',e.message||e);}},180);
+    window.setTimeout(async()=>{
+      try{
+        const d=await loadProgress38();
+        if(!d.subjects.length){
+          const current=String(window.__ejuSelectedSubjectId||publicHome?.activeSubjectId||'');
+          if(current)showProgressDiagnostic38('RPC danh mục trả về 0 môn được phép xem');
+          return;
+        }
+        await decorateCurrentView38(d);
+        clearProgressDiagnostic38();
+      }catch(e){
+        console.error('EJU V38 progress render failed:',e);
+        const root=document.getElementById('app');
+        if(root&&(root.querySelector('.course-grid')||root.querySelector('.chapter-list')||root.querySelector('.chapter-module-grid')))
+          showProgressDiagnostic38(e?.message||e);
+      }
+    },220);
   }
   function wrapNav38(name,kind){
     const old=window[name];if(typeof old!=='function'||old.__ejuV38Wrapped)return;
@@ -6335,6 +6362,41 @@ main#app {
   wrapNav38('openChapter','lesson');
   wrapNav38('ejuStudentOpenLesson','lesson');
   wrapNav38('ejuStudentBackToLesson','lesson');
+
+  // Backup navigation hook: watch only route identity, never meter nodes.
+  // This covers legacy and Supabase course pages even when another script wraps navigation later.
+  function routeSignature38(){
+    const root=document.getElementById('app');if(!root)return '';
+    const title=root.querySelector('.chapter-head h1,.hero h1,.chapter-head-copy h1')?.textContent?.trim()||'';
+    return [
+      String(window.__ejuSelectedSubjectId||publicHome?.activeSubjectId||''),
+      String(window.__ejuCurrentDbChapter?.id||''),
+      String(window.__ejuCurrentDbLesson?.id||''),
+      title,
+      root.querySelectorAll('.course-grid .course-tile').length,
+      root.querySelectorAll('.chapter-list .chapter-row,.eju-student-lesson-list .chapter-row').length,
+      root.querySelectorAll('.chapter-module-grid .chapter-module-card').length
+    ].join('|');
+  }
+  const progressApp38=document.getElementById('app');
+  if(progressApp38&&!window.__ejuProgressObserver38){
+    let lastRoute='';
+    let routeTimer=null;
+    const checkRoute=()=>{
+      const signature=routeSignature38();
+      if(signature&&signature!==lastRoute){
+        lastRoute=signature;
+        scheduleDecorate38();
+      }
+    };
+    const observer=new MutationObserver(()=>{
+      if(routeTimer)clearTimeout(routeTimer);
+      routeTimer=setTimeout(checkRoute,100);
+    });
+    observer.observe(progressApp38,{childList:true,subtree:true});
+    window.__ejuProgressObserver38=observer;
+    window.setTimeout(checkRoute,350);
+  }
 
   // Legacy Physics Ch.1 built-in formula marks (seven curated formulas).
   const oldFormulaMark=window.ejuCh1FormulaSetMark;
@@ -6464,6 +6526,8 @@ main#app {
   }
   window.ejuShowProgressV38=function(){return adminAccess?showAdminProgress38():showStudentProgress38();};
   window.showProgress=window.ejuShowProgressV38;
+  window.setTimeout(scheduleDecorate38,500);
+  window.setTimeout(scheduleDecorate38,1500);
 
   // Import existing progress data when the student visits the dashboard; newly changed
   // CMS marks are synced immediately by the patched persist() methods above.

@@ -6383,7 +6383,7 @@ main#app {
     if(!force&&progressCache&&Date.now()-progressCacheAt<12000)return progressCache;
     if(progressLoadPromise)return progressLoadPromise;
     progressLoadPromise=(async()=>{
-      const catalog=await sb.rpc('eju_get_progress_catalog_v38');
+      const catalog=await sb.rpc('eju_get_progress_catalog_v387');
       if(catalog.error)throw catalog.error;
       let subjects=buildTree38(catalog.data||[]);
       await migrateLocalMarks38(subjects);
@@ -6678,20 +6678,99 @@ main#app {
       return `<div class="eju-v38-review-row"><div><b>${esc38(r.item_title|| (wrong?'Câu trắc nghiệm':'Nội dung cần ôn'))}</b><div class="eju-v38-review-meta">${esc38(subject?.name_vi||'')} · ${esc38(chapter?.title_vi||'')} · ${esc38(lesson?.title_vi||'')} · ${esc38(TYPE_LABEL[r.content_type]||r.content_type)}</div></div><button class="eju-v38-review-btn" onclick="ejuStudentOpenLesson('${esc38(r.lesson_id)}')">Mở bài</button></div>`;
     }).join('');
   }
+  function renderChapterReviewItem38(row,data,isWrong=false){
+    const lesson=lessonById38(data,row.lesson_id);
+    const type=TYPE_LABEL[row.content_type]||row.content_type||'Nội dung';
+    return `<div class="eju-v387-review-item">
+      <div class="eju-v387-review-copy">
+        <b>${esc38(row.item_title||(isWrong?'Câu trắc nghiệm':'Nội dung cần ôn'))}</b>
+        <small>${esc38(lesson?.title_vi||lesson?.title_jp||'Bài học')} · ${esc38(type)}</small>
+      </div>
+      <button class="eju-v38-review-btn" onclick="ejuStudentOpenLesson('${esc38(row.lesson_id)}')">Mở bài</button>
+    </div>`;
+  }
+  function renderChapterProgressAccordion38(chapter,data){
+    const review=(data.review||[]).filter(r=>String(r.chapter_id)===String(chapter.id));
+    const wrong=(data.wrong||[]).filter(r=>String(r.chapter_id)===String(chapter.id));
+    const pct=chapter.metrics?.pct;
+    const value=pct===null||pct===undefined?null:Math.max(0,Math.min(100,Number(pct)||0));
+    const label=value===null?'—':value+'%';
+    const detail=chapter.metrics?.assessable
+      ? `${chapter.metrics.complete}/${chapter.metrics.total} bài hoàn thành`
+      : 'Chưa có nội dung đánh giá';
+    const reviewHtml=review.length
+      ? review.map(r=>renderChapterReviewItem38(r,data,false)).join('')
+      : '<p class="eju-v387-empty-note">Không có từ vựng, công thức hoặc câu dịch cần ôn trong chương này.</p>';
+    const wrongHtml=wrong.length
+      ? wrong.map(r=>renderChapterReviewItem38(r,data,true)).join('')
+      : '<p class="eju-v387-empty-note">Chưa có câu trắc nghiệm sai được ghi nhận trong chương này.</p>';
+    return `<details class="eju-v387-chapter">
+      <summary class="eju-v387-chapter-summary">
+        <div class="eju-v387-chapter-title-row">
+          <b>${esc38(chapter.title_vi||chapter.title_jp||'Chương học')}</b>
+          <strong>${label}</strong>
+          <span class="eju-v387-chevron">⌄</span>
+        </div>
+        <div class="eju-v387-track"><span style="width:${value??0}%"></span></div>
+        <div class="eju-v387-chapter-meta">
+          <span>${esc38(detail)}</span>
+          <span>${review.length} nội dung cần ôn · ${wrong.length} câu sai</span>
+        </div>
+      </summary>
+      <div class="eju-v387-chapter-body">
+        <section class="eju-v387-review-section">
+          <h4>Kiến thức chưa thuộc / cần ôn <span>${review.length}</span></h4>
+          ${reviewHtml}
+        </section>
+        <section class="eju-v387-review-section">
+          <h4>Bài tập làm sai <span>${wrong.length}</span></h4>
+          ${wrongHtml}
+        </section>
+      </div>
+    </details>`;
+  }
   async function showStudentProgress38(){
     const root=document.getElementById('app');setNavActive('');
-    root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Tổng quan môn học, chương học và những nội dung em cần ôn lại.</p></div><div class="card">Đang tải dữ liệu học tập…</div>`;
+    root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Theo dõi các môn đã được duyệt, phần trăm từng chương và kiến thức cần ôn.</p></div><div class="card">Đang tải dữ liệu học tập…</div>`;
     try{
       const data=await loadProgress38();
-      if(!data.subjects.length){root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Các môn em đã đăng ký và được cấp quyền.</p></div><div class="eju-v38-empty">Tài khoản chưa có môn học nào được cấp quyền, hoặc môn học chưa có nội dung có thể đánh giá.</div>`;return;}
-      const subjectsHtml=data.subjects.map(s=>{
-        const chapters=s.chapters.map(c=>`<div class="eju-v38-chapter-summary">${meter38(c.title_vi||c.title_jp||'Chương',c.metrics?.pct,c.metrics?.assessable?`${c.metrics.complete}/${c.metrics.total} bài hoàn thành`:'Chưa có nội dung đánh giá')}</div>`).join('');
-        return `<section class="eju-v38-subject-card"><div class="eju-v38-subject-head"><div><div class="eju-v38-subject-name">${esc38(s.name_vi||s.name_jp||'Môn học')}</div><div class="small">${esc38(s.name_jp||'')}</div></div><div class="eju-v38-subject-pct">${s.metrics?.pct===null||s.metrics?.pct===undefined?'—':s.metrics.pct+'%'}</div></div>${meter38('Tiến độ môn học',s.metrics?.pct,s.metrics?.assessable?`${s.metrics.complete}/${s.metrics.total} chương hoàn thành`:'Chưa có nội dung đánh giá') }<div class="eju-v38-chapter-summary-list">${chapters}</div></section>`;
+      const approvedSubjects=(data.subjects||[]).filter(s=>s&&s.id&&!s.lock_all);
+      if(!approvedSubjects.length){
+        root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Các môn học đã được Admin duyệt và cấp quyền.</p></div><div class="eju-v38-empty">Tài khoản hiện chưa có môn học nào được duyệt. Khi Admin cấp quyền môn học, tiến độ sẽ tự xuất hiện tại đây.</div>`;
+        return;
+      }
+      const subjectHtml=approvedSubjects.map(subject=>{
+        const chapterHtml=(subject.chapters||[]).filter(c=>!c.lock_all).map(ch=>renderChapterProgressAccordion38(ch,data)).join('');
+        const pct=subject.metrics?.pct;
+        const value=pct===null||pct===undefined?null:Math.max(0,Math.min(100,Number(pct)||0));
+        const count=subject.metrics?.assessable
+          ? `${subject.metrics.complete}/${subject.metrics.total} chương hoàn thành`
+          : 'Chưa có nội dung đánh giá';
+        return `<section class="eju-v387-subject">
+          <header class="eju-v387-subject-head">
+            <div class="eju-v387-subject-name">${esc38(subject.name_vi||subject.name_jp||'Môn học')}</div>
+            <div class="eju-v387-subject-pct">${value===null?'—':value+'%'}</div>
+          </header>
+          <div class="eju-v387-subject-meter">
+            <div class="eju-v387-subject-meter-head"><span>Tiến độ môn học</span><b>${value===null?'—':value+'%'}</b></div>
+            <div class="eju-v387-track"><span style="width:${value??0}%"></span></div>
+            <small>${esc38(count)}</small>
+          </div>
+          <div class="eju-v387-chapter-list">
+            ${chapterHtml||'<p class="eju-v387-empty-note">Môn học chưa có chương được mở để theo dõi tiến độ.</p>'}
+          </div>
+        </section>`;
       }).join('');
-      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Tổng quan môn học, chương học và những nội dung em cần ôn lại.</p></div><div class="eju-v38-progress-dashboard">${subjectsHtml}<section class="eju-v38-list-card"><h3>Kiến thức cần ôn lại <span class="small">(${data.review.length})</span></h3>${renderReviewRows38(data.review,data)||'<p class="vn">Hiện không có từ vựng, công thức hoặc câu dịch nào được đánh dấu cần ôn.</p>'}</section><section class="eju-v38-list-card"><h3>Bài tập đã làm sai <span class="small">(${data.wrong.length})</span></h3>${renderReviewRows38(data.wrong,data,true)||'<p class="vn">Chưa có câu trắc nghiệm sai được ghi nhận.</p>'}</section></div>`;
+      const totalReview=(data.review||[]).length;
+      const totalWrong=(data.wrong||[]).length;
+      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button>
+        <div class="hero"><h1>Tiến độ học tập</h1><p>Chọn chương để xem kiến thức chưa thuộc, nội dung cần ôn và bài tập làm sai.</p>
+          <div class="eju-v387-overview-count"><span>${totalReview} nội dung cần ôn</span><i></i><span>${totalWrong} câu làm sai</span></div>
+        </div>
+        <div class="eju-v387-dashboard">${subjectHtml}</div>`;
     }catch(e){
-      console.error('EJU learner progress V38',e);
-      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Tổng quan môn học và kiến thức cần ôn lại.</p></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu tiến độ.</b><p class="vn">${esc38(e.message||e)}</p><p class="vn">Kiểm tra 3 RPC V38 đã tồn tại trong đúng Supabase project và tài khoản có quyền đọc môn học chưa.</p></div>`;
+      console.error('EJU learner progress V38.7',e);
+      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Các môn học đã được duyệt và kiến thức cần ôn.</p></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu tiến độ.</b><p class="vn">${esc38(e.message||e)}</p></div>`;
     }
   }
   async function showAdminProgress38(){
@@ -6699,7 +6778,7 @@ main#app {
     root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Quản lý tiến độ học sinh</h1><p>Tổng quan phần trăm từng môn; bấm tên học sinh để xem chương.</p></div><div class="card">Đang tổng hợp dữ liệu…</div>`;
     try{
       const [roster,catalog,grants,progress]=await Promise.all([
-        sb.rpc('eju_admin_list_students'),sb.rpc('eju_get_progress_catalog_v38'),
+        sb.rpc('eju_admin_list_students'),sb.rpc('eju_get_progress_catalog_v387'),
         sb.from('eju_student_subject_access').select('email,subject_id,status'),sb.from('eju_learning_progress').select('*')
       ]);
       for(const r of [roster,catalog,grants,progress])if(r.error)throw r.error;
@@ -6793,6 +6872,53 @@ main#app {
   #app .eju-formula-choice{grid-template-columns:32px minmax(0,1fr)!important;gap:8px!important;min-height:64px!important;padding:9px!important}
   #app .eju-formula-choice>span:first-child{width:28px!important;height:28px!important}
   #app .eju-formula-choice-math{font-size:15px!important}
+}
+</style>
+
+
+<style id="eju-progress-v387-approved-chapter-accordion">
+.eju-v387-dashboard{display:grid;gap:14px;margin:8px 0 24px}
+.eju-v387-subject{background:#fff;border:1px solid #dce8eb;border-radius:16px;padding:16px 18px;box-shadow:0 3px 12px rgba(28,65,84,.045)}
+.eju-v387-subject-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.eju-v387-subject-name{font-size:18px;font-weight:800;color:#244b65}
+.eju-v387-subject-pct{font-size:22px;font-weight:850;color:#388365;font-variant-numeric:tabular-nums}
+.eju-v387-subject-meter{background:#f3f8f5;border:1px solid #e1ece6;border-radius:11px;padding:10px 12px;margin-bottom:12px}
+.eju-v387-subject-meter-head{display:flex;justify-content:space-between;gap:10px;color:#607a89;font-size:11px;font-weight:700}
+.eju-v387-subject-meter-head b{color:#368262;font-size:13px}
+.eju-v387-subject-meter small{display:block;margin-top:6px;color:#80929a;font-size:10px}
+.eju-v387-track{height:7px;background:#e2ebea;border-radius:99px;overflow:hidden;margin-top:7px}
+.eju-v387-track>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#83c39e,#378665)}
+.eju-v387-chapter-list{display:grid;gap:8px}
+.eju-v387-chapter{border:1px solid #e0e9e9;border-radius:12px;background:#fff;overflow:hidden}
+.eju-v387-chapter>summary{list-style:none;cursor:pointer}
+.eju-v387-chapter>summary::-webkit-details-marker{display:none}
+.eju-v387-chapter-summary{padding:12px 14px;background:#fbfdfc}
+.eju-v387-chapter[open]>.eju-v387-chapter-summary{background:#f3f8f6;border-bottom:1px solid #e3ece8}
+.eju-v387-chapter-title-row{display:flex;align-items:center;gap:12px}
+.eju-v387-chapter-title-row>b{flex:1;min-width:0;color:#31576d;font-size:13px;font-weight:750}
+.eju-v387-chapter-title-row>strong{color:#347e60;font-size:15px;font-weight:850;font-variant-numeric:tabular-nums}
+.eju-v387-chevron{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#eaf2ee;color:#477b64;font-size:17px;transition:transform .15s}
+.eju-v387-chapter[open] .eju-v387-chevron{transform:rotate(180deg)}
+.eju-v387-chapter-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;color:#83939b;font-size:10px}
+.eju-v387-chapter-body{padding:12px 14px 14px;background:#fff}
+.eju-v387-review-section+ .eju-v387-review-section{margin-top:14px;padding-top:12px;border-top:1px solid #edf1f1}
+.eju-v387-review-section h4{display:flex;align-items:center;gap:8px;margin:0 0 7px;color:#31566c;font-size:12px;font-weight:800}
+.eju-v387-review-section h4 span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#edf5f1;color:#397b5d;font-size:10px}
+.eju-v387-review-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f0f3f3}
+.eju-v387-review-item:last-child{border-bottom:0}
+.eju-v387-review-copy{flex:1;min-width:0}
+.eju-v387-review-copy>b{display:block;color:#294d63;font-size:12px;line-height:1.4}
+.eju-v387-review-copy>small{display:block;margin-top:3px;color:#81919a;font-size:10px}
+.eju-v387-empty-note{margin:4px 0 0;color:#8a999e;font-size:11px}
+.eju-v387-overview-count{display:flex;align-items:center;gap:10px;margin-top:9px;color:#6b8390;font-size:11px;font-weight:650}
+.eju-v387-overview-count>i{display:block;width:4px;height:4px;border-radius:50%;background:#9aadb4}
+@media(max-width:760px){
+ .eju-v387-subject{padding:12px}
+ .eju-v387-subject-name{font-size:15px}
+ .eju-v387-chapter-summary{padding:10px}
+ .eju-v387-chapter-meta{align-items:flex-start;flex-direction:column;gap:3px}
+ .eju-v387-chapter-body{padding:10px}
+ .eju-v387-review-item{align-items:flex-start}
 }
 </style>
 

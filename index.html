@@ -5969,6 +5969,18 @@ main#app {
 .eju-v38-admin-table details summary{cursor:pointer;white-space:normal;color:#244a64}
 .eju-v38-admin-table details .eju-v38-admin-detail{min-width:260px;white-space:normal;padding:10px 0}
 @media(max-width:760px){.chapter-module-card .eju-v38-meter{width:calc(100% - 20px);margin:8px 10px 0;padding:8px}.chapter-row .eju-v38-lesson-meter{max-width:100%}.eju-v38-subject-card,.eju-v38-list-card{padding:13px}}
+
+.eju-v38-landing-meter .eju-v38-meter{
+  width:100%;margin:9px 0 2px;padding:7px 9px;
+  background:rgba(7,31,52,.62);border:1px solid rgba(255,255,255,.25);
+  border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.12)
+}
+.eju-v38-landing-meter .eju-v38-meter-head{color:#f2f8fc;font-size:10px}
+.eju-v38-landing-meter .eju-v38-meter-head strong{color:#fff;font-size:11px}
+.eju-v38-landing-meter .eju-v38-meter-track{height:5px;background:rgba(255,255,255,.25);margin-top:5px}
+.eju-v38-landing-meter .eju-v38-meter-fill{background:linear-gradient(90deg,#91d2ae,#49a37b)}
+.course-tile .tile-label{max-width:74%!important}
+@media(max-width:760px){.eju-v38-landing-meter .eju-v38-meter{padding:6px 7px;margin-top:6px}.eju-v38-landing-meter .eju-v38-meter-head{font-size:9px}}
 </style>
 <script id="eju-progress-v38-runtime">
 (function(){
@@ -6214,18 +6226,33 @@ main#app {
   }
   async function decorateSubjectPage38(data){
     const root=document.getElementById('app');if(!root)return;
-    const currentSubjectId=String(window.__ejuSelectedSubjectId||'');
-    const chapterList=currentSubjectId?data.chapters.filter(x=>String(x.subject_id)===currentSubjectId):data.chapters;
-    const cards=[...root.querySelectorAll('.eju-student-chapter, .course-grid .course-tile')];
+    const currentSubjectId=String(window.__ejuSelectedSubjectId||publicHome?.activeSubjectId||localStorage.getItem('eju_student_subject_id')||'');
+    if(!currentSubjectId)return;
+    const subject=subjectById38(data,currentSubjectId);
+    if(!subject)return;
+    const chapterList=(subject.chapters||[]).filter(x=>!x.lock_all);
+    const isPhysics=subject.slug==='physics'||(typeof window.ejuIsPhysicsLandingTemplate==='function'&&window.ejuIsPhysicsLandingTemplate(subject.slug));
+    let cards=[];
+    if(isPhysics){
+      // The illustrated Physics home has five actual study-topic tiles and a separate
+      // sixth EJU past-paper tile. Only the first N tiles map to database chapters.
+      cards=[...root.querySelectorAll('.course-grid .course-tile')].slice(0,chapterList.length);
+    }else{
+      cards=[...root.querySelectorAll('.eju-student-chapter')];
+    }
     cards.forEach((card,index)=>{
-      const id=card.dataset.ejuChapterId||card.getAttribute('data-eju-chapter-id');
+      const id=card.dataset.ejuChapterId||card.getAttribute('data-eju-chapter-id')||card.getAttribute('onclick')?.match(/ejuStudentOpenChapter\(['\"]([^'\"]+)/)?.[1];
       let chapter=id?chapterById38(data,id):null;
-      if(!chapter&&cards.length===chapterList.length)chapter=chapterList[index];
+      if(!chapter&&index<chapterList.length)chapter=chapterList[index];
       if(!chapter)return;
+      card.dataset.ejuChapterId=String(chapter.id);
       card.querySelector('.eju-v38-chapter-meter')?.remove();
       const target=card.querySelector('.chapter-copy')||card.querySelector('.tile-label')||card;
-      const wrap=document.createElement('div');wrap.className='eju-v38-chapter-meter';wrap.innerHTML=meter38('Hoàn thành chương',chapter.metrics?.pct,chapter.metrics?.assessable?`${chapter.metrics.complete}/${chapter.metrics.total} bài hoàn thành`:'Chưa có nội dung được đánh giá');
-      target.appendChild(wrap);
+      const wrap=document.createElement('div');
+      wrap.className='eju-v38-chapter-meter'+(isPhysics?' eju-v38-landing-meter':'');
+      wrap.innerHTML=meter38('Hoàn thành chương',chapter.metrics?.pct,chapter.metrics?.assessable?`${chapter.metrics.complete}/${chapter.metrics.total} bài hoàn thành`:'Chưa có nội dung được đánh giá');
+      const tileGo=target.querySelector?.('.tile-go');
+      if(isPhysics&&tileGo)tileGo.insertAdjacentElement('beforebegin',wrap);else target.appendChild(wrap);
     });
   }
   function decorateChapterPage38(data){
@@ -6279,7 +6306,24 @@ main#app {
   function wrapNav38(name,kind){
     const old=window[name];if(typeof old!=='function'||old.__ejuV38Wrapped)return;
     const wrapped=function(){
-      const r=old.apply(this,arguments);
+      const args=arguments;
+      const chapter=window.__ejuCurrentDbChapter;
+      const legacyPart=Number(window.__ejuLegacyPhysicsPartIndex);
+      if(chapter?.id&&chapter.subject_id&&Number.isInteger(legacyPart)){
+        if(name==='openPart'&&Number(args[0])===legacyPart){
+          window.__ejuCurrentDbLesson=null;
+          window.__ejuLegacyLessonIndex=-1;
+        }
+        if(name==='openChapter'&&Number(args[0])===legacyPart){
+          const lessonIndex=Number(args[1]);
+          const list=Array.isArray(window.__ejuDbLessonsForCurrentChapter)?[...window.__ejuDbLessonsForCurrentChapter]:[];
+          list.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+          const lesson=list.find(x=>Number(x.sort_order)===lessonIndex+1)||list[lessonIndex]||null;
+          window.__ejuCurrentDbLesson=lesson;
+          window.__ejuLegacyLessonIndex=lesson?lessonIndex:-1;
+        }
+      }
+      const r=old.apply(this,args);
       if(r&&typeof r.then==='function')return r.finally(scheduleDecorate38);
       scheduleDecorate38();return r;
     };
@@ -6382,7 +6426,7 @@ main#app {
       root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Tổng quan môn học, chương học và những nội dung em cần ôn lại.</p></div><div class="eju-v38-progress-dashboard">${subjectsHtml}<section class="eju-v38-list-card"><h3>Kiến thức cần ôn lại <span class="small">(${data.review.length})</span></h3>${renderReviewRows38(data.review,data)||'<p class="vn">Hiện không có từ vựng, công thức hoặc câu dịch nào được đánh dấu cần ôn.</p>'}</section><section class="eju-v38-list-card"><h3>Bài tập đã làm sai <span class="small">(${data.wrong.length})</span></h3>${renderReviewRows38(data.wrong,data,true)||'<p class="vn">Chưa có câu trắc nghiệm sai được ghi nhận.</p>'}</section></div>`;
     }catch(e){
       console.error('EJU learner progress V38',e);
-      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Tổng quan môn học và kiến thức cần ôn lại.</p></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu tiến độ.</b><p class="vn">${esc38(e.message||e)}</p><p class="vn">Kiểm tra đã chạy EJU_PROGRESS_SUPABASE_MIGRATION_V38.sql trên đúng project Supabase chưa.</p></div>`;
+      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Tổng quan môn học và kiến thức cần ôn lại.</p></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu tiến độ.</b><p class="vn">${esc38(e.message||e)}</p><p class="vn">Kiểm tra 3 RPC V38 đã tồn tại trong đúng Supabase project và tài khoản có quyền đọc môn học chưa.</p></div>`;
     }
   }
   async function showAdminProgress38(){
@@ -6415,7 +6459,7 @@ main#app {
       root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Quản lý tiến độ học sinh</h1><p>Tổng quan phần trăm từng môn; bấm tên học sinh để xem tiến độ từng chương.</p></div><div class="card"><div class="small">${rows.length} học sinh có môn được cấp quyền.</div><div style="overflow:auto"><table class="eju-v38-admin-table">${tableHead}<tbody>${tableBody||`<tr><td colspan="${listedSubjects.length+1}">Chưa có dữ liệu tiến độ hoặc chưa cấp quyền môn.</td></tr>`}</tbody></table></div></div>`;
     }catch(e){
       console.error('EJU Admin progress V38',e);
-      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Quản lý tiến độ học sinh</h1></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu quản lý.</b><p class="vn">${esc38(e.message||e)}</p><p class="vn">Kiểm tra migration V38 và quyền Admin trên Supabase.</p></div>`;
+      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Quản lý tiến độ học sinh</h1></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu quản lý.</b><p class="vn">${esc38(e.message||e)}</p><p class="vn">Kiểm tra quyền Admin đọc eju_learning_progress và danh sách quyền môn học.</p></div>`;
     }
   }
   window.ejuShowProgressV38=function(){return adminAccess?showAdminProgress38():showStudentProgress38();};

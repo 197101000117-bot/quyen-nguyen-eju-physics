@@ -2229,7 +2229,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const groups=[physics.length?physics:(!source.length?physicsLegacy:[]),aux.length?aux:(!source.length?auxLegacy:[])];
     window.__ejuCh1CmsVocabSource=(items||[]);
     window.__ejuCh1CmsVocabSets=groups;
-    const lessonId=window.__ejuCurrentDbLesson?.id||'lesson';
+    const lessonId=window.ejuProgressLessonId38?.()||window.__ejuCurrentDbLesson?.id||window.__ejuStudentBackContext?.lessonId||'lesson';
     let saved={known:[],forgot:[]};
     try{saved=JSON.parse(localStorage.getItem('eju_vocab_progress_'+lessonId)||'{"known":[],"forgot":[]}')}catch(_){ }
     const known=new Set(saved.known||[]),forgot=new Set(saved.forgot||[]);
@@ -2255,7 +2255,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const backButton=`<button class="white back" onclick="${backAction}">${esc(backLabel)}</button>`;
     const allRows=(items||[]).filter(x=>x?.payload?._eju_legacy_clear_marker!==true).map(x=>({id:x.id,title:x.title||'',payload:x.payload||{}}));
     let rows=[...allRows],forgotReviewMode=false;
-    const lessonId=window.__ejuCurrentDbLesson?.id||'lesson';
+    const lessonId=window.ejuProgressLessonId38?.()||window.__ejuCurrentDbLesson?.id||window.__ejuStudentBackContext?.lessonId||'lesson';
     let index=0,flipped=false,quizMode=false,quizAnswered=false,quizChoice=-1;
     const storeKey='eju_vocab_progress_'+lessonId;
     let saved={known:[],forgot:[]};try{saved=JSON.parse(localStorage.getItem(storeKey)||'{"known":[],"forgot":[]}')}catch(_){}
@@ -2265,6 +2265,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const highlightVocabExample=(text,term)=>{const source=String(text??''),target=String(term??'');if(!target)return escV(source);if(source.includes(target)){const mark=`<span class="ch1fc-highlight" style="color:#075f9c!important;background:#d9efff!important;font-weight:800!important;text-decoration:underline!important;text-decoration-color:#1385bf!important;text-decoration-thickness:3px!important;text-underline-offset:4px!important;border-radius:4px;padding:0 2px">${escV(target)}</span>`;return source.split(target).map(escV).join(mark)}return escV(source)};
     const shuffleVocab=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x};
     function persist(){const state={known:[...known],forgot:[...forgot]};try{localStorage.setItem(storeKey,JSON.stringify(state))}catch(_){};window.ejuProgressSyncMarks?.('vocab',lessonId,allRows,state.known,state.forgot)}
+    // Pull saved marks back into Supabase when this deck is reopened.
+    window.setTimeout(()=>window.ejuProgressSyncMarks?.('vocab',lessonId,allRows,[...known],[...forgot]),0);
     function draw(){
       if(!rows.length){el().innerHTML=backButton+'<div class="card">Chưa có từ vựng trong bài này.</div>';return}
       const row=rows[index],p=row.payload||{};
@@ -2321,7 +2323,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const latex=row=>String(row?.payload?.latex||row?.payload?.formula_latex||row?.payload?.formula_tex||row?.payload?.formula||'').trim();
     const generalRows=allRows.filter(isGeneralRow);
     const rows=allRows.filter(x=>!isGeneralRow(x)&&latex(x));
-    const lessonId=window.__ejuCurrentDbLesson?.id||'lesson';
+    const lessonId=window.ejuProgressLessonId38?.()||window.__ejuCurrentDbLesson?.id||window.__ejuStudentBackContext?.lessonId||'lesson';
     const lessonName=window.__ejuCurrentDbLesson?.title_vi||'';
     let index=0,flipped=false,viewMode='list',quizAnswered=false,quizOptions=[],correctOption=-1;
     const storeKey='eju_formula_progress_'+lessonId;
@@ -2333,6 +2335,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const mathMarkup=row=>{const raw=String(latex(row)||'').replace(/\r\n?/g,'\n');if(!raw.trim())return '<div class=\"formula eju-formula-math\">Chưa nhập công thức</div>';const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean);return `<div class=\"formula eju-formula-math ${lines.length>1?'eju-formula-math-multiline':''}\">${lines.map(line=>`<div class=\"eju-formula-math-line\">\\[${escF(line)}\\]</div>`).join('')}</div>`};
     const generalTitle=row=>row?.title||row?.payload?.title||'Diễn giải chung';
     function persist(){const state={known:[...known],forgot:[...forgot]};try{localStorage.setItem(storeKey,JSON.stringify(state))}catch(_){};window.ejuProgressSyncMarks?.('formula',lessonId,rows,state.known,state.forgot)}
+    // Pull saved marks back into Supabase when this deck is reopened.
+    window.setTimeout(()=>window.ejuProgressSyncMarks?.('formula',lessonId,rows,[...known],[...forgot]),0);
     function typeset(){const root=el();if(window.MathJax?.typesetPromise){try{window.MathJax.typesetClear?.([root]);window.MathJax.typesetPromise([root]).catch(e=>console.warn('MathJax formula cards',e));}catch(e){console.warn(e)}}}
     function mark(id,remember){if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}persist()}
     function renderToolbar(){
@@ -5983,6 +5987,53 @@ main#app {
 @media(max-width:760px){.eju-v38-landing-meter .eju-v38-meter{padding:6px 7px;margin-top:6px}.eju-v38-landing-meter .eju-v38-meter-head{font-size:9px}}
 
 .eju-v38-diagnostic{margin:10px 0 14px;padding:10px 13px;border:1px solid #e9c9a7;border-radius:10px;background:#fff8ef;color:#875323;font-size:12px;line-height:1.5}
+
+/* V38.5 layout: progress is a full-width footer strip, not a small floating box. */
+.eju-v38-module-meter,.eju-v38-module-empty{
+  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+  align-self:stretch!important;flex:0 0 auto!important;box-sizing:border-box!important;
+  margin:4px 0 0!important;padding:0!important;
+}
+.chapter-module-card .eju-v38-module-meter .eju-v38-meter,
+.chapter-module-card .eju-v38-module-empty .eju-v38-meter{
+  display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  margin:0!important;padding:9px 11px!important;border-radius:10px!important;
+}
+.chapter-module-card .module-action{align-self:stretch!important;width:100%!important;margin-top:auto!important}
+.chapter-row .chapter-copy{flex:1 1 auto!important;min-width:0!important;width:100%!important}
+.chapter-row .eju-v38-lesson-meter{
+  display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  align-self:stretch!important;margin:8px 0 0!important;
+}
+.chapter-row .eju-v38-lesson-meter .eju-v38-meter{width:100%!important;margin:0!important;padding:7px 9px!important}
+.eju-student-chapter .eju-v38-chapter-meter{
+  display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  align-self:stretch!important;margin:auto 0 0!important;padding:0!important;
+}
+.eju-student-chapter .eju-v38-chapter-meter .eju-v38-meter{
+  width:100%!important;margin:0!important;padding:8px 10px!important;
+}
+.course-tile>.eju-v38-landing-meter{
+  position:absolute!important;left:16px!important;right:16px!important;bottom:42px!important;
+  z-index:3!important;width:auto!important;max-width:none!important;margin:0!important;
+  pointer-events:none!important;
+}
+.course-tile>.eju-v38-landing-meter .eju-v38-meter{
+  width:100%!important;margin:0!important;padding:8px 10px!important;
+  background:rgba(7,31,52,.76)!important;border:1px solid rgba(255,255,255,.35)!important;
+  backdrop-filter:blur(5px);
+}
+.eju-v38-module-meter .eju-v38-meter-head,
+.eju-v38-module-empty .eju-v38-meter-head{font-size:11px!important}
+.eju-v38-module-meter .eju-v38-meter-track,
+.eju-v38-module-empty .eju-v38-meter-track{height:7px!important}
+.eju-v38-save-notice{margin:8px 0 12px;padding:9px 12px;border:1px solid #e8c9a9;border-radius:10px;background:#fff8ef;color:#8a5520;font-size:12px;line-height:1.45}
+.eju-v38-save-notice.is-ok{border-color:#cce5d7;background:#f2faf5;color:#26734e}
+@media(max-width:760px){
+  .course-tile>.eju-v38-landing-meter{left:8px!important;right:8px!important;bottom:34px!important}
+  .course-tile>.eju-v38-landing-meter .eju-v38-meter{padding:6px 7px!important}
+  .eju-v38-module-meter,.eju-v38-module-empty{width:100%!important}
+}
 </style>
 <script id="eju-progress-v38-runtime">
 (function(){
@@ -5995,55 +6046,120 @@ main#app {
   const percent38=(done,total)=>total?Math.round(done/total*100):null;
   let progressCache=null,progressCacheAt=0,progressLoadPromise=null;
 
-  function currentContext38(){
-    const l=window.__ejuCurrentDbLesson||{},c=window.__ejuCurrentDbChapter||{};
-    return {subjectId:String(c.subject_id||''),chapterId:String(c.id||''),lessonId:String(l.id||'')};
+  function showProgressSaveNotice38(message,ok=false){
+    const root=document.getElementById('app');if(!root)return;
+    let note=root.querySelector('.eju-v38-save-notice');
+    if(!note){note=document.createElement('div');note.className='eju-v38-save-notice';const head=root.querySelector('.chapter-head,.hero');if(head)head.insertAdjacentElement('afterend',note);else root.prepend(note);}
+    note.classList.toggle('is-ok',!!ok);
+    note.textContent=ok?'Đã lưu tiến độ học tập.':'Chưa lưu được tiến độ: '+String(message||'Không rõ lỗi');
+    if(ok){const current=note;window.setTimeout(()=>{if(current.isConnected&&current.classList.contains('is-ok'))current.remove();},3500);}
   }
+  function resolveLessonContext38(preferredLessonId){
+    const wanted=String(preferredLessonId||'');
+    const directLesson=window.__ejuCurrentDbLesson||{};
+    const directChapter=window.__ejuCurrentDbChapter||{};
+    if(wanted&&String(directLesson.id||'')===wanted&&directChapter.id&&directChapter.subject_id){
+      return {subjectId:String(directChapter.subject_id),chapterId:String(directChapter.id),lessonId:wanted};
+    }
+    const back=window.__ejuStudentBackContext||{};
+    const backLesson=String(back.lessonId||'');
+    const backChapter=String(back.chapterId||'');
+    if(wanted&&backLesson===wanted&&backChapter&&progressCache?.subjects){
+      for(const s of progressCache.subjects)for(const c of s.chapters||[])if(String(c.id)===backChapter){
+        return {subjectId:String(s.id),chapterId:String(c.id),lessonId:wanted};
+      }
+    }
+    if(progressCache?.subjects){
+      for(const s of progressCache.subjects)for(const c of s.chapters||[])for(const l of c.lessons||[]){
+        if((wanted&&String(l.id)===wanted)||(!wanted&&String(l.id)===String(directLesson.id||''))){
+          return {subjectId:String(s.id),chapterId:String(c.id),lessonId:String(l.id)};
+        }
+      }
+    }
+    const saved=window.__ejuProgressContext38||{};
+    if((!wanted||String(saved.lessonId||'')===wanted)&&saved.subjectId&&saved.chapterId&&saved.lessonId){
+      return {subjectId:String(saved.subjectId),chapterId:String(saved.chapterId),lessonId:String(saved.lessonId)};
+    }
+    if(directLesson.id&&directChapter.id&&directChapter.subject_id){
+      return {subjectId:String(directChapter.subject_id),chapterId:String(directChapter.id),lessonId:String(directLesson.id)};
+    }
+    return null;
+  }
+  function currentContext38(preferredLessonId){
+    const ctx=resolveLessonContext38(preferredLessonId);
+    if(ctx)window.__ejuProgressContext38=ctx;
+    return ctx||{subjectId:'',chapterId:'',lessonId:String(preferredLessonId||'')};
+  }
+  window.ejuProgressLessonId38=function(){
+    const l=window.__ejuCurrentDbLesson||{};
+    const back=window.__ejuStudentBackContext||{};
+    const saved=window.__ejuProgressContext38||{};
+    return String(l.id||back.lessonId||saved.lessonId||'');
+  };
   async function saveOne38(row){
-    if(!sb||!sessionUser?.id)return false;
+    if(!sb||!sessionUser?.id){showProgressSaveNotice38('Phiên đăng nhập chưa sẵn sàng.');return false;}
     const r=await sb.rpc('eju_save_learning_progress_v38',{
       p_subject_id:String(row.subject_id),p_chapter_id:String(row.chapter_id),p_lesson_id:String(row.lesson_id),
       p_content_type:String(row.content_type),p_item_key:String(row.item_key),p_status:String(row.status),
       p_item_title:row.item_title||null,p_is_correct:typeof row.is_correct==='boolean'?row.is_correct:null,
       p_submitted_answer:row.submitted_answer||null
     });
-    if(r.error){console.warn('EJU V38 progress save:',r.error.message);return false;}
-    progressCache=null;return true;
+    if(r.error){console.warn('EJU V38 progress save:',r.error.message);showProgressSaveNotice38(r.error.message);return false;}
+    progressCache=null;showProgressSaveNotice38('',true);return true;
   }
   async function saveBatch38(rows){
-    if(!sb||!sessionUser?.id||!rows?.length)return true;
+    if(!sb||!sessionUser?.id){showProgressSaveNotice38('Phiên đăng nhập chưa sẵn sàng.');return false;}
+    if(!rows?.length)return true;
     const r=await sb.rpc('eju_save_learning_progress_batch_v38',{p_rows:rows.map(x=>({
       subject_id:String(x.subject_id),chapter_id:String(x.chapter_id),lesson_id:String(x.lesson_id),
       content_type:String(x.content_type),item_key:String(x.item_key),status:String(x.status),
       item_title:x.item_title||null,is_correct:typeof x.is_correct==='boolean'?x.is_correct:null,
       submitted_answer:x.submitted_answer||null
     }))});
-    if(r.error){console.warn('EJU V38 progress batch:',r.error.message);return false;}
-    progressCache=null;return true;
+    if(r.error){console.warn('EJU V38 progress batch:',r.error.message);showProgressSaveNotice38(r.error.message);return false;}
+    progressCache=null;showProgressSaveNotice38('',true);return true;
   }
   const markSyncCache38=new Map();
   window.ejuProgressSyncMarks=async function(type,lessonId,items,known,forgot){
-    const c=currentContext38();
-    if(!c.subjectId||!c.chapterId||String(c.lessonId)!==String(lessonId))return false;
+    let c=currentContext38(lessonId);
+    if(!c.subjectId||!c.chapterId||String(c.lessonId)!==String(lessonId)){
+      try{await loadProgress38(true);c=currentContext38(lessonId);}catch(e){showProgressSaveNotice38(e.message||e);return false;}
+    }
+    if(!c.subjectId||!c.chapterId||String(c.lessonId)!==String(lessonId)){
+      showProgressSaveNotice38('Không xác định được mã môn/chương/bài để lưu. Mã bài: '+String(lessonId||'(trống)'));
+      return false;
+    }
     const k=new Set((known||[]).map(String)),f=new Set((forgot||[]).map(String));
     const cacheKey=[String(sessionUser?.id||''),String(lessonId),String(type)].join('|');
     const current=new Map();
     (items||[]).forEach(item=>{
-      const id=String(item.id??'');
+      const id=String(item.id??item.item_key??'');
       if(k.has(id))current.set(id,{status:'known',title:item.title||TYPE_LABEL[type]});
       else if(f.has(id))current.set(id,{status:'forgot',title:item.title||TYPE_LABEL[type]});
     });
-    const previous=markSyncCache38.get(cacheKey),rows=[];
+    if(!sessionUser?.id||!sb){showProgressSaveNotice38('Chưa có phiên đăng nhập.');return false;}
+    let existing=[];
+    try{
+      const data=(progressCache&&progressCache.userId===String(sessionUser.id))?progressCache:await loadProgress38(true);
+      existing=(data.progress||[]).filter(r=>String(r.lesson_id)===String(lessonId)&&String(r.content_type)===String(type));
+    }catch(e){
+      console.warn('EJU V38 read before save:',e.message||e);
+      showProgressSaveNotice38(e.message||e);
+      return false;
+    }
+    const existingMap=new Map(existing.map(r=>[String(r.item_key),String(r.status)]));
+    const rows=[];
     for(const [id,value] of current){
-      if(!previous||previous.get(id)?.status!==value.status){
+      if(existingMap.get(id)!==value.status){
         rows.push({...c,content_type:type,item_key:id,status:value.status,item_title:value.title});
       }
     }
-    markSyncCache38.set(cacheKey,current);
-    if(!rows.length)return true;
+    if(!rows.length){markSyncCache38.set(cacheKey,current);showProgressSaveNotice38('',true);return true;}
     const ok=await saveBatch38(rows);
-    if(ok)refreshVisibleMeters38();
-    return ok;
+    if(!ok)return false;
+    markSyncCache38.set(cacheKey,current);
+    refreshVisibleMeters38();
+    return true;
   };
   window.ejuProgressRecordExercise=async function(itemId,isCorrect,answer){
     const c=currentContext38();
@@ -6195,6 +6311,32 @@ main#app {
     const ok=rows.length?await saveBatch38(rows):true;
     if(ok)localStorage.setItem(marker,'1');
   }
+  function hydrateLocalMarksFromDb38(subjects,progressRows){
+    const byLessonType=new Map();
+    for(const row of progressRows||[]){
+      if(!['formula','vocab'].includes(row.content_type)||!['known','forgot'].includes(row.status))continue;
+      const key=String(row.lesson_id)+'|'+String(row.content_type);
+      if(!byLessonType.has(key))byLessonType.set(key,new Map());
+      byLessonType.get(key).set(String(row.item_key),String(row.status));
+    }
+    for(const s of subjects||[])for(const c of s.chapters||[])for(const l of c.lessons||[]){
+      for(const type of ['formula','vocab']){
+        const key='eju_'+type+'_progress_'+String(l.id);
+        let local={known:[],forgot:[]};
+        try{local=JSON.parse(localStorage.getItem(key)||'{"known":[],"forgot":[]}')||local}catch(_){}
+        const known=new Set((local.known||[]).map(String)),forgot=new Set((local.forgot||[]).map(String));
+        const db=byLessonType.get(String(l.id)+'|'+type);
+        if(db)for(const [id,status] of db){
+          if(status==='known'){known.add(id);forgot.delete(id);}
+          else{forgot.add(id);known.delete(id);}
+        }
+        const valid=new Set((l.items||[]).filter(x=>x.item_type===type).map(x=>String(x.item_key)));
+        const next={known:[...known].filter(id=>valid.has(id)),forgot:[...forgot].filter(id=>valid.has(id))};
+        try{localStorage.setItem(key,JSON.stringify(next))}catch(_){}
+      }
+    }
+  }
+
   async function loadProgress38(force=false){
     if(!sb||!sessionUser?.id)throw new Error('Bạn cần đăng nhập để xem tiến độ học tập.');
     if(progressCache&&progressCache.userId!==String(sessionUser.id))progressCache=null;
@@ -6207,6 +6349,7 @@ main#app {
       await migrateLocalMarks38(subjects);
       const p=await sb.from('eju_learning_progress').select('*').eq('user_id',sessionUser.id);
       if(p.error)throw p.error;
+      hydrateLocalMarksFromDb38(subjects,p.data||[]);
       const data=calculate38(subjects,p.data||[]);
       progressCache=data;progressCache.userId=String(sessionUser.id);progressCacheAt=Date.now();return data;
     })();
@@ -6249,12 +6392,12 @@ main#app {
       if(!chapter)return;
       card.dataset.ejuChapterId=String(chapter.id);
       card.querySelector('.eju-v38-chapter-meter')?.remove();
-      const target=card.querySelector('.chapter-copy')||card.querySelector('.tile-label')||card;
       const wrap=document.createElement('div');
       wrap.className='eju-v38-chapter-meter'+(isPhysics?' eju-v38-landing-meter':'');
       wrap.innerHTML=meter38('Hoàn thành chương',chapter.metrics?.pct,chapter.metrics?.assessable?`${chapter.metrics.complete}/${chapter.metrics.total} bài hoàn thành`:'Chưa có nội dung được đánh giá');
-      const tileGo=target.querySelector?.('.tile-go');
-      if(isPhysics&&tileGo)tileGo.insertAdjacentElement('beforebegin',wrap);else target.appendChild(wrap);
+      // Physics image tiles use a bottom overlay; multi-subject chapter cards use
+      // a full-width footer below the title/entitlement label.
+      card.appendChild(wrap);
     });
   }
   function decorateChapterPage38(data){

@@ -2265,8 +2265,18 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const highlightVocabExample=(text,term)=>{const source=String(text??''),target=String(term??'');if(!target)return escV(source);if(source.includes(target)){const mark=`<span class="ch1fc-highlight" style="color:#075f9c!important;background:#d9efff!important;font-weight:800!important;text-decoration:underline!important;text-decoration-color:#1385bf!important;text-decoration-thickness:3px!important;text-underline-offset:4px!important;border-radius:4px;padding:0 2px">${escV(target)}</span>`;return source.split(target).map(escV).join(mark)}return escV(source)};
     const shuffleVocab=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x};
     function persist(){const state={known:[...known],forgot:[...forgot]};try{localStorage.setItem(storeKey,JSON.stringify(state))}catch(_){};window.ejuProgressSyncMarks?.('vocab',lessonId,allRows,state.known,state.forgot)}
-    // Pull saved marks back into Supabase when this deck is reopened.
-    window.setTimeout(()=>window.ejuProgressSyncMarks?.('vocab',lessonId,allRows,[...known],[...forgot]),0);
+    // Restore shared cloud state first, then upload any older local-only marks.
+    window.setTimeout(async()=>{
+      try{
+        const remote=await window.ejuProgressReadMarks38?.('vocab',lessonId);
+        if(remote?.length){
+          remote.forEach(r=>{const id=String(r.item_key);known.delete(id);forgot.delete(id);if(r.status==='known')known.add(id);else if(r.status==='forgot')forgot.add(id);});
+          try{localStorage.setItem(storeKey,JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(_){}
+          draw();
+        }
+      }catch(e){console.warn('Restore vocabulary marks:',e.message||e)}
+      await window.ejuProgressSyncMarks?.('vocab',lessonId,allRows,[...known],[...forgot]);
+    },120);
     function draw(){
       if(!rows.length){el().innerHTML=backButton+'<div class="card">Chưa có từ vựng trong bài này.</div>';return}
       const row=rows[index],p=row.payload||{};
@@ -2335,8 +2345,18 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const mathMarkup=row=>{const raw=String(latex(row)||'').replace(/\r\n?/g,'\n');if(!raw.trim())return '<div class=\"formula eju-formula-math\">Chưa nhập công thức</div>';const lines=raw.split('\n').map(x=>x.trim()).filter(Boolean);return `<div class=\"formula eju-formula-math ${lines.length>1?'eju-formula-math-multiline':''}\">${lines.map(line=>`<div class=\"eju-formula-math-line\">\\[${escF(line)}\\]</div>`).join('')}</div>`};
     const generalTitle=row=>row?.title||row?.payload?.title||'Diễn giải chung';
     function persist(){const state={known:[...known],forgot:[...forgot]};try{localStorage.setItem(storeKey,JSON.stringify(state))}catch(_){};window.ejuProgressSyncMarks?.('formula',lessonId,rows,state.known,state.forgot)}
-    // Pull saved marks back into Supabase when this deck is reopened.
-    window.setTimeout(()=>window.ejuProgressSyncMarks?.('formula',lessonId,rows,[...known],[...forgot]),0);
+    // Restore shared cloud state first, then upload any older local-only marks.
+    window.setTimeout(async()=>{
+      try{
+        const remote=await window.ejuProgressReadMarks38?.('formula',lessonId);
+        if(remote?.length){
+          remote.forEach(r=>{const id=String(r.item_key);known.delete(id);forgot.delete(id);if(r.status==='known')known.add(id);else if(r.status==='forgot')forgot.add(id);});
+          try{localStorage.setItem(storeKey,JSON.stringify({known:[...known],forgot:[...forgot]}))}catch(_){}
+          draw();
+        }
+      }catch(e){console.warn('Restore formula marks:',e.message||e)}
+      await window.ejuProgressSyncMarks?.('formula',lessonId,rows,[...known],[...forgot]);
+    },120);
     function typeset(){const root=el();if(window.MathJax?.typesetPromise){try{window.MathJax.typesetClear?.([root]);window.MathJax.typesetPromise([root]).catch(e=>console.warn('MathJax formula cards',e));}catch(e){console.warn(e)}}}
     function mark(id,remember){if(remember){known.add(id);forgot.delete(id)}else{forgot.add(id);known.delete(id)}persist()}
     function renderToolbar(){
@@ -6096,13 +6116,32 @@ main#app {
     const saved=window.__ejuProgressContext38||{};
     return String(l.id||back.lessonId||saved.lessonId||'');
   };
+  function normalizeProgressRow38(row){
+    const value=(snake,camel)=>row?.[snake]??row?.[camel]??'';
+    const normalized={
+      subject_id:String(value('subject_id','subjectId')).trim(),
+      chapter_id:String(value('chapter_id','chapterId')).trim(),
+      lesson_id:String(value('lesson_id','lessonId')).trim(),
+      content_type:String(value('content_type','contentType')).trim(),
+      item_key:String(value('item_key','itemKey')??'').trim(),
+      status:String(row?.status??'').trim(),
+      item_title:row?.item_title??row?.itemTitle??null,
+      is_correct:typeof row?.is_correct==='boolean'?row.is_correct:(typeof row?.isCorrect==='boolean'?row.isCorrect:null),
+      submitted_answer:row?.submitted_answer??row?.submittedAnswer??null
+    };
+    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const missing=['subject_id','chapter_id','lesson_id'].filter(k=>!uuid.test(normalized[k]));
+    if(missing.length)throw new Error('Thiếu hoặc sai mã UUID: '+missing.join(', ')+' (môn='+normalized.subject_id+', chương='+normalized.chapter_id+', bài='+normalized.lesson_id+')');
+    if(!normalized.content_type||!normalized.item_key||!normalized.status)throw new Error('Thiếu loại nội dung, mã mục hoặc trạng thái học.');
+    return normalized;
+  }
   async function saveOne38(row){
     if(!sb||!sessionUser?.id){showProgressSaveNotice38('Phiên đăng nhập chưa sẵn sàng.');return false;}
+    let x;try{x=normalizeProgressRow38(row)}catch(e){showProgressSaveNotice38(e.message);return false;}
     const r=await sb.rpc('eju_save_learning_progress_v38',{
-      p_subject_id:String(row.subject_id),p_chapter_id:String(row.chapter_id),p_lesson_id:String(row.lesson_id),
-      p_content_type:String(row.content_type),p_item_key:String(row.item_key),p_status:String(row.status),
-      p_item_title:row.item_title||null,p_is_correct:typeof row.is_correct==='boolean'?row.is_correct:null,
-      p_submitted_answer:row.submitted_answer||null
+      p_subject_id:x.subject_id,p_chapter_id:x.chapter_id,p_lesson_id:x.lesson_id,
+      p_content_type:x.content_type,p_item_key:x.item_key,p_status:x.status,
+      p_item_title:x.item_title,p_is_correct:x.is_correct,p_submitted_answer:x.submitted_answer
     });
     if(r.error){console.warn('EJU V38 progress save:',r.error.message);showProgressSaveNotice38(r.error.message);return false;}
     progressCache=null;showProgressSaveNotice38('',true);return true;
@@ -6110,15 +6149,16 @@ main#app {
   async function saveBatch38(rows){
     if(!sb||!sessionUser?.id){showProgressSaveNotice38('Phiên đăng nhập chưa sẵn sàng.');return false;}
     if(!rows?.length)return true;
-    const r=await sb.rpc('eju_save_learning_progress_batch_v38',{p_rows:rows.map(x=>({
-      subject_id:String(x.subject_id),chapter_id:String(x.chapter_id),lesson_id:String(x.lesson_id),
-      content_type:String(x.content_type),item_key:String(x.item_key),status:String(x.status),
-      item_title:x.item_title||null,is_correct:typeof x.is_correct==='boolean'?x.is_correct:null,
-      submitted_answer:x.submitted_answer||null
-    }))});
+    let normalized;try{normalized=rows.map(normalizeProgressRow38)}catch(e){showProgressSaveNotice38(e.message);return false;}
+    const r=await sb.rpc('eju_save_learning_progress_batch_v38',{p_rows:normalized});
     if(r.error){console.warn('EJU V38 progress batch:',r.error.message);showProgressSaveNotice38(r.error.message);return false;}
     progressCache=null;showProgressSaveNotice38('',true);return true;
   }
+  window.ejuProgressReadMarks38=async function(type,lessonId){
+    if(!sb||!sessionUser?.id||!lessonId)return null;
+    const data=await loadProgress38(true);
+    return (data.progress||[]).filter(r=>String(r.lesson_id)===String(lessonId)&&String(r.content_type)===String(type));
+  };
   const markSyncCache38=new Map();
   window.ejuProgressSyncMarks=async function(type,lessonId,items,known,forgot){
     let c=currentContext38(lessonId);
@@ -6541,6 +6581,26 @@ main#app {
     window.setTimeout(checkRoute,350);
   }
 
+  // Also sync the original static Physics Ch.1 formula controls to the same progress table.
+  if(typeof window.ejuCh1FormulaSetMark==='function'&&!window.ejuCh1FormulaSetMark.__ejuV386Wrapped){
+    const oldStaticFormulaMark=window.ejuCh1FormulaSetMark;
+    const wrappedStaticFormulaMark=function(index,state){
+      const result=oldStaticFormulaMark.apply(this,arguments);
+      const lessonId=window.ejuProgressLessonId38?.();
+      const c=currentContext38(lessonId);
+      const status=state==='known'?'known':'forgot';
+      if(c.subjectId&&c.chapterId&&c.lessonId){
+        saveOne38({...c,content_type:'formula',item_key:'legacy_formula_'+String(index),status,item_title:'Công thức '+(Number(index)+1)})
+          .then(ok=>{if(ok)refreshVisibleMeters38();});
+      }else{
+        showProgressSaveNotice38('Chưa xác định được bài học khi lưu công thức tĩnh.');
+      }
+      return result;
+    };
+    wrappedStaticFormulaMark.__ejuV386Wrapped=true;
+    window.ejuCh1FormulaSetMark=wrappedStaticFormulaMark;
+  }
+
   // Legacy Physics Ch.1 built-in formula marks (seven curated formulas).
   const oldFormulaMark=window.ejuCh1FormulaSetMark;
   if(typeof oldFormulaMark==='function'&&!oldFormulaMark.__ejuV38Wrapped){
@@ -6678,6 +6738,63 @@ main#app {
   // Translation self-assessment on CMS content is displayed only after answer is revealed.
 })();
 </script>
+
+
+<style id="eju-progress-v38-6-formula-ui">
+/* Study summary and actions become a compact panel below the chapter heading. */
+#app .chapter-head .eju-study-status{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;
+  justify-content:space-between!important;flex-wrap:wrap!important;gap:10px 16px!important;
+  width:100%!important;margin:14px 0 2px!important;padding:12px 14px!important;
+  border:1px solid #d8e8e1!important;border-radius:13px!important;
+  background:#f7fbf8!important;color:#31566b!important;
+}
+#app .eju-study-status>b{display:block!important;flex:0 1 220px!important;margin:0!important;
+  color:#31566b!important;font-size:14px!important;font-weight:750!important;line-height:1.45}
+#app .eju-study-toolbar{display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex:1 1 520px!important;gap:8px!important;margin:0!important}
+#app .eju-study-toolbar button{flex:0 1 auto!important;min-height:38px!important;padding:8px 12px!important;
+  border-radius:10px!important;font-size:12px!important;font-weight:650!important;white-space:normal!important}
+#app .eju-formula-quiz-card{width:100%!important;max-width:1050px!important;margin:16px auto!important;
+  padding:20px!important;border:1px solid #e0eaf0!important;border-radius:16px!important;background:#fff!important}
+#app .eju-formula-choice{
+  display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;align-items:center!important;
+  justify-content:stretch!important;gap:12px!important;width:100%!important;min-width:0!important;
+  min-height:74px!important;margin:9px 0!important;padding:13px 16px!important;
+  border:1px solid #dbe7ed!important;border-radius:13px!important;background:#f7fafc!important;
+  text-align:left!important;overflow:hidden!important;box-shadow:none!important;
+}
+#app .eju-formula-choice>span:first-child{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:34px!important;height:34px!important;border-radius:50%!important;
+  background:#e6f0f5!important;color:#315d78!important;font-size:13px!important;font-weight:800!important;
+}
+#app .eju-formula-choice-math{
+  display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:none!important;text-align:center!important;font-size:clamp(15px,1.7vw,21px)!important;
+  line-height:1.45!important;color:#28658a!important;padding:3px 2px!important;
+}
+#app .eju-formula-choice-math::-webkit-scrollbar{display:none!important}
+#app .eju-formula-choice-math mjx-container{max-width:100%!important;margin:0 auto!important}
+#app .eju-formula-choice.correct{background:#eff9f1!important;border-color:#9bcfac!important}
+#app .eju-formula-choice.incorrect{background:#fff1f0!important;border-color:#e4aaa5!important}
+#app .eju-formula-choice.correct>span:first-child{background:#d7f0df!important;color:#1e7040!important}
+#app .eju-formula-choice.incorrect>span:first-child{background:#fbe0de!important;color:#a43e37!important}
+#app .eju-formula-overview-grid{gap:12px!important}
+#app .eju-formula-overview-card{min-height:0!important;padding:20px 24px!important;border-radius:14px!important}
+#app .eju-formula-overview-card .eju-formula-math{padding:10px 8px!important}
+@media(max-width:760px){
+  #app .chapter-head .eju-study-status{display:block!important;padding:10px!important}
+  #app .eju-study-status>b{margin-bottom:9px!important;font-size:13px!important}
+  #app .eju-study-toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  #app .eju-study-toolbar button{width:100%!important;font-size:11px!important;padding:8px 7px!important}
+  #app .eju-formula-quiz-card{padding:12px!important}
+  #app .eju-formula-choice{grid-template-columns:32px minmax(0,1fr)!important;gap:8px!important;min-height:64px!important;padding:9px!important}
+  #app .eju-formula-choice>span:first-child{width:28px!important;height:28px!important}
+  #app .eju-formula-choice-math{font-size:15px!important}
+}
+</style>
 
 </body></html>
 

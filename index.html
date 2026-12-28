@@ -1937,18 +1937,35 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         <span>Khi đăng kí 3 môn khóa Chuyên sâu sẽ được tặng Voucher giảm 80% khóa Cơ Bản</span>
         <b>Nhận voucher</b>
       </button>
-      <section class="eju-consult-panel">
-        <div class="eju-consult-copy"><h3>Đăng kí tư vấn miễn phí</h3><p>Nhận lộ trình phù hợp trình độ tiếng Nhật của bạn.</p></div>
-        <form class="eju-consult-form" onsubmit="window.ejuSubmitConsultation(event)">
-          <label>Xin chào! Mình là <input id="ejuConsultName" type="text" placeholder="Họ và tên" required></label>
-          <label>Quan tâm đến <select id="ejuConsultCourse" required><option value="">Chọn khóa học</option><option>Vật lý</option><option>Toán Course 1</option><option>Toán Course 2</option><option>Hóa học</option><option>Sinh học</option><option>Combo 3 môn Chuyên sâu</option><option>Tư vấn lộ trình</option></select></label>
-          <button type="submit">Gửi đăng ký</button>
-        </form>
+      <section class="eju-consult-panel eju-v321-messenger-panel" aria-label="Liên hệ tư vấn">
+        <div class="eju-consult-copy">
+          <h3>Cần tư vấn khóa học?</h3>
+          <p>Nhắn tin cho fanpage để được hỗ trợ và tư vấn lộ trình học phù hợp.</p>
+        </div>
+        <a class="eju-v321-messenger-button"
+           href="https://m.me/luyenthiejutoanlyhoa"
+           target="_blank" rel="noopener noreferrer"
+           aria-label="Mở cuộc trò chuyện Messenger với fanpage Luyện thi EJU Toán Lý Hóa">
+          Nhắn tin Messenger
+        </a>
       </section>
       ${adminAccess?`<div class="eju-intro-admin-tools"><button type="button" class="secondary eju-courses-intro-edit" onclick="ejuEditCoursesIntro()">✎ Sửa giới thiệu</button></div>`:''}
     `;
+    window.ejuApplyIntroPlacement=function(){
+      const section=document.getElementById('ejuCoursesIntro');
+      const subjectHub=document.getElementById('ejuSubjectHub');
+      if(!section||!subjectHub||!subjectHub.parentNode)return;
+      const saved=ejuPublicSection('home-courses-intro')||ejuPublicSection('home-intro');
+      const above=Number(saved?.sort_order)===-1;
+      if(above){
+        if(section.previousElementSibling!==subjectHub)subjectHub.insertAdjacentElement('beforebegin',section);
+      }else{
+        if(subjectHub.nextElementSibling!==section)subjectHub.insertAdjacentElement('afterend',section);
+      }
+    };
+    window.ejuApplyIntroPlacement();
 
-    window.ejuEditCoursesIntro=async()=>{if(!adminAccess){notify('Chỉ Admin mới được sửa giới thiệu.');return;}let current=null;let usingLegacyIntro=false;try{let r=await sb.from('eju_site_sections').select('*').eq('section_key','home-courses-intro').is('subject_id',null).maybeSingle();if(r.error)throw r.error;current=r.data;if(!current){r=await sb.from('eju_site_sections').select('*').eq('section_key','home-intro').is('subject_id',null).maybeSingle();if(r.error)throw r.error;current=r.data;usingLegacyIntro=!!current;}}catch(e){notify('Không tải được phần giới thiệu: '+e.message);return;}document.getElementById('ejuIntroEditorModal')?.remove();const modal=document.createElement('div');modal.id='ejuIntroEditorModal';modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,30,48,.62);display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML=`<div style="background:white;color:#294d67;width:min(900px,96vw);max-height:92vh;overflow:auto;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0005"><h2 style="margin:0 0 14px">Chỉnh sửa giới thiệu khóa học</h2><label style="display:block;font-weight:600;margin:10px 0 5px">Tiêu đề</label><input id="ejuIntroTitle" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(current?.title||'Giới thiệu chương trình EJU')}"><label style="display:block;font-weight:600;margin:10px 0 5px">Mô tả ngắn</label><input id="ejuIntroSubtitle" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(current?.subtitle||'')}"><label style="display:block;font-weight:600;margin:10px 0 5px">Ảnh ngang dài (URL ảnh https, để trống nếu không dùng)</label><input id="ejuIntroImage" placeholder="https://..." style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value=""><div style="font-size:12px;color:#718592;margin:4px 0 10px">Ảnh sẽ hiển thị rộng toàn khung phía trên nội dung. Có thể dùng nội dung dài 10–20 dòng bên dưới.</div><label style="display:block;font-weight:600;margin:10px 0 5px">Nội dung giới thiệu (nhiều dòng)</label><textarea id="ejuIntroBody" rows="16" placeholder="Nhập giới thiệu khóa học..." style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccdbe5;border-radius:10px;font:inherit;line-height:1.65;resize:vertical">${esc(current?.body||'')}</textarea><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="secondary" id="ejuIntroCancel">Hủy</button><button class="primary" id="ejuIntroSave">Lưu giới thiệu</button></div></div>`;document.body.appendChild(modal);modal.querySelector('#ejuIntroCancel').onclick=()=>modal.remove();modal.querySelector('#ejuIntroSave').onclick=async()=>{let title=document.getElementById('ejuIntroTitle').value,subtitle=document.getElementById('ejuIntroSubtitle').value,body=document.getElementById('ejuIntroBody').value,image=document.getElementById('ejuIntroImage').value.trim();if(image&&!/^https:\/\//i.test(image)){notify('Link ảnh phải bắt đầu bằng https://');return;}if(image)body='![Ảnh giới thiệu khóa học]('+image+')\n\n'+body;const data={section_key:'home-courses-intro',title,subtitle,body,sort_order:0,visible:true,updated_at:new Date().toISOString()};try{const save=current&&!usingLegacyIntro?await sb.from('eju_site_sections').update(data).eq('id',current.id):await sb.from('eju_site_sections').insert(data);if(save.error)throw save.error;modal.remove();notify('Đã lưu phần giới thiệu.');await ejuLoadPublicHomeConfig();ejuPublicSubjectHub();}catch(e){notify('Không lưu được phần giới thiệu: '+e.message);}};};
+    window.ejuEditCoursesIntro=async()=>{if(!adminAccess){notify('Chỉ Admin mới được sửa giới thiệu.');return;}let current=null;let usingLegacyIntro=false;try{let r=await sb.from('eju_site_sections').select('*').eq('section_key','home-courses-intro').is('subject_id',null).maybeSingle();if(r.error)throw r.error;current=r.data;if(!current){r=await sb.from('eju_site_sections').select('*').eq('section_key','home-intro').is('subject_id',null).maybeSingle();if(r.error)throw r.error;current=r.data;usingLegacyIntro=!!current;}}catch(e){notify('Không tải được phần giới thiệu: '+e.message);return;}document.getElementById('ejuIntroEditorModal')?.remove();const modal=document.createElement('div');modal.id='ejuIntroEditorModal';modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,30,48,.62);display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML=`<div style="background:white;color:#294d67;width:min(900px,96vw);max-height:92vh;overflow:auto;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0005"><h2 style="margin:0 0 14px">Chỉnh sửa giới thiệu khóa học</h2><label style="display:block;font-weight:600;margin:10px 0 5px">Tiêu đề</label><input id="ejuIntroTitle" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(current?.title||'Giới thiệu chương trình EJU')}"><label style="display:block;font-weight:600;margin:10px 0 5px">Mô tả ngắn</label><input id="ejuIntroSubtitle" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(current?.subtitle||'')}"><label style="display:block;font-weight:600;margin:12px 0 5px">Vị trí hiển thị trên trang chủ</label><select id="ejuIntroPosition" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px;background:#fff;color:#294d67"><option value="below" ${Number(current?.sort_order)===-1?'':'selected'}>Bên dưới danh sách môn học</option><option value="above" ${Number(current?.sort_order)===-1?'selected':''}>Bên trên danh sách môn học</option></select><label style="display:block;font-weight:600;margin:10px 0 5px">Ảnh ngang dài (URL ảnh https, để trống nếu không dùng)</label><input id="ejuIntroImage" placeholder="https://..." style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value=""><div style="font-size:12px;color:#718592;margin:4px 0 10px">Ảnh sẽ hiển thị rộng toàn khung phía trên nội dung. Có thể dùng nội dung dài 10–20 dòng bên dưới.</div><label style="display:block;font-weight:600;margin:10px 0 5px">Nội dung giới thiệu (nhiều dòng)</label><textarea id="ejuIntroBody" rows="16" placeholder="Nhập giới thiệu khóa học..." style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccdbe5;border-radius:10px;font:inherit;line-height:1.65;resize:vertical">${esc(current?.body||'')}</textarea><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="secondary" id="ejuIntroCancel">Hủy</button><button class="primary" id="ejuIntroSave">Lưu giới thiệu</button></div></div>`;document.body.appendChild(modal);modal.querySelector('#ejuIntroCancel').onclick=()=>modal.remove();modal.querySelector('#ejuIntroSave').onclick=async()=>{let title=document.getElementById('ejuIntroTitle').value,subtitle=document.getElementById('ejuIntroSubtitle').value,body=document.getElementById('ejuIntroBody').value,image=document.getElementById('ejuIntroImage').value.trim();if(image&&!/^https:\/\//i.test(image)){notify('Link ảnh phải bắt đầu bằng https://');return;}if(image)body='![Ảnh giới thiệu khóa học]('+image+')\n\n'+body;const introPosition=document.getElementById('ejuIntroPosition')?.value||'below';const data={section_key:'home-courses-intro',title,subtitle,body,sort_order:introPosition==='above'?-1:0,visible:true,updated_at:new Date().toISOString()};try{const save=current&&!usingLegacyIntro?await sb.from('eju_site_sections').update(data).eq('id',current.id):await sb.from('eju_site_sections').insert(data);if(save.error)throw save.error;modal.remove();notify('Đã lưu phần giới thiệu.');await ejuLoadPublicHomeConfig();ejuPublicSubjectHub();}catch(e){notify('Không lưu được phần giới thiệu: '+e.message);}};};
     const section=ejuPublicSection('home-courses');const title=hub.querySelector('.eju-public-subject-head h2');if(section&&title){title.textContent=section.title||'Chương trình học';const sub=hub.querySelector('.eju-public-subject-head p');if(sub)sub.textContent=section.subtitle||'Chọn môn học để bắt đầu';}
     const intro=ejuPublicSection('home-intro');const introEl=document.querySelector('.home-intro');if(introEl){const h=introEl.querySelector('h3'),p=introEl.querySelector('p');if(h)h.textContent=intro?.title||'Học tập EJU theo từng môn';if(p)p.textContent=intro?.body||intro?.subtitle||'Chọn Toán 1, Toán 2, Lý, Hóa hoặc Sinh để mở chương trình học. Mỗi môn có nội dung, bài tập và mô phỏng riêng.';}
   }
@@ -3736,7 +3753,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const intro=app.querySelector('.home-intro');if(intro)intro.style.setProperty('display','none','important');
     const hub=app.querySelector('#ejuSubjectHub');
     const introSection=app.querySelector('#ejuCoursesIntro');
-    if(hub&&introSection&&hub.nextElementSibling!==introSection)hub.insertAdjacentElement('afterend',introSection);
+    if(window.ejuApplyIntroPlacement)window.ejuApplyIntroPlacement();else if(hub&&introSection&&hub.nextElementSibling!==introSection)hub.insertAdjacentElement('afterend',introSection);
     decorateSidebarSubjectRows();
   }
   function setPhysicsSubjectMode(){
@@ -3763,7 +3780,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     });
     const hub=app.querySelector('#ejuSubjectHub');
     const intro=app.querySelector('#ejuCoursesIntro');
-    if(hub&&intro&&hub.nextElementSibling!==intro)hub.insertAdjacentElement('afterend',intro);
+    if(window.ejuApplyIntroPlacement)window.ejuApplyIntroPlacement();else if(hub&&intro&&hub.nextElementSibling!==intro)hub.insertAdjacentElement('afterend',intro);
   }
   enforceHomeTailLayout();
   if(window.MutationObserver&&app){
@@ -9093,6 +9110,97 @@ html{scroll-behavior:smooth}
   min-height:0!important;
   overflow:hidden!important;
 }
+</style>
+
+
+<style id="eju-v38-21-simple-messenger-contact">
+/* Replace the long registration form with a clean, single-action Messenger contact. */
+#app .eju-v321-messenger-panel{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:22px!important;
+  min-height:92px!important;
+  padding:20px 26px!important;
+  box-sizing:border-box!important;
+  border-radius:16px!important;
+  background:var(--eju-ui-primary,#195b4b)!important;
+  color:var(--eju-ui-primary-text,#fff)!important;
+}
+#app .eju-v321-messenger-panel .eju-consult-copy{
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+#app .eju-v321-messenger-panel .eju-consult-copy h3{
+  margin:0 0 5px!important;
+  padding:0!important;
+  color:var(--eju-ui-primary-text,#fff)!important;
+  font-size:21px!important;
+  line-height:1.35!important;
+  letter-spacing:0!important;
+  word-spacing:0!important;
+  white-space:normal!important;
+}
+#app .eju-v321-messenger-panel .eju-consult-copy p{
+  margin:0!important;
+  color:color-mix(in srgb,var(--eju-ui-primary-text,#fff) 82%,transparent)!important;
+  font-size:14px!important;
+  line-height:1.5!important;
+}
+#app .eju-v321-messenger-button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  min-height:46px!important;
+  padding:0 22px!important;
+  border-radius:11px!important;
+  background:var(--eju-ui-accent,#c99b32)!important;
+  color:var(--eju-ui-accent-text,#183142)!important;
+  border:1px solid color-mix(in srgb,var(--eju-ui-accent,#c99b32) 75%,#ffffff)!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.12)!important;
+  font-size:14px!important;
+  font-weight:800!important;
+  line-height:1.3!important;
+  text-decoration:none!important;
+  white-space:nowrap!important;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease!important;
+}
+#app .eju-v321-messenger-button:hover{
+  filter:brightness(1.06)!important;
+  transform:translateY(-1px)!important;
+  box-shadow:0 8px 18px rgba(0,0,0,.16)!important;
+}
+#app .eju-v321-messenger-button:focus-visible{
+  outline:3px solid rgba(255,255,255,.8)!important;
+  outline-offset:3px!important;
+}
+@media(max-width:650px){
+  #app .eju-v321-messenger-panel{
+    align-items:flex-start!important;
+    flex-direction:column!important;
+    gap:14px!important;
+    padding:18px!important;
+  }
+  #app .eju-v321-messenger-panel .eju-consult-copy h3{font-size:19px!important}
+  #app .eju-v321-messenger-button{width:100%!important;box-sizing:border-box!important}
+}
+</style>
+
+
+<style id="eju-v38-22-intro-position-control">
+#ejuIntroPosition{
+  min-height:42px!important;
+  font:inherit!important;
+  color:#294d67!important;
+  background:#fff!important;
+  cursor:pointer!important;
+}
+#ejuIntroPosition:focus{
+  outline:3px solid color-mix(in srgb,var(--eju-ui-accent,#c99b32) 35%,transparent)!important;
+  border-color:var(--eju-ui-accent,#c99b32)!important;
+}
+#ejuCoursesIntro{scroll-margin-top:96px}
 </style>
 
 </body>

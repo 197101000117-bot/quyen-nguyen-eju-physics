@@ -561,9 +561,9 @@ html,body{max-width:100%;overflow-x:hidden}
 @media(max-width:900px){.eju-roster-table{font-size:11px!important}.eju-roster-table th,.eju-roster-table td{padding:6px 4px!important}.eju-roster-table .eju-col-name{min-width:92px!important;width:108px!important}.eju-roster-table .eju-col-email{min-width:112px!important;width:125px!important}.eju-roster-table .eju-subject-col,.eju-roster-table .eju-subject-cell{min-width:92px!important;width:96px!important}.eju-roster-date-compact{grid-template-columns:minmax(0,1fr) 65px!important}}
 </style>
 <header class="topbar eju-topbar">
-  <a class="eju-brand" href="#" onclick="event.preventDefault();goHome()" aria-label="EJU Toanlyhoa - Trang chủ">
-    <strong>EJU TOANLYHOA</strong>
-    <span>EJU 数学 物理 化学 生物</span>
+  <a class="eju-brand" href="#" onclick="event.preventDefault();goHome()" aria-label="EJU - Trang chủ">
+    <strong>EJU</strong>
+    <span>数学・物理・化学・生物</span>
   </a>
   <nav class="eju-main-nav" id="topPrimaryNav" aria-label="Điều hướng chính">
     <button class="eju-top-nav-link active" id="navHome" type="button" onclick="goHome()">Trang chủ</button>
@@ -9407,6 +9407,78 @@ html{scroll-behavior:smooth}
   }
   #app .eju-v324-contact-badge{justify-self:start!important}
   #app .eju-v324-contact-button{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+}
+</style>
+
+
+<style id="eju-v38-25-brand-eju-fixed-three-by-two-subject-grid">
+/* Clean brand: EJU only, with Japanese subject names underneath. */
+.eju-brand{
+  min-width:max-content!important;
+}
+.eju-brand strong{
+  display:block!important;
+  font-family:Inter,"Noto Sans",Arial,sans-serif!important;
+  font-size:16px!important;
+  font-weight:900!important;
+  letter-spacing:2.2px!important;
+  word-spacing:normal!important;
+  white-space:nowrap!important;
+  line-height:1.2!important;
+}
+.eju-brand span{
+  display:block!important;
+  font-family:"Noto Sans JP",Inter,Arial,sans-serif!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  letter-spacing:normal!important;
+  word-spacing:normal!important;
+  white-space:nowrap!important;
+  line-height:1.35!important;
+}
+
+/* Desktop layout: exactly 3 columns, so six subjects form 3 cards above + 3 below.
+   Keep the order controlled by the existing Admin up/down buttons; no drag-and-drop. */
+#app #ejuSubjectHub .eju-public-subject-grid{
+  display:grid!important;
+  width:100%!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  gap:clamp(12px,1.35vw,20px)!important;
+}
+#app #ejuSubjectHub .eju-public-subject-card{
+  width:100%!important;
+  min-width:0!important;
+  height:clamp(250px,20vw,320px)!important;
+  min-height:250px!important;
+  box-sizing:border-box!important;
+}
+
+/* More space for the existing Admin action buttons on each card. */
+#app #ejuSubjectHub .eju-home-subject-tools{
+  max-width:calc(100% - 132px)!important;
+  gap:6px!important;
+}
+#app #ejuSubjectHub .eju-home-copy-subject{
+  right:10px!important;
+  top:10px!important;
+}
+
+/* Tablet: two columns; phone: one column. */
+@media(min-width:651px) and (max-width:999px){
+  #app #ejuSubjectHub .eju-public-subject-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:650px){
+  #app #ejuSubjectHub .eju-public-subject-grid{
+    grid-template-columns:1fr!important;
+  }
+  #app #ejuSubjectHub .eju-public-subject-card{
+    height:230px!important;
+    min-height:230px!important;
+  }
 }
 </style>
 

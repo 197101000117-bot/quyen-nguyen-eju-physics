@@ -6963,7 +6963,7 @@ main#app {
         <path class="eju-v314-ring-track" d="${track}" fill="none" stroke="#e5e9ec" stroke-width="19" stroke-linecap="butt"/>
         ${fill}
         <text x="${label.x.toFixed(1)}" y="${(label.y-3).toFixed(1)}" text-anchor="middle" class="eju-v314-arc-label" pointer-events="none">
-          <tspan class="eju-v314-arc-chapter" x="${label.x.toFixed(1)}">Ch.${chapterNo}</tspan>
+          <tspan class="eju-v314-arc-chapter" x="${label.x.toFixed(1)}">${chapterNo}</tspan>
           <tspan class="eju-v314-arc-percent" x="${label.x.toFixed(1)}" dy="12">${pct}%</tspan>
         </text>
       </g>`;
@@ -6979,8 +6979,8 @@ main#app {
       const label=unit.displayIndex===undefined?i+1:Number(unit.displayIndex)+1;
       const title=unit.displayTitle||unit.title_vi||unit.title_jp||`Chương ${label}`;
       const active=String(unit.displayId||unit.id)===String(selectedId);
-      return `<button type="button" title="${esc38(title)}" class="eju-v311-ring-chip ${active?'active':''}"
-        onclick="window.ejuProgressSelectChapter38('${esc38(unit.displayId||unit.id)}')"><span>Ch.${label} · ${esc38(title)}</span><b>${pct}%</b></button>`;
+      return `<button type="button" aria-label="Chương ${label}: ${pct}%" title="${esc38(title)}" class="eju-v311-ring-chip eju-v316-number-chip ${active?'active':''}"
+        onclick="window.ejuProgressSelectChapter38('${esc38(unit.displayId||unit.id)}')"><span>${label}</span><b>${pct}%</b></button>`;
     }).join('');
     const completedText=stats.assessable?`${stats.doneItems}/${stats.totalItems} nội dung hoàn thành`:'Chưa có nội dung được đánh giá';
     return `<article data-subject-id="${esc38(subject.id)}" class="eju-v311-subject-card" style="--subject-color:${color}">
@@ -6991,7 +6991,7 @@ main#app {
         <div class="eju-v311-ring-center">
           <small>${esc38(subject.name_vi||subject.name_jp||'Môn học')}</small>
           <strong>${stats.pct}%</strong>
-          <span>${units.length} chương · ${stats.totalItems} nội dung</span>
+          <span>${units.length} chương</span>
         </div>
       </div>
       <div class="eju-v311-subject-stats">
@@ -7081,8 +7081,12 @@ main#app {
     </div>`;
   }
   function renderChapterReviewGroup38(title,rows,data,kind,emptyText){
-    const list=rows.length?rows.map(r=>renderChapterReviewItem38(r,data,kind)).join(''):`<p class="eju-v314-review-empty">${emptyText}</p>`;
-    return `<section class="eju-v312-review-group eju-v312-${kind}"><header><h3>${title}</h3><span>${rows.length}</span></header><div class="eju-v311-review-list">${list}</div></section>`;
+    const list=rows.length?rows.map(r=>renderChapterReviewItem38(r,data,kind)).join(''):
+      `<p class="eju-v316-no-marked-items">Chưa có mục được đánh dấu cần ôn.</p>`;
+    return `<details class="eju-v312-review-group eju-v312-${kind} eju-v316-review-accordion">
+      <summary class="eju-v316-review-summary"><h3>${title}</h3><span>${rows.length}</span><i aria-hidden="true">⌄</i></summary>
+      <div class="eju-v311-review-list">${list}</div>
+    </details>`;
   }
   window.ejuOpenProgressTarget38=async function(lessonId,type,itemKey,title){
     const lessonKey=String(lessonId||''),targetKey=String(itemKey||''),targetType=String(type||'');
@@ -7139,9 +7143,9 @@ main#app {
 
   function renderLessonReviewPanel38(lesson,chapter,data,index){
     const progress=(data.progress||[]).filter(r=>String(r.lesson_id)===String(lesson.id));
-    const vocab=progress.filter(r=>r.content_type==='vocab'&&['known','forgot'].includes(r.status));
-    const formula=progress.filter(r=>r.content_type==='formula'&&['known','forgot'].includes(r.status));
-    const translation=progress.filter(r=>r.content_type==='translation'&&['understood','needs_review'].includes(r.status));
+    const vocab=progress.filter(r=>r.content_type==='vocab'&&r.status==='forgot');
+    const formula=progress.filter(r=>r.content_type==='formula'&&r.status==='forgot');
+    const translation=progress.filter(r=>r.content_type==='translation'&&r.status==='needs_review');
     const lessonWrong=(data.wrong||[]).filter(r=>String(r.lesson_id)===String(lesson.id));
     const pct=lesson.metrics?.pct??0;
     const detail=lesson.metrics?.assessable?`${lesson.metrics.doneItems||0}/${lesson.metrics.totalItems||0} mục hoàn thành`:'Chưa có nội dung đánh giá';
@@ -7211,7 +7215,7 @@ main#app {
       <nav class="eju-v311-sibling-nav" aria-label="Chọn chương khác">${siblings.map((c,i)=>{
         const active=String(c.displayId||c.id)===String(unit.displayId||unit.id);
         const label=c.displayIndex===undefined?i+1:Number(c.displayIndex)+1;
-        return `<button class="${active?'active':''}" onclick="window.ejuProgressSelectChapter38('${esc38(c.displayId||c.id)}')">Ch.${label} <b>${c.metrics?.pct??0}%</b></button>`;
+        return `<button class="eju-v316-sibling-number ${active?'active':''}" aria-label="Chương ${label}: ${c.metrics?.pct??0}%" title="${esc38(c.displayTitle||c.title_vi||c.title_jp||'Chương')}" onclick="window.ejuProgressSelectChapter38('${esc38(c.displayId||c.id)}')"><span>${label}</span><b>${c.metrics?.pct??0}%</b></button>`;
       }).join('')}</nav>
       <div class="eju-v313-lessons">${lessonHtml||'<p class="eju-v387-empty-note">Chương này chưa có bài học được đồng bộ vào danh mục tiến độ.</p>'}</div>
     </section>`;
@@ -8499,6 +8503,58 @@ main#app {
  #app .eju-v315-translation-jp{font-size:14.5px!important}
  #app .eju-v315-translation-vi{font-size:13.5px!important}
  #app .eju-v315-mark-actions button{min-height:32px!important;padding:7px 9px!important;font-size:12px!important}
+}
+</style>
+
+
+<style id="eju-v316-simple-numbered-chapters-forgotten-only">
+/* Ring controls: simple chapter numbers with their percentages only. */
+#app .eju-v314-arc-chapter{font-size:11px!important;font-weight:900!important;fill:#526a77!important}
+#app .eju-v314-arc-percent{font-size:12px!important;font-weight:950!important;fill:#244b62!important}
+#app .eju-v314-ring-segment.is-selected .eju-v314-arc-chapter,
+#app .eju-v314-ring-segment.is-selected .eju-v314-arc-percent{fill:var(--subject-color)!important}
+#app .eju-v311-ring-center span{font-size:12px!important}
+#app .eju-v311-chapter-chips{display:flex!important;justify-content:center!important;gap:8px!important;flex-wrap:wrap!important;margin-top:10px!important}
+#app .eju-v311-ring-chip.eju-v316-number-chip{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-width:62px!important;min-height:36px!important;padding:7px 11px!important}
+#app .eju-v311-ring-chip.eju-v316-number-chip>span{font-size:14px!important;font-weight:850!important;overflow:visible!important;text-overflow:clip!important}
+#app .eju-v311-ring-chip.eju-v316-number-chip>b{font-size:12px!important;font-weight:850!important}
+
+/* The selected chapter contains lessons; each lesson exposes four collapsed review lists. */
+#app .eju-v313-lesson-card{padding:13px 15px!important;margin:0 0 11px!important}
+#app .eju-v313-lesson-head h3{font-size:16px!important;line-height:1.4!important}
+#app .eju-v313-lesson-head p{font-size:12px!important}
+#app .eju-v313-lesson-groups{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin-top:10px!important}
+#app .eju-v313-lesson-groups .eju-v316-review-accordion{display:block!important;min-width:0!important;padding:0!important;margin:0!important;border:1px solid #e0e9e8!important;border-radius:11px!important;background:#fff!important;overflow:hidden!important}
+#app .eju-v316-review-summary{display:flex!important;align-items:center!important;gap:9px!important;min-height:43px!important;padding:9px 11px!important;cursor:pointer!important;list-style:none!important;background:#f9fcfb!important}
+#app .eju-v316-review-summary::-webkit-details-marker{display:none!important}
+#app .eju-v316-review-summary::marker{content:""!important}
+#app .eju-v316-review-summary h3{flex:1 1 auto!important;min-width:0!important;margin:0!important;color:#34596d!important;font-size:14px!important;font-weight:800!important;line-height:1.35!important}
+#app .eju-v316-review-summary>span{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:23px!important;height:23px!important;padding:0 6px!important;border-radius:99px!important;background:#edf4f1!important;color:#3d8061!important;font-size:12px!important;font-weight:850!important}
+#app .eju-v316-review-summary>i{font-style:normal!important;color:#6c8791!important;font-size:17px!important;transition:transform .16s ease!important}
+#app .eju-v316-review-accordion[open]>.eju-v316-review-summary{background:#eff6f2!important;border-bottom:1px solid #e1ebe5!important}
+#app .eju-v316-review-accordion[open]>.eju-v316-review-summary>i{transform:rotate(180deg)!important}
+#app .eju-v316-review-accordion .eju-v311-review-list{display:grid!important;gap:6px!important;padding:8px!important}
+#app .eju-v316-review-accordion .eju-v315-review-row{margin:0!important;padding:9px!important;gap:8px!important}
+#app .eju-v316-review-accordion .eju-v315-review-main{gap:7px!important}
+#app .eju-v316-review-accordion .eju-v315-vocab-word{font-size:15px!important;line-height:1.4!important}
+#app .eju-v316-review-accordion .eju-v315-vocab-meaning{font-size:14px!important;line-height:1.4!important}
+#app .eju-v316-review-accordion .eju-v315-formula-math{font-size:18px!important}
+#app .eju-v316-review-accordion .eju-v315-translation-jp{font-size:14px!important}
+#app .eju-v316-review-accordion .eju-v315-translation-vi{font-size:13px!important}
+#app .eju-v316-no-marked-items{margin:2px 3px!important;color:#9aa8ad!important;font-size:12px!important;line-height:1.4!important}
+#app .eju-v316-review-accordion:not([open]) .eju-v311-review-list{display:none!important}
+
+/* Chapter navigator after a ring selection: number + percent, no long repeated titles. */
+#app .eju-v311-sibling-nav{display:flex!important;gap:7px!important;flex-wrap:wrap!important}
+#app .eju-v311-sibling-nav .eju-v316-sibling-number{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:64px!important;min-height:35px!important;padding:7px 10px!important;border:1px solid #dce6e8!important;border-radius:9px!important;background:#fff!important;color:#506b78!important;font-size:13px!important}
+#app .eju-v311-sibling-nav .eju-v316-sibling-number>span{font-size:14px!important;font-weight:850!important}
+#app .eju-v311-sibling-nav .eju-v316-sibling-number>b{font-size:12px!important;color:#45856b!important}
+#app .eju-v311-sibling-nav .eju-v316-sibling-number.active{border-color:var(--subject-color,#e66a00)!important;background:#fff6ed!important;color:#b75b0a!important}
+#app .eju-v311-sibling-nav .eju-v316-sibling-number.active>b{color:#b75b0a!important}
+@media(max-width:760px){
+ #app .eju-v313-lesson-groups{grid-template-columns:1fr!important}
+ #app .eju-v311-ring-chip.eju-v316-number-chip{min-width:56px!important}
+ #app .eju-v316-review-summary h3{font-size:13px!important}
 }
 </style>
 

@@ -6931,8 +6931,9 @@ main#app {
     const doneItems=actual.reduce((n,u)=>n+(u.metrics.doneItems||0),0);
     const totalItems=actual.reduce((n,u)=>n+(u.metrics.totalItems||0),0);
     const complete=units.filter(u=>u.metrics?.assessable&&Number(u.metrics.pct)===100).length;
-    // The subject ring averages every displayed chapter; chapters not started are 0%.
-    const pct=units.length?average38(units.map(u=>u.metrics?.pct===null||u.metrics?.pct===undefined?0:Number(u.metrics.pct)||0)):0;
+    // Use completed assessable items / total assessable items.
+    // This keeps the subject ring percentage consistent with the total progress bar.
+    const pct=totalItems?Math.round(doneItems/totalItems*100):0;
     return {pct,doneItems,totalItems,complete,total:units.length,assessable:actual.length>0};
   }
   function progressChapterRingSegments38(subject,units,selectedId,color){
@@ -6962,9 +6963,8 @@ main#app {
         ${selected?`<path d="${track}" fill="none" stroke="${color}" stroke-width="28" opacity=".16" stroke-linecap="butt"/>`:''}
         <path class="eju-v314-ring-track" d="${track}" fill="none" stroke="#e5e9ec" stroke-width="19" stroke-linecap="butt"/>
         ${fill}
-        <text x="${label.x.toFixed(1)}" y="${(label.y-3).toFixed(1)}" text-anchor="middle" class="eju-v314-arc-label" pointer-events="none">
+        <text x="${label.x.toFixed(1)}" y="${(label.y+4).toFixed(1)}" text-anchor="middle" class="eju-v314-arc-label" pointer-events="none">
           <tspan class="eju-v314-arc-chapter" x="${label.x.toFixed(1)}">${chapterNo}</tspan>
-          <tspan class="eju-v314-arc-percent" x="${label.x.toFixed(1)}" dy="12">${pct}%</tspan>
         </text>
       </g>`;
     }).join('');
@@ -6973,16 +6973,15 @@ main#app {
     const color=progressSubjectColor38(subject,index);
     const units=(getProgressUnits38(data)[String(subject.id)]||[]);
     const stats=progressUnitStats38(units);
-    const selected=units.find(u=>String(u.displayId||u.id)===String(selectedId));
     const chips=units.map((unit,i)=>{
       const pct=unit.metrics?.pct??0;
       const label=unit.displayIndex===undefined?i+1:Number(unit.displayIndex)+1;
       const title=unit.displayTitle||unit.title_vi||unit.title_jp||`Chương ${label}`;
       const active=String(unit.displayId||unit.id)===String(selectedId);
-      return `<button type="button" aria-label="Chương ${label}: ${pct}%" title="${esc38(title)}" class="eju-v311-ring-chip eju-v316-number-chip ${active?'active':''}"
-        onclick="window.ejuProgressSelectChapter38('${esc38(unit.displayId||unit.id)}')"><span>${label}</span><b>${pct}%</b></button>`;
+      return `<button type="button" aria-label="Chương ${label}: ${esc38(title)}, ${pct}%" class="eju-v311-ring-chip eju-v316-number-chip ${active?'active':''}"
+        onclick="window.ejuProgressSelectChapter38('${esc38(unit.displayId||unit.id)}')">
+        <span>${label}. ${esc38(title)}</span><b>${pct}%</b></button>`;
     }).join('');
-    const completedText=stats.assessable?`${stats.doneItems}/${stats.totalItems} nội dung hoàn thành`:'Chưa có nội dung được đánh giá';
     return `<article data-subject-id="${esc38(subject.id)}" class="eju-v311-subject-card" style="--subject-color:${color}">
       <div class="eju-v311-ring-wrap">
         <svg viewBox="0 0 240 240" role="img" aria-label="${esc38(subject.name_vi||subject.name_jp)} ${progressPercentLabel38(stats.pct)}">
@@ -6994,11 +6993,7 @@ main#app {
           <span>${units.length} chương</span>
         </div>
       </div>
-      <div class="eju-v311-subject-stats">
-        <div><b>${completedText}</b><span>${stats.complete}/${stats.total} chương hoàn thành</span></div>
-        <span class="eju-v311-subject-state" style="color:${color}">${selected?`Đang xem: ${esc38(selected.displayTitle||selected.title_vi||selected.title_jp||'Chương')}`:'Chọn một cung để xem chương'}</span>
-      </div>
-      <div class="eju-v311-chapter-chips">${chips||'<span class="eju-v387-empty-note">Môn học chưa có chương được mở.</span>'}</div>
+      <div class="eju-v311-chapter-chips">${chips||'<span class="eju-v387-empty-note">Chưa có chương được mở.</span>'}</div>
     </article>`;
   }
   function progressItemForRow38(row,data){
@@ -7148,9 +7143,8 @@ main#app {
     const translation=progress.filter(r=>r.content_type==='translation'&&r.status==='needs_review');
     const lessonWrong=(data.wrong||[]).filter(r=>String(r.lesson_id)===String(lesson.id));
     const pct=lesson.metrics?.pct??0;
-    const detail=lesson.metrics?.assessable?`${lesson.metrics.doneItems||0}/${lesson.metrics.totalItems||0} mục hoàn thành`:'Chưa có nội dung đánh giá';
     return `<article class="eju-v313-lesson-card">
-      <header class="eju-v313-lesson-head"><div><small>BÀI ${index+1}</small><h3>${esc38(lesson.title_vi||lesson.title_jp||`Bài ${index+1}`)}</h3><p>${esc38(detail)}</p></div>
+      <header class="eju-v313-lesson-head"><div class="eju-v317-lesson-title"><small>BÀI ${index+1}</small><h3>${esc38(lesson.title_vi||lesson.title_jp||`Bài ${index+1}`)}</h3></div>
         <div class="eju-v313-lesson-score"><b>${pct}%</b><button type="button" onclick="ejuStudentOpenLesson('${esc38(lesson.id)}')">Mở bài →</button></div></header>
       <div class="eju-v313-lesson-track"><span style="width:${pct}%"></span></div>
       <div class="eju-v313-lesson-groups">
@@ -7186,13 +7180,10 @@ main#app {
         ${renderChapterReviewGroup38('Bài tập làm sai',[],data,'wrong','Chưa có dữ liệu bài tập sai được đồng bộ cho bài này.')}
       </div></article>`).join('');
     return `<section class="eju-v311-detail-panel eju-v313-virtual-panel">
-      <header class="eju-v311-detail-head"><div class="eju-v311-detail-head-copy">
-        <span class="eju-v311-subject-pill" style="--subject-color:${color}">${esc38(subject?.name_vi||'Vật lý')}</span>
-        <h2>${esc38(unit.displayTitle||unit.title_vi||'Chương học')}</h2>
-        <p>0% · Chưa có bản ghi tiến độ trong Supabase cho chương này.</p>
-      </div><strong class="eju-v311-detail-percent">0%</strong></header>
+      <header class="eju-v317-chapter-head">
+        <h2>${esc38(unit.displayTitle||unit.title_vi||'Chương học')}</h2><strong>0%</strong>
+      </header>
       <div class="eju-v311-detail-track"><span style="width:0%;background:${color}"></span></div>
-      <div class="eju-v313-virtual-note">Chương này có nội dung trên website nhưng chưa có bản ghi chương/bài tương ứng trong danh mục Supabase. Các mục ôn sẽ tự xuất hiện khi nội dung được đồng bộ vào danh mục.</div>
       <div class="eju-v313-virtual-topics">${topicHtml||'<p class="eju-v387-empty-note">Chưa có bài học trong chương này.</p>'}</div>
     </section>`;
   }
@@ -7200,24 +7191,15 @@ main#app {
     if(!unit)return `<section class="eju-v311-detail-empty">Chọn một cung chương để xem tiến độ và nội dung cần ôn.</section>`;
     const subject=subjectById38(data,unit.subject_id);
     if(unit.virtual)return renderVirtualPhysicsUnitPanel38(unit,data,subject);
-    const siblings=progressUnitsForSubject38(subject||{});
-    const chapterId=String(unit.id);
     const pct=Number(unit.metrics?.pct)||0;
-    const allNeed=(data.review||[]).filter(r=>String(r.chapter_id)===chapterId).length+(data.wrong||[]).filter(r=>String(r.chapter_id)===chapterId).length;
     const lessonHtml=(unit.lessons||[]).map((lesson,index)=>renderLessonReviewPanel38(lesson,unit,data,index)).join('');
     return `<section class="eju-v311-detail-panel">
-      <header class="eju-v311-detail-head"><div class="eju-v311-detail-head-copy">
-        <span class="eju-v311-subject-pill" style="--subject-color:${progressSubjectColor38(subject||{},0)}">${esc38(subject?.name_vi||subject?.name_jp||'Môn học')}</span>
+      <header class="eju-v317-chapter-head">
         <h2>${esc38(unit.displayTitle||unit.title_vi||unit.title_jp||'Chương học')}</h2>
-        <p>${unit.metrics?.complete||0}/${unit.metrics?.total||0} bài hoàn thành · ${unit.metrics?.doneItems||0}/${unit.metrics?.totalItems||0} nội dung hoàn thành · ${allNeed} mục cần xử lý</p>
-      </div><strong class="eju-v311-detail-percent">${pct}%</strong></header>
+        <strong>${pct}%</strong>
+      </header>
       <div class="eju-v311-detail-track"><span style="width:${pct}%;background:${progressSubjectColor38(subject||{},0)}"></span></div>
-      <nav class="eju-v311-sibling-nav" aria-label="Chọn chương khác">${siblings.map((c,i)=>{
-        const active=String(c.displayId||c.id)===String(unit.displayId||unit.id);
-        const label=c.displayIndex===undefined?i+1:Number(c.displayIndex)+1;
-        return `<button class="eju-v316-sibling-number ${active?'active':''}" aria-label="Chương ${label}: ${c.metrics?.pct??0}%" title="${esc38(c.displayTitle||c.title_vi||c.title_jp||'Chương')}" onclick="window.ejuProgressSelectChapter38('${esc38(c.displayId||c.id)}')"><span>${label}</span><b>${c.metrics?.pct??0}%</b></button>`;
-      }).join('')}</nav>
-      <div class="eju-v313-lessons">${lessonHtml||'<p class="eju-v387-empty-note">Chương này chưa có bài học được đồng bộ vào danh mục tiến độ.</p>'}</div>
+      <div class="eju-v313-lessons">${lessonHtml||'<p class="eju-v387-empty-note">Chương này chưa có bài học.</p>'}</div>
     </section>`;
   }
   let studentProgressDataV311=null;
@@ -7244,7 +7226,7 @@ main#app {
   };
   async function showStudentProgress38(){
     const root=document.getElementById('app');setNavActive('');
-    root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Chọn một cung tròn để xem % từng chương và nội dung cần ôn theo từng bài.</p></div><div class="eju-v311-loading">Đang tổng hợp tiến độ các môn đã được duyệt…</div>`;
+    root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero eju-v317-page-head"><h1>Tiến độ học tập</h1></div><div class="eju-v311-loading">Đang tổng hợp tiến độ các môn đã được duyệt…</div>`;
     try{
       const data=await loadProgress38(true);
       const approvedSubjects=(data.subjects||[]).filter(s=>s&&s.id&&!s.lock_all);
@@ -7267,19 +7249,18 @@ main#app {
       const completedChapters=displayUnits.filter(u=>!u.virtual&&u.metrics?.assessable&&u.metrics.pct===100).length;
       const rings=approvedSubjects.map((subject,index)=>renderSubjectRingCard38(subject,index,selectedProgressChapterV311,data)).join('');
       root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button>
-        <div class="hero eju-v313-hero"><div><h1>Tiến độ học tập</h1><p>Chọn cung của chương để xem phần trăm và kiến thức cần ôn theo từng bài.</p></div>
-          <div class="eju-v311-summary-pills"><span>${approvedSubjects.length} môn được duyệt</span><span>${totalReview} nội dung cần ôn</span><span>${totalWrong} câu làm sai</span></div>
-        </div>
-        <section class="eju-v311-overview"><div class="eju-v311-overview-head"><div><b>Tiến độ tổng thể</b><small>${totalDone}/${totalItems} nội dung đã hoàn thành · ${completedChapters}/${displayChapterCount} chương hoàn thành</small></div><strong>${overallPct}%</strong></div>
+        <div class="hero eju-v317-page-head"><h1>Tiến độ học tập</h1></div>
+        <section class="eju-v311-overview eju-v317-overview">
+          <div class="eju-v311-overview-head"><b>Tổng thể</b><strong>${overallPct}%</strong></div>
           <div class="eju-v311-overview-track"><span style="width:${overallPct}%"></span></div>
-          <div class="eju-v311-overview-foot"><span>Tiến độ tính theo các nội dung đã có trong môn được duyệt</span><span>${totalReview} nội dung cần ôn · ${totalWrong} câu sai</span></div></section>
+        </section>
         <section class="eju-v311-rings-grid">${rings}</section>
         <div id="eju-v311-selected-chapter">${renderSelectedChapterPanel38(selected,data)}</div>`;
       const selectedHolder=root.querySelector('#eju-v311-selected-chapter');
       if(selectedHolder&&window.MathJax?.typesetPromise)window.MathJax.typesetPromise([selectedHolder]).catch(e=>console.warn('MathJax progress list:',e));
     }catch(e){
       console.error('EJU learner progress V38.13',e);
-      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Tiến độ học tập</h1><p>Các môn học đã được duyệt và kiến thức cần ôn.</p></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu tiến độ.</b><p class="vn">${esc38(e.message||e)}</p></div>`;
+      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero eju-v317-page-head"><h1>Tiến độ học tập</h1></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu tiến độ.</b><p class="vn">${esc38(e.message||e)}</p></div>`;
     }
   }
   async function showAdminProgress38(){
@@ -8555,6 +8536,93 @@ main#app {
  #app .eju-v313-lesson-groups{grid-template-columns:1fr!important}
  #app .eju-v311-ring-chip.eju-v316-number-chip{min-width:56px!important}
  #app .eju-v316-review-summary h3{font-size:13px!important}
+}
+</style>
+
+
+<style id="eju-progress-v38-17-clean-layout">
+/* Reduce noise above the progress dashboard. */
+#app .eju-v317-page-head{margin:8px 0 12px!important;padding:8px 4px!important;min-height:0!important;background:transparent!important}
+#app .eju-v317-page-head h1{margin:0!important;font-size:23px!important;line-height:1.3!important;color:#244b65!important}
+#app .eju-v311-summary-pills{display:none!important}
+#app .eju-v317-overview{display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;gap:7px 12px!important;margin:0 0 16px!important;padding:12px 16px!important;border:1px solid #e0ebe5!important;border-radius:13px!important;background:#f8fbf9!important;box-shadow:none!important}
+#app .eju-v317-overview .eju-v311-overview-head{display:contents!important}
+#app .eju-v317-overview .eju-v311-overview-head>b{grid-column:1!important;grid-row:1!important;margin:0!important;color:#31566b!important;font-size:15px!important;font-weight:800!important}
+#app .eju-v317-overview .eju-v311-overview-head>strong{grid-column:2!important;grid-row:1!important;font-size:23px!important;line-height:1!important;color:#3c8668!important}
+#app .eju-v317-overview .eju-v311-overview-track{grid-column:1/-1!important;grid-row:2!important;height:7px!important;margin:0!important}
+#app .eju-v317-overview .eju-v311-overview-foot{display:none!important}
+
+/* The circle labels carry chapter numbers only. Percentages are shown below by name. */
+#app .eju-v314-arc-chapter{font-size:11px!important;font-weight:900!important;fill:#506879!important}
+#app .eju-v314-ring-segment.is-selected .eju-v314-arc-chapter{fill:var(--subject-color)!important}
+#app .eju-v314-arc-percent{display:none!important}
+#app .eju-v311-subject-card{padding:15px!important;gap:8px!important}
+#app .eju-v311-subject-stats{display:none!important}
+#app .eju-v311-chapter-chips{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  justify-content:stretch!important;align-items:stretch!important;gap:7px!important;
+  margin:8px 0 0!important;width:100%!important
+}
+#app .eju-v311-ring-chip.eju-v316-number-chip{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:9px!important;width:100%!important;min-width:0!important;min-height:38px!important;
+  padding:8px 10px!important;border:1px solid #e2e9eb!important;border-radius:9px!important;
+  background:#fff!important;text-align:left!important;box-shadow:none!important
+}
+#app .eju-v311-ring-chip.eju-v316-number-chip>span{
+  flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;font-size:13px!important;
+  font-weight:650!important;color:#405e70!important
+}
+#app .eju-v311-ring-chip.eju-v316-number-chip>b{
+  flex:0 0 auto!important;font-size:13px!important;font-weight:850!important;color:#438365!important
+}
+#app .eju-v311-ring-chip.eju-v316-number-chip.active{
+  border-color:var(--subject-color)!important;
+  background:color-mix(in srgb,var(--subject-color) 8%,white)!important;
+  box-shadow:inset 3px 0 0 var(--subject-color)!important
+}
+
+/* Detail panel: chapter title and percentage only. */
+#app .eju-v317-chapter-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;padding:17px 20px 9px!important
+}
+#app .eju-v317-chapter-head h2{
+  margin:0!important;font-size:20px!important;line-height:1.35!important;
+  color:#294f65!important;font-weight:800!important
+}
+#app .eju-v317-chapter-head>strong{
+  flex:0 0 auto!important;font-size:23px!important;line-height:1!important;
+  color:#418365!important;font-weight:850!important
+}
+#app .eju-v311-detail-panel .eju-v311-detail-track{height:6px!important;margin:0 20px 12px!important}
+#app .eju-v311-detail-head,#app .eju-v311-sibling-nav{display:none!important}
+
+/* Lesson card: lesson title + percentage, no long numerical explanation. */
+#app .eju-v313-lesson-card{padding:12px 15px!important;margin:0 0 9px!important;border-radius:13px!important}
+#app .eju-v313-lesson-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+#app .eju-v317-lesson-title{display:flex!important;align-items:baseline!important;gap:9px!important;min-width:0!important}
+#app .eju-v317-lesson-title>small{flex:0 0 auto!important;margin:0!important;color:#91a0a5!important;font-size:11px!important;font-weight:750!important}
+#app .eju-v313-lesson-head h3{margin:0!important;font-size:16px!important;line-height:1.4!important;color:#31566d!important;font-weight:750!important}
+#app .eju-v313-lesson-head p{display:none!important}
+#app .eju-v313-lesson-score{display:flex!important;align-items:center!important;gap:10px!important;flex:0 0 auto!important}
+#app .eju-v313-lesson-score>b{font-size:17px!important;line-height:1!important;color:#438365!important;font-weight:850!important}
+#app .eju-v313-lesson-score button{padding:7px 10px!important;font-size:12px!important}
+#app .eju-v313-lesson-track{height:5px!important;margin:8px 0 9px!important}
+#app .eju-v313-lesson-groups{margin-top:8px!important}
+
+/* Smaller screens: keep labels readable and stack chapter-name buttons. */
+@media(max-width:760px){
+  #app .eju-v317-overview{padding:10px 12px!important}
+  #app .eju-v311-subject-card{padding:12px!important}
+  #app .eju-v311-chapter-chips{grid-template-columns:1fr!important}
+  #app .eju-v317-chapter-head{padding:13px 14px 8px!important}
+  #app .eju-v317-chapter-head h2{font-size:18px!important}
+  #app .eju-v313-lesson-card{padding:10px 11px!important}
+  #app .eju-v317-lesson-title{align-items:flex-start!important;flex-direction:column!important;gap:2px!important}
+  #app .eju-v313-lesson-head h3{font-size:14px!important}
+  #app .eju-v313-lesson-score button{font-size:11px!important;padding:6px 8px!important}
 }
 </style>
 

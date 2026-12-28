@@ -3734,6 +3734,9 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const grid=app.querySelector('.course-grid');if(grid)grid.style.setProperty('display','none','important');
     const title=app.querySelector('.home-section-title');if(title)title.style.setProperty('display','none','important');
     const intro=app.querySelector('.home-intro');if(intro)intro.style.setProperty('display','none','important');
+    const hub=app.querySelector('#ejuSubjectHub');
+    const introSection=app.querySelector('#ejuCoursesIntro');
+    if(hub&&introSection&&hub.nextElementSibling!==introSection)hub.insertAdjacentElement('afterend',introSection);
     decorateSidebarSubjectRows();
   }
   function setPhysicsSubjectMode(){
@@ -3746,6 +3749,36 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     decorateSidebarSubjectRows();
   }
   function setOtherSubjectMode(){app.classList.remove('eju-subject-selector-home','eju-physics-subject-open');decorateSidebarSubjectRows();}
+
+  // Persistent home-tail guard: the legacy Physics chapter grid is kept in the DOM
+  // for the Physics course, but must never leak below the public multi-subject home.
+  function enforceHomeTailLayout(){
+    if(!app)return;
+    const isPublicHome=!!app.querySelector('#ejuSubjectHub')&&!app.classList.contains('eju-physics-subject-open');
+    if(!isPublicHome)return;
+    app.classList.add('eju-subject-selector-home');
+    app.classList.remove('eju-physics-subject-open');
+    app.querySelectorAll('.course-grid,.home-section-title,.home-intro').forEach(node=>{
+      node.style.setProperty('display','none','important');
+    });
+    const hub=app.querySelector('#ejuSubjectHub');
+    const intro=app.querySelector('#ejuCoursesIntro');
+    if(hub&&intro&&hub.nextElementSibling!==intro)hub.insertAdjacentElement('afterend',intro);
+  }
+  enforceHomeTailLayout();
+  if(window.MutationObserver&&app){
+    let homeTailGuardQueued=false;
+    const homeTailObserver=new MutationObserver(()=>{
+      if(homeTailGuardQueued)return;
+      homeTailGuardQueued=true;
+      requestAnimationFrame(()=>{
+        homeTailGuardQueued=false;
+        enforceHomeTailLayout();
+      });
+    });
+    homeTailObserver.observe(app,{childList:true,subtree:true});
+    window.__ejuHomeTailGuardObserver=homeTailObserver;
+  }
 
   // Wrap Home so the legacy Physics chapter cards never leak onto the five-subject selector.
   if(typeof window.goHome==='function'){
@@ -9032,6 +9065,34 @@ html{scroll-behavior:smooth}
 #app .eju-courses-intro-section .eju-intro-extra{display:none!important}
 #app .eju-top-nav-link{white-space:nowrap}
 #app .eju-top-nav-link.active{font-weight:800!important}
+</style>
+
+
+<style id="eju-v38-20-home-duplicate-tail-guard">
+/* Public multi-subject home: suppress legacy Physics-only content after the CMS cards. */
+#app:has(#ejuSubjectHub):not(.eju-physics-subject-open) .course-grid,
+#app:has(#ejuSubjectHub):not(.eju-physics-subject-open) .home-section-title,
+#app:has(#ejuSubjectHub):not(.eju-physics-subject-open) .home-intro{
+  display:none!important;
+}
+/* Keep the intended order: subject selector first, course introduction immediately after. */
+#app:has(#ejuSubjectHub):not(.eju-physics-subject-open) #ejuCoursesIntro{
+  display:block!important;
+  position:relative!important;
+  clear:both!important;
+  width:100%!important;
+  margin-top:28px!important;
+}
+/* No residual horizontal overflow from the hidden legacy six-card row. */
+#app:has(#ejuSubjectHub):not(.eju-physics-subject-open){
+  overflow-x:clip!important;
+}
+#app:has(#ejuSubjectHub):not(.eju-physics-subject-open) .course-grid{
+  visibility:hidden!important;
+  height:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
 </style>
 
 </body>

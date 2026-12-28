@@ -1917,16 +1917,25 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const hasIntro=!!(courseIntro?.title||courseIntro?.subtitle||introBody||adminAccess);
     hub.innerHTML=`<div class="eju-public-subject-head eju-v327-subject-head">
       <div>
-        <span class="small">EJU · LEARNING PLATFORM</span>
         <h2>Môn học &amp; Luyện đề EJU</h2>
         <p>Chọn môn học để xem nội dung và bắt đầu học.</p>
       </div>
       <span class="eju-v327-subject-count">${sorted.length}/6 môn</span>
     </div>
     <div class="eju-public-subject-grid eju-v327-course-grid">
-      ${sorted.map((x,i)=>{
+      ${(()=>{
+        const usedDescriptionLines=new Set();
+        return sorted.map((x,i)=>{
         const desc=String(x.description||'').trim();
-        const bullets=desc.split(/[\r\n;|•]+/).map(v=>v.trim()).filter(Boolean).slice(0,4);
+        const genericDescription=/^(kiến thức nền tảng|thành thạo đọc dịch|khóa học\b.*|eju\s*·?\s*khóa học)$/i;
+        const bullets=desc.split(/[\r\n;|•]+/).map(v=>v.trim())
+          .filter(v=>{
+            if(!v||genericDescription.test(v))return false;
+            const key=v.normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('vi');
+            if(usedDescriptionLines.has(key))return false;
+            usedDescriptionLines.add(key);
+            return true;
+          }).slice(0,3);
         const slug=String(x.slug||'').toLowerCase();
         const label=(String(x.name_vi||'')+' '+String(x.name_jp||'')+' '+slug).toLowerCase();
         const symbol=/math|toan|数学/.test(label)?'∑':/physics|vat ly|物理/.test(label)?'⚛':/chem|hoa hoc|化学/.test(label)?'⚗':/bio|sinh hoc|生物/.test(label)?'⌬':/past|luyen de|過去問/.test(label)?'✓':'✦';
@@ -1944,7 +1953,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
             </div>
           </div>
           <div class="eju-v327-card-body">
-            <ul class="eju-v327-card-desc">${(bullets.length?bullets:['Nội dung môn học']).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>
+            <ul class="eju-v327-card-desc" style="${bullets.length?'':'display:none'}">${bullets.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>
             <div class="eju-v327-progress-row">
               <span class="eju-v327-progress-track"><i></i></span>
               <b class="eju-v327-progress-value">—</b>
@@ -1959,7 +1968,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
             <button type="button" class="eju-home-copy-subject" title="Sao chép môn" onclick="ejuCopySubjectFromHome('${esc(String(x.id))}',event)">Sao chép</button>
           </div>`:''}
         </article>`;
-      }).join('')||`<div class="card">${esc(publicHome.loadError||'Chưa có môn học đang hiển thị.')}</div>`}
+      }).join('')||`<div class="card">${esc(publicHome.loadError||'Chưa có môn học đang hiển thị.')}</div>`;
+      })()}
     </div>`;
     window.setTimeout(()=>window.ejuHydratePublicSubjectCards327?.(),650);
 
@@ -9752,6 +9762,173 @@ html{scroll-behavior:smooth}
   #app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{height:230px!important;min-height:230px!important}
   #app .eju-v327-card-title>b{font-size:19px!important}
   #app .eju-v327-admin-tools{max-width:76%!important}
+}
+</style>
+
+
+<style id="eju-v38-28-harmonious-course-cards-and-compact-intro">
+/* Subject section: white surface and stronger, cleaner title. */
+#app #ejuSubjectHub.eju-public-subject-hub{
+  max-width:1360px!important;margin:18px auto 22px!important;
+  padding:17px 18px 18px!important;box-sizing:border-box!important;
+  background:#fff!important;border:1px solid #e4ebe6!important;
+  border-radius:17px!important;box-shadow:0 7px 24px rgba(25,57,43,.055)!important;
+}
+#app #ejuSubjectHub .eju-v327-subject-head{
+  align-items:center!important;margin:0 0 15px!important;
+  padding:2px 2px 13px!important;background:#fff!important;border-bottom:1px solid #e6ece7!important;
+}
+#app #ejuSubjectHub .eju-v327-subject-head .small{display:none!important}
+#app #ejuSubjectHub .eju-v327-subject-head h2{
+  margin:0!important;color:#153e32!important;font-size:clamp(25px,2vw,29px)!important;
+  font-weight:900!important;letter-spacing:-.35px!important;line-height:1.22!important;
+}
+#app #ejuSubjectHub .eju-v327-subject-head p{
+  margin:5px 0 0!important;color:#61736a!important;font-size:13px!important;
+}
+#app .eju-v327-subject-count{
+  color:#174b3c!important;background:#f0f6f1!important;border:1px solid #dce9df!important;
+  font-size:12px!important;font-weight:850!important;
+}
+
+/* Six course tiles: distinct but coordinated greens with restrained gold accents. */
+#app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{
+  display:grid!important;width:100%!important;max-width:100%!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;
+  gap:14px!important;align-items:stretch!important;
+}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{
+  display:flex!important;position:relative!important;flex-direction:column!important;
+  width:100%!important;min-width:0!important;height:238px!important;min-height:238px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  border:1px solid rgba(19,58,44,.12)!important;border-radius:15px!important;
+  background:#416b57!important;color:#fff!important;text-align:left!important;
+  cursor:pointer!important;box-shadow:0 5px 16px rgba(18,55,42,.095)!important;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease!important;
+}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card::before{
+  content:""!important;position:absolute!important;z-index:2!important;top:0!important;left:0!important;right:0!important;
+  height:4px!important;background:linear-gradient(90deg,#d7bb71,#f0dfaa)!important;opacity:.95!important;
+}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card:nth-child(2){background:#466c5b!important}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card:nth-child(3){background:#3c675d!important}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card:nth-child(4){background:#4a705d!important}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card:nth-child(5){background:#416653!important}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card:nth-child(6){background:#3d665a!important}
+#app #ejuSubjectHub .eju-v327-card-head{
+  min-height:62px!important;padding:10px 14px!important;background:#12382f!important;
+}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(2) .eju-v327-card-head{background:#174237!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(3) .eju-v327-card-head{background:#173e39!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(4) .eju-v327-card-head{background:#214638!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(5) .eju-v327-card-head{background:#193e34!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(6) .eju-v327-card-head{background:#1d4439!important}
+#app #ejuSubjectHub .eju-v327-card-icon{
+  width:36px!important;height:36px!important;flex-basis:36px!important;font-size:19px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 2px 5px rgba(0,0,0,.10)!important;
+}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(2) .eju-v327-card-icon{background:#d8bd75!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(3) .eju-v327-card-icon{background:#c9b77a!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(4) .eju-v327-card-icon{background:#d5b86a!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(5) .eju-v327-card-icon{background:#cdbb7e!important}
+#app #ejuSubjectHub .eju-public-subject-card:nth-child(6) .eju-v327-card-icon{background:#d7bd76!important}
+#app #ejuSubjectHub .eju-v327-card-title>b{
+  font-size:19px!important;font-weight:900!important;line-height:1.25!important;
+}
+#app #ejuSubjectHub .eju-v327-card-title>span{
+  font-size:12px!important;color:#e7eee7!important;line-height:1.25!important;
+}
+#app #ejuSubjectHub .eju-v327-chapter-count{
+  font-size:11px!important;color:#f0d78f!important;font-weight:800!important;
+}
+#app #ejuSubjectHub .eju-v327-card-body{
+  padding:11px 14px 10px!important;background:transparent!important;
+}
+#app #ejuSubjectHub .eju-v327-card-desc{gap:5px!important;padding-left:15px!important}
+#app #ejuSubjectHub .eju-v327-card-desc li{
+  color:#f5f6ed!important;font-size:12.5px!important;line-height:1.35!important;font-weight:550!important;
+}
+#app #ejuSubjectHub .eju-v327-progress-row{margin-top:auto!important;padding-top:8px!important}
+#app #ejuSubjectHub .eju-v327-progress-track{height:6px!important;background:#f1eedf!important}
+#app #ejuSubjectHub .eju-v327-progress-track>i{
+  background:linear-gradient(90deg,#c49b45,#e5c978)!important;
+}
+#app #ejuSubjectHub .eju-v327-progress-value{
+  font-size:12px!important;color:#fff9e5!important;
+}
+#app #ejuSubjectHub .eju-v327-progress-note{color:#e0eadf!important;font-size:10px!important}
+#app #ejuSubjectHub .eju-v327-course-card.selected{
+  outline:2px solid #c9a64e!important;outline-offset:2px!important;
+}
+
+/* Intro block: align with the course grid and reduce unnecessary vertical space. */
+#app #ejuCoursesIntro.eju-courses-intro-section{
+  display:block!important;width:calc(100% - 36px)!important;max-width:1360px!important;
+  margin:22px auto 22px!important;padding:20px 18px!important;box-sizing:border-box!important;
+  border:1px solid #e7ece8!important;border-top:1px solid #e7ece8!important;
+  border-radius:17px!important;background:#f8faf8!important;
+}
+#app #ejuCoursesIntro .eju-intro-heading{max-width:none!important;margin:0 0 14px!important}
+#app #ejuCoursesIntro .eju-intro-heading>span{
+  margin-bottom:4px!important;font-size:11px!important;letter-spacing:1.3px!important;
+}
+#app #ejuCoursesIntro .eju-intro-heading h2{
+  font-size:clamp(23px,2vw,29px)!important;padding:1px 8px 3px!important;
+}
+#app #ejuCoursesIntro .eju-intro-heading p{
+  margin:5px 0 0!important;font-size:13px!important;line-height:1.45!important;
+}
+#app #ejuCoursesIntro .eju-intro-path-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+}
+#app #ejuCoursesIntro .eju-intro-path-card{
+  min-height:0!important;height:100%!important;padding:17px 19px!important;
+  border-radius:13px!important;box-shadow:0 2px 8px rgba(30,70,56,.035)!important;
+}
+#app #ejuCoursesIntro .eju-intro-path-top{margin-bottom:8px!important}
+#app #ejuCoursesIntro .eju-intro-path-top h3{font-size:19px!important}
+#app #ejuCoursesIntro .eju-intro-path-top>span{padding:5px 9px!important;font-size:11px!important}
+#app #ejuCoursesIntro .eju-intro-path-card p{font-size:13px!important;line-height:1.55!important}
+#app #ejuCoursesIntro .eju-v324-contact-band{
+  min-height:72px!important;margin:14px 0 0!important;padding:12px 16px!important;
+  gap:14px!important;border-radius:13px!important;box-shadow:0 3px 10px rgba(20,48,45,.07)!important;
+}
+#app #ejuCoursesIntro .eju-v324-contact-badge{
+  min-height:28px!important;padding:5px 9px!important;font-size:10px!important;
+}
+#app #ejuCoursesIntro .eju-v324-contact-copy{gap:3px!important}
+#app #ejuCoursesIntro .eju-v324-contact-copy h3{font-size:18px!important;line-height:1.3!important}
+#app #ejuCoursesIntro .eju-v324-contact-copy p{font-size:11.5px!important;line-height:1.4!important}
+#app #ejuCoursesIntro .eju-v324-contact-button{
+  min-height:38px!important;padding:8px 15px!important;font-size:12px!important;
+}
+#app #ejuCoursesIntro .eju-intro-admin-tools{margin-top:7px!important}
+
+/* Suppress leftover legacy voucher/form blocks if present inside the intro section. */
+#app #ejuCoursesIntro .eju-intro-voucher,
+#app #ejuCoursesIntro .eju-intro-extra,
+#app #ejuCoursesIntro .eju-consult-panel{display:none!important}
+
+@media(min-width:1000px){
+  #app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:651px) and (max-width:999px){
+  #app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #app #ejuCoursesIntro .eju-intro-path-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{height:238px!important;min-height:238px!important}
+}
+@media(max-width:650px){
+  #app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:1fr!important}
+  #app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{height:225px!important;min-height:225px!important}
+  #app #ejuCoursesIntro.eju-courses-intro-section{
+    width:calc(100% - 20px)!important;margin:14px auto!important;padding:15px 12px!important;
+  }
+  #app #ejuCoursesIntro .eju-intro-path-grid{grid-template-columns:1fr!important;gap:10px!important}
+  #app #ejuCoursesIntro .eju-intro-path-card{padding:14px!important}
+  #app #ejuCoursesIntro .eju-v324-contact-band{
+    grid-template-columns:minmax(0,1fr)!important;gap:9px!important;padding:14px!important;
+  }
+  #app #ejuCoursesIntro .eju-v324-contact-button{width:100%!important;max-width:none!important}
 }
 </style>
 

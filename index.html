@@ -2551,14 +2551,14 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     items.forEach((it,ix)=>{const p=it.payload||{};html+=`<article class="card eju-student-item ${type==='translation'?'eju-translation-state-card':''}" ${type==='translation'?`data-eju-translation-item="${esc(it.id)}"`:''}><div class="small">${esc(label)} · ${ix+1}/${items.length}</div>`;
       if(type==='vocab')html+=`<h2 class="jp">${esc(p.japanese||it.title)}</h2><p class="jp">${esc(p.kana||'')}</p><p class="vn translation-large"><b>${esc(p.hanviet||'')}</b> · ${esc(p.meaning||'')}</p>${p.part_of_speech?`<p class="small">${esc(p.part_of_speech)}</p>`:''}${p.explanation?`<p class="vn">${esc(p.explanation)}</p>`:''}${p.example_jp?`<p class="jp">${esc(p.example_jp)}</p>`:''}${p.example_vi?`<p class="vn translation-large">${esc(p.example_vi)}</p>`:''}`;
       else if(type==='formula')html+=`<h2>${esc(p.formula_name||it.title)}</h2><p class="jp">${esc(p.japanese_name||'')} ${esc(p.kana||'')}</p><div class="formula">\\(${esc(p.latex||'')}\\)</div><p class="vn">${esc(p.explanation||'')}</p><p class="vn">${esc(p.variables||'')}</p><small>${esc(p.units||'')}</small>${p.example?`<p class="vn">${esc(p.example)}</p>`:''}`;
-      else if(type==='translation'){const answerId=`eju-translation-answer-${ix}`;const hasAnswer=!!(p.vietnamese||p.vocab_hanviet||p.grammar);html+=`<p class="jp">${esc(p.japanese||it.title)}</p><p class="jp">${esc(p.kana||'')}</p>${hasAnswer?`<button type="button" class="secondary" onclick="const a=document.getElementById('${answerId}');if(a){a.classList.toggle('hidden');this.textContent=a.classList.contains('hidden')?'Hiện bản dịch / đáp án':'Ẩn bản dịch / đáp án';const c=a.nextElementSibling;if(c)c.classList.toggle('hidden',a.classList.contains('hidden'))}">Hiện bản dịch / đáp án</button><div id="${answerId}" class="hidden eju-translation-answer">${p.vietnamese?`<p class="vn translation-large">${esc(p.vietnamese)}</p>`:''}${p.vocab_hanviet?`<p class="vn">${esc(p.vocab_hanviet)}</p>`:''}${p.grammar?`<p class="vn">${esc(p.grammar)}</p>`:''}</div><div class="row eju-v38-translation-actions hidden"><button type="button" data-kind="understood" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationUnderstood('${esc(it.id)}','Câu dịch')">✓ Đã hiểu</button><button type="button" data-kind="review" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationReview('${esc(it.id)}','Câu dịch')">↻ Cần ôn</button></div>`:''}`;}
+      else if(type==='translation'){const answerId=`eju-translation-answer-${ix}`;const hasAnswer=!!(p.vietnamese||p.vocab_hanviet||p.grammar);html+=`<p class="jp">${esc(p.japanese||it.title)}</p><p class="jp">${esc(p.kana||'')}</p>${hasAnswer?`<button type="button" class="secondary" onclick="const a=document.getElementById('${answerId}');if(a){a.classList.toggle('hidden');this.textContent=a.classList.contains('hidden')?'Hiện bản dịch / đáp án':'Ẩn bản dịch / đáp án';const c=a.nextElementSibling;if(c)c.classList.toggle('hidden',a.classList.contains('hidden'))}">Hiện bản dịch / đáp án</button><div id="${answerId}" class="hidden eju-translation-answer">${p.vietnamese?`<p class="vn translation-large">${esc(p.vietnamese)}</p>`:''}${p.vocab_hanviet?`<p class="vn">${esc(p.vocab_hanviet)}</p>`:''}${p.grammar?`<p class="vn">${esc(p.grammar)}</p>`:''}</div><div class="row eju-v38-translation-actions hidden"><button type="button" data-kind="understood" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationUnderstood('${esc(it.id)}','${esc(p.japanese||it.title||'Câu dịch')}')">✓ Đã hiểu</button><button type="button" data-kind="review" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationReview('${esc(it.id)}','${esc(p.japanese||it.title||'Câu dịch')}')">↻ Cần ôn</button></div>`:''}`;}
       else if(type==='lesson')html+=`<h2>${esc(p.title||it.title)}</h2><div class="vn eju-rich-content">${renderSafeMarkdown(p.content||'')}</div>${p.media_url&&trustedUrl(p.media_url)?`<p><a href="${esc(trustedUrl(p.media_url))}" target="_blank" rel="noopener">Mở tài liệu / video</a></p>`:''}`;
       else if(type==='simulation'){const url=trustedUrl(p.embed_url);html+=`<h2>${esc(p.title||it.title)}</h2><p class="vn">${esc(p.description||'')}</p>${url?`<div class="eju-sim-frame"><iframe src="${esc(url)}" loading="lazy" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock"></iframe></div><a href="${esc(url)}" target="_blank" rel="noopener">Mở mô phỏng trong tab mới</a>`:''}<p class="vn">${esc(p.instructions||'')}</p><p class="vn">${esc(p.questions||'')}</p>`}
       else{const choices=String(p.choices||'').split(/\r?\n|\|/).map(x=>x.trim()).filter(Boolean),choiceMode=String(p.mode||'').toLowerCase().includes('trắc')||choices.length>0;html+=`<h2>${esc(p.title||it.title)}</h2><p class="jp">${esc(p.prompt||'')}</p>${trustedUrl(p.image_url)?`<img class="eju-item-image" src="${esc(trustedUrl(p.image_url))}" alt="">`:''}`;if(choiceMode&&choices.length)html+=choices.map((c,k)=>`<button class="choice" onclick="ejuCheckAnswer(this,'${esc(it.id)}',${k})">${String.fromCharCode(65+k)}. ${esc(c)}</button>`).join('');else html+=`<textarea class="input" id="eju_answer_${esc(it.id)}" rows="3" placeholder="Nhập câu trả lời của bạn"></textarea><button class="secondary" onclick="ejuRevealAnswer('${esc(it.id)}')">Xem đáp án / lời giải</button>`;html+=`<div id="eju_ex_${esc(it.id)}" class="vn eju-answer-feedback" aria-live="polite"></div>`}
       if(type!=='exercise'&&trustedUrl(p.image_url))html+=`<img class="eju-item-image" src="${esc(trustedUrl(p.image_url))}" alt="">`;html+='</article>'
     });html+='</div>';el().innerHTML=html;
     if(type==='translation'&&window.ejuProgressReadMarks38){
-      const currentLessonId=String(window.__ejuCurrentDbLesson?.id||'');
+      const currentLessonId=String(window.ejuProgressLessonId38?.()||window.__ejuStudentBackContext?.lessonId||window.__ejuCurrentDbLesson?.id||'');
       if(currentLessonId)window.ejuProgressReadMarks38('translation',currentLessonId).then(rows=>{
         (rows||[]).forEach(row=>window.ejuApplyTranslationState38?.(row.item_key,row.status));
       }).catch(e=>console.warn('Khôi phục trạng thái câu dịch:',e.message||e));
@@ -6117,6 +6117,45 @@ main#app {
     if(ctx)window.__ejuProgressContext38=ctx;
     return ctx||{subjectId:'',chapterId:'',lessonId:String(preferredLessonId||'')};
   }
+  function legacyPhysicsLessonContext38(lessonSort){
+    const data=progressCache;
+    if(!data?.subjects)return null;
+    const physics=data.subjects.find(s=>String(s.slug||'').toLowerCase()==='physics');
+    if(!physics)return null;
+    const chapter=(physics.chapters||[]).find(c=>Number(c.sort_order)===1);
+    if(!chapter)return null;
+    const lesson=(chapter.lessons||[]).find(l=>Number(l.sort_order)===Number(lessonSort));
+    if(!lesson)return null;
+    return {subjectId:String(physics.id),chapterId:String(chapter.id),lessonId:String(lesson.id)};
+  }
+  async function ensureProgressContext38(preferredLessonId,itemKey){
+    const legacyMatch=String(itemKey||'').match(/^legacy-translation-(\d+)-/);
+    if(legacyMatch&&progressCache?.subjects){
+      const legacyContext=legacyPhysicsLessonContext38(Number(legacyMatch[1]));
+      if(legacyContext){window.__ejuProgressContext38=legacyContext;return legacyContext;}
+    }
+    let lessonId=String(preferredLessonId||window.ejuProgressLessonId38?.()||window.__ejuStudentBackContext?.lessonId||'');
+    let context=lessonId?currentContext38(lessonId):currentContext38();
+    if(context.subjectId&&context.chapterId&&context.lessonId)return context;
+    try{await loadProgress38(true);}catch(e){showProgressSaveNotice38(e.message||e);return null;}
+    if(legacyMatch){
+      context=legacyPhysicsLessonContext38(Number(legacyMatch[1]));
+      if(context){window.__ejuProgressContext38=context;return context;}
+    }
+    lessonId=String(preferredLessonId||window.ejuProgressLessonId38?.()||window.__ejuStudentBackContext?.lessonId||'');
+    context=lessonId?currentContext38(lessonId):currentContext38();
+    if(context.subjectId&&context.chapterId&&context.lessonId)return context;
+    if(lessonId&&window.__ejuStudentBackContext?.chapterId&&progressCache?.subjects){
+      const chapterId=String(window.__ejuStudentBackContext.chapterId);
+      for(const subject of progressCache.subjects){
+        const chapter=(subject.chapters||[]).find(c=>String(c.id)===chapterId);
+        const lesson=(chapter?.lessons||[]).find(l=>String(l.id)===lessonId);
+        if(chapter&&lesson){context={subjectId:String(subject.id),chapterId:String(chapter.id),lessonId:String(lesson.id)};window.__ejuProgressContext38=context;return context;}
+      }
+    }
+    showProgressSaveNotice38('Không xác định được môn/chương/bài của câu dịch. Mã bài: '+(lessonId||'(trống)'));
+    return null;
+  }
   window.ejuProgressLessonId38=function(){
     const l=window.__ejuCurrentDbLesson||{};
     const back=window.__ejuStudentBackContext||{};
@@ -6163,8 +6202,10 @@ main#app {
   }
   window.ejuProgressReadMarks38=async function(type,lessonId){
     if(!sb||!sessionUser?.id||!lessonId)return null;
-    const data=await loadProgress38(true);
-    return (data.progress||[]).filter(r=>String(r.lesson_id)===String(lessonId)&&String(r.content_type)===String(type));
+    const r=await sb.from('eju_learning_progress').select('user_id,subject_id,chapter_id,lesson_id,content_type,item_key,item_title,status,is_correct,updated_at')
+      .eq('user_id',sessionUser.id).eq('lesson_id',String(lessonId)).eq('content_type',String(type));
+    if(r.error){console.warn('EJU read progress marks:',r.error.message);showProgressSaveNotice38(r.error.message);throw r.error;}
+    return r.data||[];
   };
   const markSyncCache38=new Map();
   window.ejuProgressSyncMarks=async function(type,lessonId,items,known,forgot){
@@ -6209,9 +6250,10 @@ main#app {
     return true;
   };
   window.ejuProgressRecordExercise=async function(itemId,isCorrect,answer){
-    const c=currentContext38();
+    const lessonId=String(window.ejuProgressLessonId38?.()||window.__ejuStudentBackContext?.lessonId||'');
+    const c=await ensureProgressContext38(lessonId,String(itemId));
     const item=(window.__ejuProgressCurrentItems||[]).find(x=>String(x.id)===String(itemId));
-    if(!c.subjectId||!c.chapterId||!c.lessonId)return false;
+    if(!c)return false;
     const ok=await saveOne38({...c,content_type:'exercise',item_key:String(itemId),status:'submitted',item_title:item?.title||'Câu trắc nghiệm',is_correct:!!isCorrect,submitted_answer:answer});
     if(ok)refreshVisibleMeters38();
     return ok;
@@ -6241,18 +6283,21 @@ main#app {
     }
   };
   window.ejuMarkTranslationUnderstood=async function(itemId,title,keyOverride){
-    const c=currentContext38();
     const key=String(keyOverride||itemId);
-    if(!c.subjectId||!c.chapterId||!c.lessonId)return false;
+    const lessonId=String(window.ejuProgressLessonId38?.()||window.__ejuStudentBackContext?.lessonId||'');
+    const c=await ensureProgressContext38(lessonId,key);
+    if(!c)return false;
     const ok=await saveOne38({...c,content_type:'translation',item_key:key,status:'understood',item_title:title||'Câu dịch'});
-    if(ok){window.ejuApplyTranslationState38?.(key,'understood');refreshVisibleMeters38();}
+    if(ok){window.ejuApplyTranslationState38?.(key,'understood');showProgressSaveNotice38('',true);refreshVisibleMeters38();}
     return ok;
   };
   window.ejuMarkTranslationReview=async function(itemId,title,keyOverride){
-    const c=currentContext38(),key=String(keyOverride||itemId);
-    if(!c.subjectId||!c.chapterId||!c.lessonId)return false;
+    const key=String(keyOverride||itemId);
+    const lessonId=String(window.ejuProgressLessonId38?.()||window.__ejuStudentBackContext?.lessonId||'');
+    const c=await ensureProgressContext38(lessonId,key);
+    if(!c)return false;
     const ok=await saveOne38({...c,content_type:'translation',item_key:key,status:'needs_review',item_title:title||'Câu dịch'});
-    if(ok){window.ejuApplyTranslationState38?.(key,'needs_review');refreshVisibleMeters38();}
+    if(ok){window.ejuApplyTranslationState38?.(key,'needs_review');showProgressSaveNotice38('',true);refreshVisibleMeters38();}
     return ok;
   };
 
@@ -6696,28 +6741,57 @@ main#app {
     wrapped.__ejuV38Wrapped=true;window[cfg.name]=wrapped;
   });
 
-  // Legacy translation pages add self-assessment only after the answer is revealed.
+  // Legacy translation pages use static arrays. Attach stable legacy item keys,
+  // restore the learner's saved states, and only expose self-assessment after reveal.
   function decorateLegacyTranslation38(lessonSort){
-    const root=document.getElementById('app');if(!root||typeof adminAccess!=='undefined'&&adminAccess)return;
+    const root=document.getElementById('app');
+    if(!root||(typeof adminAccess!=='undefined'&&adminAccess))return;
     const cards=[...root.querySelectorAll('.card')].filter(card=>card.querySelector('.jp')&&card.querySelector('.vn'));
+    const legacyContext=legacyPhysicsLessonContext38(lessonSort);
+    if(legacyContext)window.__ejuProgressContext38=legacyContext;
     cards.forEach((card,index)=>{
-      const answer=[...card.querySelectorAll('.vn')].find(x=>x.classList.contains('translation-large')||x.closest('.eju-translation-answer')||x.style.display==='none'||x.classList.contains('hidden'));
-      if(!answer||card.querySelector('.eju-v38-translation-actions'))return;
       const key=`legacy-translation-${lessonSort}-${index+1}`;
-      const actions=document.createElement('div');actions.className='eju-v38-translation-actions hidden';
-      actions.innerHTML=`<button type="button" data-kind="understood" data-item-key="${esc38(key)}" onclick="ejuMarkTranslationUnderstood('${esc38(key)}','Câu dịch ${index+1}','${esc38(key)}')">✓ Đã hiểu</button><button type="button" data-kind="review" data-item-key="${esc38(key)}" onclick="ejuMarkTranslationReview('${esc38(key)}','Câu dịch ${index+1}','${esc38(key)}')">↻ Cần ôn</button>`;
-      answer.insertAdjacentElement('afterend',actions);
+      const answer=[...card.querySelectorAll('.vn')].find(x=>x.classList.contains('translation-large')||x.closest('.eju-translation-answer')||x.style.display==='none'||x.classList.contains('hidden'));
+      if(!answer)return;
+      card.classList.add('eju-translation-state-card');
+      card.dataset.ejuTranslationItem=key;
+      let actions=card.querySelector('.eju-v38-translation-actions');
+      if(!actions){
+        actions=document.createElement('div');
+        actions.className='eju-v38-translation-actions hidden';
+        actions.innerHTML=`<button type="button" data-kind="understood" data-item-key="${esc38(key)}">✓ Đã hiểu</button><button type="button" data-kind="review" data-item-key="${esc38(key)}">↻ Cần ôn</button>`;
+        answer.insertAdjacentElement('afterend',actions);
+        const title=card.querySelector('.jp')?.textContent?.trim()||`Câu dịch ${index+1}`;
+        actions.querySelector('[data-kind="understood"]')?.addEventListener('click',()=>window.ejuMarkTranslationUnderstood(key,title,key));
+        actions.querySelector('[data-kind="review"]')?.addEventListener('click',()=>window.ejuMarkTranslationReview(key,title,key));
+      }
       const reveal=card.querySelector('button.secondary');
-      if(reveal)reveal.addEventListener('click',()=>window.setTimeout(()=>{
-        const visible=!answer.classList.contains('hidden')&&getComputedStyle(answer).display!=='none';
-        actions.classList.toggle('hidden',!visible);
-      },0));
+      if(reveal&&!reveal.dataset.ejuStateRevealBound){
+        reveal.dataset.ejuStateRevealBound='1';
+        reveal.addEventListener('click',()=>window.setTimeout(()=>{
+          const visible=!answer.classList.contains('hidden')&&getComputedStyle(answer).display!=='none';
+          actions.classList.toggle('hidden',!visible);
+        },0));
+      }
     });
+    const lessonId=legacyContext?.lessonId||String(window.ejuProgressLessonId38?.()||'');
+    if(lessonId&&window.ejuProgressReadMarks38){
+      window.ejuProgressReadMarks38('translation',lessonId).then(rows=>{
+        (rows||[]).forEach(row=>window.ejuApplyTranslationState38?.(row.item_key,row.status));
+      }).catch(e=>console.warn('Khôi phục trạng thái tập dịch cũ:',e.message||e));
+    }
   }
   const legacyTranslationNames=['renderCh1Translation','renderCh2Translation','renderCh3Translation','renderCh4Translation'];
   legacyTranslationNames.forEach((name,index)=>{
     const old=window[name];if(typeof old!=='function'||old.__ejuV38TranslationWrapped)return;
-    const wrapped=function(){const r=old.apply(this,arguments);window.setTimeout(()=>decorateLegacyTranslation38(index+1),80);return r;};
+    const wrapped=function(){
+      const r=old.apply(this,arguments);
+      window.setTimeout(async()=>{
+        try{await loadProgress38(true);}catch(e){console.warn('Tải ngữ cảnh bài dịch:',e.message||e);}
+        decorateLegacyTranslation38(index+1);
+      },100);
+      return r;
+    };
     wrapped.__ejuV38TranslationWrapped=true;window[name]=wrapped;
   });
 
@@ -6806,49 +6880,54 @@ main#app {
       <div class="eju-v311-chapter-chips">${chapterChips||'<span class="eju-v387-empty-note">Môn học chưa có chương được mở.</span>'}</div>
     </article>`;
   }
-  function renderChapterReviewItem38(row,data,isWrong=false){
+  function chapterItemTitle38(row,data){
     const lesson=lessonById38(data,row.lesson_id);
-    const type=TYPE_LABEL[row.content_type]||row.content_type||'Nội dung';
-    const status=isWrong?'Làm sai':row.status==='forgot'?'Chưa thuộc':'Cần ôn';
-    return `<div class="eju-v311-review-row ${isWrong?'is-wrong':row.status==='forgot'?'is-forgot':'is-review'}">
-      <div class="eju-v311-review-symbol">${isWrong?'!':row.status==='forgot'?'?':'↻'}</div>
+    const item=(lesson?.items||[]).find(x=>String(x.item_key||x.id)===String(row.item_key));
+    const saved=String(row.item_title||'').trim();
+    if(saved&&saved!=='Câu dịch'&&saved!=='Câu trắc nghiệm'&&saved!=='Công thức'&&saved!=='Từ vựng')return saved;
+    return item?.title||saved||(row.content_type==='exercise'?'Câu trắc nghiệm':'Nội dung cần ôn');
+  }
+  function renderChapterReviewItem38(row,data,kind){
+    const lesson=lessonById38(data,row.lesson_id);
+    const isWrong=kind==='wrong';
+    const status=isWrong?'Làm sai':kind==='vocab'||kind==='formula'?'Chưa thuộc':'Cần ôn';
+    const symbol=isWrong?'!':kind==='vocab'?'字':kind==='formula'?'ƒ':'↻';
+    const cls=isWrong?'is-wrong':kind==='translation'?'is-review':'is-forgot';
+    return `<div class="eju-v311-review-row ${cls}">
+      <div class="eju-v311-review-symbol">${symbol}</div>
       <div class="eju-v311-review-copy">
-        <b>${esc38(row.item_title||(isWrong?'Câu trắc nghiệm':'Nội dung cần ôn'))}</b>
-        <small>${esc38(lesson?.title_vi||lesson?.title_jp||'Bài học')} · ${esc38(type)}</small>
+        <b>${esc38(chapterItemTitle38(row,data))}</b>
+        <small>${esc38(lesson?.title_vi||lesson?.title_jp||'Bài học')}</small>
         <em>${status}</em>
       </div>
       <button type="button" class="eju-v311-open-lesson" onclick="ejuStudentOpenLesson('${esc38(row.lesson_id)}')">Mở bài</button>
     </div>`;
   }
+  function renderChapterReviewGroup38(title,rows,data,kind,emptyText){
+    const list=rows.length?rows.map(r=>renderChapterReviewItem38(r,data,kind)).join(''):`<p class="eju-v387-empty-note">${emptyText}</p>`;
+    return `<section class="eju-v312-review-group eju-v312-${kind}">
+      <header><h3>${title}</h3><span>${rows.length}</span></header>
+      <div class="eju-v311-review-list">${list}</div>
+    </section>`;
+  }
   function renderSelectedChapterPanel38(chapter,data){
-    if(!chapter)return `<section class="eju-v311-detail-empty">Chọn một cung tròn hoặc tên chương để xem tiến độ và nội dung học.</section>`;
+    if(!chapter)return `<section class="eju-v311-detail-empty">Chọn một cung chương để xem tiến độ và nội dung cần ôn.</section>`;
     const subject=subjectById38(data,chapter.subject_id);
     const siblings=(subject?.chapters||[]).filter(c=>!c.lock_all);
     const review=(data.review||[]).filter(r=>String(r.chapter_id)===String(chapter.id));
+    const vocab=review.filter(r=>r.content_type==='vocab'&&r.status==='forgot');
+    const formula=review.filter(r=>r.content_type==='formula'&&r.status==='forgot');
+    const translation=review.filter(r=>r.content_type==='translation'&&r.status==='needs_review');
     const wrong=(data.wrong||[]).filter(r=>String(r.chapter_id)===String(chapter.id));
-    const lessons=(chapter.lessons||[]).filter(l=>!l.lock_all);
     const pct=progressPercentLabel38(chapter.metrics?.pct);
-    const lessonRows=lessons.map((lesson,index)=>{
-      const lp=lesson.metrics?.pct;
-      const total=lesson.metrics?.totalItems||0,done=lesson.metrics?.doneItems||0;
-      return `<div class="eju-v311-lesson-row">
-        <div class="eju-v311-lesson-main">
-          <div class="eju-v311-lesson-title">${esc38(lesson.title_vi||lesson.title_jp||`Bài ${index+1}`)}</div>
-          <div class="eju-v311-lesson-progress-line"><span style="width:${lp??0}%"></span></div>
-          <small>${lp===null||lp===undefined?'Chưa có nội dung đánh giá':`${progressPercentLabel38(lp)} · ${done}/${total} nội dung hoàn thành`}</small>
-        </div>
-        <button type="button" class="eju-v311-open-lesson" onclick="ejuStudentOpenLesson('${esc38(lesson.id)}')">Mở bài</button>
-      </div>`;
-    }).join('');
-    const reviewRows=review.length?review.map(r=>renderChapterReviewItem38(r,data,false)).join(''):'<p class="eju-v387-empty-note">Không có công thức, từ vựng hoặc câu dịch cần ôn trong chương này.</p>';
-    const wrongRows=wrong.length?wrong.map(r=>renderChapterReviewItem38(r,data,true)).join(''):'<p class="eju-v387-empty-note">Chưa có câu trắc nghiệm sai được ghi nhận.</p>';
     const subjectColor=progressSubjectColor38(subject||{},0);
+    const allNeed=vocab.length+formula.length+translation.length+wrong.length;
     return `<section class="eju-v311-detail-panel">
       <header class="eju-v311-detail-head">
         <div class="eju-v311-detail-head-copy">
           <span class="eju-v311-subject-pill" style="--subject-color:${subjectColor}">${esc38(subject?.name_vi||subject?.name_jp||'Môn học')}</span>
           <h2>${esc38(chapter.title_vi||chapter.title_jp||'Chương học')}</h2>
-          <p>${chapter.metrics?.complete||0}/${chapter.metrics?.total||0} bài hoàn thành · ${(chapter.metrics?.doneItems||0)}/${(chapter.metrics?.totalItems||0)} nội dung hoàn thành</p>
+          <p>${chapter.metrics?.complete||0}/${chapter.metrics?.total||0} bài hoàn thành · ${(chapter.metrics?.doneItems||0)}/${(chapter.metrics?.totalItems||0)} nội dung hoàn thành · ${allNeed} mục cần xử lý</p>
         </div>
         <strong class="eju-v311-detail-percent">${pct}</strong>
       </header>
@@ -6856,17 +6935,11 @@ main#app {
       <nav class="eju-v311-sibling-nav" aria-label="Chọn chương khác">
         ${siblings.map((c,i)=>`<button class="${String(c.id)===String(chapter.id)?'active':''}" onclick="window.ejuProgressSelectChapter38('${esc38(c.id)}')">${esc38(c.title_vi||c.title_jp||`Chương ${i+1}`)} <b>${progressPercentLabel38(c.metrics?.pct)}</b></button>`).join('')}
       </nav>
-      <div class="eju-v311-detail-columns">
-        <section class="eju-v311-detail-section">
-          <div class="eju-v311-section-title"><h3>Bài học trong chương</h3><span>${lessons.length}</span></div>
-          <div class="eju-v311-lesson-list">${lessonRows||'<p class="eju-v387-empty-note">Chương chưa có bài học.</p>'}</div>
-        </section>
-        <section class="eju-v311-detail-section eju-v311-review-panel">
-          <div class="eju-v311-section-title"><h3>Kiến thức cần ôn lại</h3><span>${review.length}</span></div>
-          <div class="eju-v311-review-list">${reviewRows}</div>
-          <div class="eju-v311-section-title eju-v311-wrong-title"><h3>Bài tập làm sai</h3><span>${wrong.length}</span></div>
-          <div class="eju-v311-review-list">${wrongRows}</div>
-        </section>
+      <div class="eju-v312-four-lists">
+        ${renderChapterReviewGroup38('Từ vựng cần ôn',vocab,data,'vocab','Không còn từ vựng nào được đánh dấu Quên trong chương này.')}
+        ${renderChapterReviewGroup38('Công thức cần ôn',formula,data,'formula','Không còn công thức nào được đánh dấu Cần ôn trong chương này.')}
+        ${renderChapterReviewGroup38('Tập dịch cần ôn',translation,data,'translation','Không còn câu dịch nào được đánh dấu Cần ôn trong chương này.')}
+        ${renderChapterReviewGroup38('Bài tập làm sai',wrong,data,'wrong','Chưa có câu trắc nghiệm sai được ghi nhận trong chương này.')}
       </div>
     </section>`;
   }
@@ -7949,5 +8022,35 @@ main#app {
 }
 </style>
 
+
+<style id="eju-progress-v312-four-lists-and-translation-state">
+#app .eju-v312-four-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 20px 22px}
+#app .eju-v312-review-group{min-width:0;padding:13px 14px;border:1px solid #e2eaed;border-radius:14px;background:#fbfdfc}
+#app .eju-v312-review-group>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+#app .eju-v312-review-group>header h3{margin:0;color:#31566c;font-size:15px;font-weight:850;line-height:1.4}
+#app .eju-v312-review-group>header span{display:flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#edf3f0;color:#477b61;font-size:12px;font-weight:850}
+#app .eju-v312-review-group .eju-v311-review-list{display:grid;gap:8px}
+#app .eju-v312-review-group .eju-v311-review-row{background:#fff}
+#app .eju-v312-review-group.eju-v312-vocab .eju-v311-review-row,
+#app .eju-v312-review-group.eju-v312-formula .eju-v311-review-row{background:#fff9ed;border-color:#efdfb8}
+#app .eju-v312-review-group.eju-v312-translation .eju-v311-review-row{background:#fff3f2;border-color:#efcfcc}
+#app .eju-v312-review-group.eju-v312-wrong .eju-v311-review-row{background:#fff0f0;border-color:#efc0c0}
+#app .eju-translation-state-card{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+#app .eju-translation-state-card.is-understood{background:#effaf2!important;border-color:#9ed4ae!important;box-shadow:inset 4px 0 0 #63a879!important}
+#app .eju-translation-state-card.is-needs-review{background:#fff1f1!important;border-color:#e6aaaa!important;box-shadow:inset 4px 0 0 #d66b6b!important}
+#app .eju-translation-state-badge{display:inline-flex;align-items:center;margin:0 0 12px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:850;letter-spacing:.01em}
+#app .eju-translation-state-badge[hidden]{display:none!important}
+#app .eju-translation-state-badge.is-green{background:#dff3e5;color:#267145}
+#app .eju-translation-state-badge.is-red{background:#f9dddd;color:#a33d3d}
+#app .eju-v38-translation-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0 2px}
+#app .eju-v38-translation-actions.hidden{display:none!important}
+#app .eju-v38-translation-actions button{min-height:36px;padding:8px 13px;border-radius:10px;border:1px solid #d9e8dd;background:#f3faf5;color:#34734f;font-size:14px;font-weight:750;cursor:pointer}
+#app .eju-v38-translation-actions button[data-kind="review"]{border-color:#edcaca;background:#fff5f4;color:#a33d3d}
+#app .eju-v38-translation-actions button.selected[data-kind="understood"]{background:#dff3e5!important;border-color:#86c79a!important;color:#267145!important;box-shadow:0 0 0 2px rgba(65,145,94,.12)!important}
+#app .eju-v38-translation-actions button.selected[data-kind="review"]{background:#f9dddd!important;border-color:#e3a3a3!important;color:#a33d3d!important;box-shadow:0 0 0 2px rgba(190,75,75,.10)!important}
+#app .eju-v311-ring-segment{cursor:pointer;pointer-events:all}
+#app .eju-v311-ring-segment path{pointer-events:stroke}
+@media(max-width:800px){#app .eju-v312-four-lists{grid-template-columns:1fr;padding:12px}}
+</style>
 </body>
 </html>

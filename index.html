@@ -6845,24 +6845,7 @@ main#app {
   // The dashboard read itself is also the authoritative source for all progress bars.
   // Translation self-assessment on CMS content is displayed only after answer is revealed.
 })();
-</script>để xem tiến độ từng chương.</p></div><div class="card"><div class="small">${rows.length} học sinh có môn được cấp quyền.</div><div style="overflow:auto"><table class="eju-v38-admin-table">${tableHead}<tbody>${tableBody||`<tr><td colspan="${listedSubjects.length+1}">Chưa có dữ liệu tiến độ hoặc chưa cấp quyền môn.</td></tr>`}</tbody></table></div></div>`;
-    }catch(e){
-      console.error('EJU Admin progress V38',e);
-      root.innerHTML=`<button class="white back" onclick="goHome()">← Trang chủ</button><div class="hero"><h1>Quản lý tiến độ học sinh</h1></div><div class="eju-v38-empty"><b>Chưa tải được dữ liệu quản lý.</b><p class="vn">${esc38(e.message||e)}</p><p class="vn">Kiểm tra quyền Admin đọc eju_learning_progress và danh sách quyền môn học.</p></div>`;
-    }
-  }
-  window.ejuShowProgressV38=function(){return adminAccess?showAdminProgress38():showStudentProgress38();};
-  window.showProgress=window.ejuShowProgressV38;
-  window.setTimeout(scheduleDecorate38,500);
-  window.setTimeout(scheduleDecorate38,1500);
-
-  // Import existing progress data when the student visits the dashboard; newly changed
-  // CMS marks are synced immediately by the patched persist() methods above.
-  // The dashboard read itself is also the authoritative source for all progress bars.
-  // Translation self-assessment on CMS content is displayed only after answer is revealed.
-})();
 </script>
-
 
 <style id="eju-progress-v38-6-formula-ui">
 /* Study summary and actions become a compact panel below the chapter heading. */
@@ -7546,6 +7529,161 @@ main#app {
  #app .course-grid .course-tile .eju-v23-card-access{max-width:42%!important}
  #app .course-grid .course-tile .eju-v23-card-access .eju-v23-access-chip{font-size:10px!important;padding:5px 7px!important}
  #app .course-tile>.eju-v38-landing-meter{width:46%!important;min-width:124px!important}
+}
+</style>
+
+
+<style id="eju-v389-module-card-layout-fix">
+/* V38.9: Progress meters made the old square module cards overflow.
+   Let each category card grow vertically so the meter and action remain visible. */
+#app .chapter-module-grid{
+  display:grid!important;
+  width:100%!important;
+  max-width:none!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-auto-rows:1fr!important;
+  align-items:stretch!important;
+  gap:16px!important;
+}
+#app .chapter-module-card{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:360px!important;
+  height:auto!important;
+  aspect-ratio:auto!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  gap:0!important;
+  overflow:hidden!important;
+  border-radius:17px!important;
+}
+#app .chapter-module-card .module-image{
+  display:block!important;
+  width:100%!important;
+  height:160px!important;
+  min-height:160px!important;
+  max-height:160px!important;
+  flex:0 0 160px!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#app .chapter-module-card .module-jp{
+  display:block!important;
+  flex:0 0 auto!important;
+  min-height:0!important;
+  padding:12px 12px 0!important;
+  font-size:19px!important;
+  line-height:1.35!important;
+  text-align:center!important;
+  overflow-wrap:anywhere!important;
+}
+#app .chapter-module-card .module-vn{
+  display:block!important;
+  flex:0 0 auto!important;
+  min-height:0!important;
+  padding:3px 12px 0!important;
+  font-size:15px!important;
+  line-height:1.4!important;
+  text-align:center!important;
+  overflow-wrap:anywhere!important;
+}
+/* Reserve a readable, full-width row for the progress meter. */
+#app .chapter-module-card .eju-v38-module-meter,
+#app .chapter-module-card .eju-v38-module-empty{
+  display:block!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  align-self:center!important;
+  width:calc(100% - 24px)!important;
+  max-width:none!important;
+  min-width:0!important;
+  min-height:56px!important;
+  box-sizing:border-box!important;
+  margin:8px 12px 0!important;
+  padding:0!important;
+}
+#app .chapter-module-card .eju-v38-module-meter .eju-v38-meter,
+#app .chapter-module-card .eju-v38-module-empty .eju-v38-meter{
+  display:block!important;
+  width:100%!important;
+  min-height:56px!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:8px 10px!important;
+  border-radius:10px!important;
+}
+#app .chapter-module-card .eju-v38-meter-head{
+  font-size:12px!important;
+  line-height:1.35!important;
+}
+#app .chapter-module-card .eju-v38-meter-head strong{
+  font-size:13px!important;
+  color:#287a5a!important;
+}
+#app .chapter-module-card .eju-v38-meter-track{
+  height:6px!important;
+  margin-top:6px!important;
+}
+/* Keep all five action buttons on the same baseline. Simulation has no meter,
+   but its action still stays at the bottom of the card. */
+#app .chapter-module-card .module-action{
+  display:block!important;
+  flex:0 0 auto!important;
+  align-self:center!important;
+  width:calc(100% - 24px)!important;
+  min-height:40px!important;
+  box-sizing:border-box!important;
+  margin:auto 12px 12px!important;
+  padding:9px 10px!important;
+  border-radius:22px!important;
+  font-size:14px!important;
+  line-height:1.35!important;
+  text-align:center!important;
+  white-space:normal!important;
+}
+/* Increase contrast for the chapter-level percentage displayed inside the pale meter. */
+#app .chapter-head .eju-v38-meter-head,
+#app .chapter-head-with-image .eju-v38-meter-head,
+#app .chapter-banner .eju-v38-meter-head{
+  color:#496775!important;
+  opacity:1!important;
+}
+#app .chapter-head .eju-v38-meter-head strong,
+#app .chapter-head-with-image .eju-v38-meter-head strong,
+#app .chapter-banner .eju-v38-meter-head strong{
+  color:#287a5a!important;
+  opacity:1!important;
+  font-size:14px!important;
+}
+#app .chapter-head .eju-v38-meter-head[style],
+#app .chapter-head-with-image .eju-v38-meter-head[style],
+#app .chapter-banner .eju-v38-meter-head[style]{
+  color:#6e858e!important;
+  font-size:12px!important;
+}
+@media(min-width:761px) and (max-width:1120px){
+  #app .chapter-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+  #app .chapter-module-card{min-height:350px!important}
+  #app .chapter-module-card .module-image{height:150px!important;min-height:150px!important;max-height:150px!important;flex-basis:150px!important}
+}
+@media(max-width:760px){
+  #app .chapter-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  #app .chapter-module-card{min-height:330px!important;border-radius:14px!important}
+  #app .chapter-module-card .module-image{height:130px!important;min-height:130px!important;max-height:130px!important;flex-basis:130px!important}
+  #app .chapter-module-card .module-jp{font-size:16px!important;padding:10px 8px 0!important}
+  #app .chapter-module-card .module-vn{font-size:13px!important;padding:3px 8px 0!important}
+  #app .chapter-module-card .eju-v38-module-meter,
+  #app .chapter-module-card .eju-v38-module-empty{width:calc(100% - 16px)!important;margin:7px 8px 0!important}
+  #app .chapter-module-card .module-action{width:calc(100% - 16px)!important;margin: auto 8px 9px!important;font-size:13px!important}
+}
+@media(max-width:420px){
+  #app .chapter-module-grid{grid-template-columns:1fr!important}
+  #app .chapter-module-card{min-height:320px!important}
+  #app .chapter-module-card .module-image{height:150px!important;min-height:150px!important;max-height:150px!important;flex-basis:150px!important}
 }
 </style>
 

@@ -1008,7 +1008,7 @@ async function approveRequest(id,email){if(!confirm('Cấp quyền cho '+email+'
 async function adminAdd(){let raw=document.getElementById('newEmail').value.trim(),n=document.getElementById('newNote').value.trim(),m=document.getElementById('adminMsg');if(!raw){m.innerText='Nhập email trước.';return}let emails=[...new Set(raw.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))];let invalid=emails.filter(e=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));if(invalid.length){m.innerText='Email chưa hợp lệ: '+invalid.join(', ');return}m.innerText='Đang cấp quyền cho '+emails.length+' email...';let failed=[];for(let e of emails){let r=await sb.rpc('admin_add_email',{p_email:e,p_note:n});if(r.error)failed.push(e+' — '+r.error.message)}if(failed.length){m.innerText='Đã xử lý '+(emails.length-failed.length)+'/'+emails.length+' email. Lỗi: '+failed.join(' | ');await showAdmin()}else{m.innerText='Đã cấp quyền thành công cho '+emails.length+' học viên cùng lớp/ghi chú: '+(n||'(không ghi chú)');await showAdmin()}}
 async function adminDeactivate(e){if(!confirm('Khóa quyền truy cập email '+e+'?'))return;let r=await sb.rpc('admin_deactivate_email',{p_email:e});if(r.error)alert(r.error.message);else showAdmin()}
 async function adminActivate(e){if(!confirm('Mở lại quyền truy cập email '+e+'?'))return;let r=await sb.rpc('admin_add_email',{p_email:e,p_note:'Kích hoạt lại'});if(r.error)alert(r.error.message);else showAdmin()}
-if(sb){sb.auth.onAuthStateChange((event,s)=>{sessionUser=s?.user||null;setTimeout(async()=>{try{await refreshPermissions()}finally{setTimeout(()=>window.ejuHydratePublicSubjectCards38?.(),500)}},0)});sb.auth.getSession().then(({data})=>{sessionUser=data.session?.user||null;Promise.resolve(refreshPermissions()).finally(()=>setTimeout(()=>window.ejuHydratePublicSubjectCards38?.(),900))})}
+if(sb){sb.auth.onAuthStateChange((event,s)=>{sessionUser=s?.user||null;setTimeout(()=>refreshPermissions(),0)});sb.auth.getSession().then(({data})=>{sessionUser=data.session?.user||null;refreshPermissions()})}
 
 goHome();
 </script>
@@ -1904,7 +1904,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const legacyTitle=document.querySelector('.home-section-title');if(legacyTitle)legacyTitle.style.display='none';
     const legacyGrid=document.querySelector('.course-grid');if(legacyGrid)legacyGrid.style.display='none';
     const active=localStorage.getItem('eju_student_subject_id')||'';
-    const sorted=publicHome.subjects.filter(x=>adminAccess||x.lock_all!==true).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+    const sorted=publicHome.subjects.filter(x=>adminAccess||x.lock_all!==true).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).slice(0,6);
     const courseIntro=ejuPublicSection('home-courses-intro')||ejuPublicSection('home-intro');
     const legacyIntro=document.querySelector('.home-intro');
     const introBodyRaw=String(courseIntro?.body||legacyIntro?.innerText||'').trim();
@@ -1915,47 +1915,53 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const introBody=introBodyRaw.replace(/<!--EJU_INTRO_META_V1:[\s\S]*?-->/,'').trim();
     if(legacyIntro)legacyIntro.style.display='none';
     const hasIntro=!!(courseIntro?.title||courseIntro?.subtitle||introBody||adminAccess);
-    const demoMode=!sessionUser?.id;
-    const subjectCountLabel=`${sorted.length} môn học`;
-    hub.innerHTML=`<div class="eju-public-subject-head eju-v326-subject-head">
-      <div><span class="small">EJU · LEARNING PLATFORM</span><h2>Môn học &amp; Luyện đề EJU</h2><p>Chọn môn học để xem chương trình, nội dung và tiến độ học tập.</p></div>
-      <div class="eju-v326-head-meta"><span class="eju-v326-subject-count">${subjectCountLabel}</span><span class="eju-v326-demo-note" style="${demoMode?'':'display:none'}">BẢN XEM THỬ · SỐ LIỆU MINH HỌA</span></div>
+    hub.innerHTML=`<div class="eju-public-subject-head eju-v327-subject-head">
+      <div>
+        <span class="small">EJU · LEARNING PLATFORM</span>
+        <h2>Môn học &amp; Luyện đề EJU</h2>
+        <p>Chọn môn học để xem nội dung và bắt đầu học.</p>
+      </div>
+      <span class="eju-v327-subject-count">${sorted.length}/6 môn</span>
     </div>
-    <div class="eju-public-subject-grid eju-v326-course-grid">${sorted.map((x,i)=>{
-      const slug=String(x.slug||'').toLowerCase();
-      const subjectText=(String(x.name_vi||'')+' '+String(x.name_jp||'')+' '+slug).toLowerCase();
-      const glyph=/math|toan|数学/.test(subjectText)?'∑':/physics|vat ly|物理/.test(subjectText)?'⚛':/chem|hoa hoc|化学/.test(subjectText)?'⚗':/bio|sinh hoc|生物/.test(subjectText)?'⌬':/past|luyen de|過去問/.test(subjectText)?'✓':'✦';
-      const shortDesc=String(x.description||'').trim();
-      const initialBullets=shortDesc?shortDesc.split(/[\n;|•]+/).map(z=>z.trim()).filter(Boolean).slice(0,4):['Kiến thức trọng tâm','Công thức và từ vựng','Luyện dịch','Bài tập ứng dụng'];
-      const cardId=String(x.id);
-      return `<article data-eju-home-subject-id="${esc(cardId)}" data-eju-home-subject-slug="${esc(slug)}"
-        class="eju-public-subject-card eju-v326-course-card ${x.id===active?'selected':''} ${adminAccess?'has-admin-tools':''}"
-        role="button" tabindex="0" aria-label="Mở môn ${esc(x.name_vi||'')}"
-        onclick="ejuOpenStudentSubject('${esc(cardId)}')"
-        onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();ejuOpenStudentSubject('${esc(cardId)}')}">
-        <div class="eju-v326-card-top">
-          <span class="eju-v326-card-icon">${glyph}</span>
-          <div class="eju-v326-card-name"><b>${esc(x.name_vi||x.name_jp||'Môn học')}</b><small class="eju-v326-card-jp">${esc(x.name_jp||'')}</small><small class="eju-v326-chapter-count">Đang tổng hợp chương</small></div>
-          <span class="eju-v326-course-open">Mở môn</span>
-        </div>
-        <div class="eju-v326-card-body">
-          <ul class="eju-v326-chapter-list">${initialBullets.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>
-          <div class="eju-v326-progress-area">
-            <div class="eju-v326-progress-track"><span style="width:0%"></span></div>
-            <b class="eju-v326-progress-value">—</b>
+    <div class="eju-public-subject-grid eju-v327-course-grid">
+      ${sorted.map((x,i)=>{
+        const desc=String(x.description||'').trim();
+        const bullets=desc.split(/[\r\n;|•]+/).map(v=>v.trim()).filter(Boolean).slice(0,4);
+        const slug=String(x.slug||'').toLowerCase();
+        const label=(String(x.name_vi||'')+' '+String(x.name_jp||'')+' '+slug).toLowerCase();
+        const symbol=/math|toan|数学/.test(label)?'∑':/physics|vat ly|物理/.test(label)?'⚛':/chem|hoa hoc|化学/.test(label)?'⚗':/bio|sinh hoc|生物/.test(label)?'⌬':/past|luyen de|過去問/.test(label)?'✓':'✦';
+        return `<article data-eju-home-subject-id="${esc(String(x.id))}" data-eju-home-subject-slug="${esc(slug)}"
+          class="eju-public-subject-card eju-v327-course-card ${x.id===active?'selected':''}"
+          role="button" tabindex="0" aria-label="Mở môn ${esc(x.name_vi||x.name_jp||'')}"
+          onclick="ejuOpenStudentSubject('${esc(String(x.id))}')"
+          onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();ejuOpenStudentSubject('${esc(String(x.id))}') }">
+          <div class="eju-v327-card-head">
+            <span class="eju-v327-card-icon">${symbol}</span>
+            <div class="eju-v327-card-title">
+              <b>${esc(x.name_jp||x.name_vi||'Môn học')}</b>
+              <span>${esc(x.name_vi||'')}</span>
+              <small class="eju-v327-chapter-count">Đang tải chương</small>
+            </div>
           </div>
-          <div class="eju-v326-progress-caption">Đang tải tiến độ</div>
-        </div>
-        ${adminAccess?`<div class="eju-home-subject-tools eju-v326-admin-tools" onclick="event.stopPropagation()">
-          <button type="button" title="Chỉnh sửa môn" onclick="ejuEditSubjectFromHome('${esc(cardId)}',event)">✎ Sửa</button>
-          <button type="button" title="Chuyển môn lên trước" aria-label="Chuyển môn lên trước" ${i===0?'disabled':''} onclick="ejuMoveSubjectFromHome('${esc(cardId)}',-1,event)">↑</button>
-          <button type="button" title="Chuyển môn xuống sau" aria-label="Chuyển môn xuống sau" ${i===sorted.length-1?'disabled':''} onclick="ejuMoveSubjectFromHome('${esc(cardId)}',1,event)">↓</button>
-          ${slug==='physics'?'<button type="button" class="eju-home-delete-subject" disabled>Môn mẫu</button>':`<button type="button" class="eju-home-delete-subject" title="Xóa môn" onclick="ejuDeleteSubjectFromHome('${esc(cardId)}',event)">Xóa</button>`}
-          <button type="button" class="eju-home-copy-subject" title="Sao chép môn" onclick="ejuCopySubjectFromHome('${esc(cardId)}',event)">Sao chép</button>
-        </div>`:''}
-      </article>`;
-    }).join('')||`<div class="card">${esc(publicHome.loadError||'Chưa có môn học đang hiển thị.')}</div>`}</div>`;
-    window.setTimeout(()=>window.ejuHydratePublicSubjectCards38?.(),700);
+          <div class="eju-v327-card-body">
+            <ul class="eju-v327-card-desc">${(bullets.length?bullets:['Nội dung môn học']).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>
+            <div class="eju-v327-progress-row">
+              <span class="eju-v327-progress-track"><i></i></span>
+              <b class="eju-v327-progress-value">—</b>
+            </div>
+            <small class="eju-v327-progress-note">Đăng nhập để xem tiến độ</small>
+          </div>
+          ${adminAccess?`<div class="eju-home-subject-tools eju-v327-admin-tools" onclick="event.stopPropagation()">
+            <button type="button" title="Chỉnh sửa môn" onclick="ejuEditSubjectFromHome('${esc(String(x.id))}',event)">✎ Sửa</button>
+            <button type="button" title="Chuyển môn lên trước" aria-label="Chuyển môn lên trước" ${i===0?'disabled':''} onclick="ejuMoveSubjectFromHome('${esc(String(x.id))}',-1,event)">↑</button>
+            <button type="button" title="Chuyển môn xuống sau" aria-label="Chuyển môn xuống sau" ${i===sorted.length-1?'disabled':''} onclick="ejuMoveSubjectFromHome('${esc(String(x.id))}',1,event)">↓</button>
+            ${slug==='physics'?'<button type="button" class="eju-home-delete-subject" disabled>Môn mẫu</button>':`<button type="button" class="eju-home-delete-subject" title="Xóa môn" onclick="ejuDeleteSubjectFromHome('${esc(String(x.id))}',event)">Xóa</button>`}
+            <button type="button" class="eju-home-copy-subject" title="Sao chép môn" onclick="ejuCopySubjectFromHome('${esc(String(x.id))}',event)">Sao chép</button>
+          </div>`:''}
+        </article>`;
+      }).join('')||`<div class="card">${esc(publicHome.loadError||'Chưa có môn học đang hiển thị.')}</div>`}
+    </div>`;
+    window.setTimeout(()=>window.ejuHydratePublicSubjectCards327?.(),650);
 
     const topStudyMenu=document.getElementById('studySubnav');
     if(topStudyMenu&&!(publicHome.navigation||[]).some(x=>x.route_type==='custom'&&x.route_value==='study')){
@@ -2005,80 +2011,6 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       }
     };
     window.ejuApplyIntroPlacement();
-
-    window.ejuHydratePublicSubjectCards38=async function(){
-      const hub=document.getElementById('ejuSubjectHub');
-      if(!hub)return;
-      if(window.__ejuHomeCardsHydrating38)return;
-      window.__ejuHomeCardsHydrating38=true;
-      try{
-        let progress={mode:sessionUser?.id?'loading':'guest',rows:[]};
-        if(window.ejuGetPublicHomeProgressCards38){
-          try{progress=await window.ejuGetPublicHomeProgressCards38()}catch(error){
-            progress={mode:sessionUser?.id?'error':'guest',rows:[]};
-            console.warn('Không tải được tiến độ trên thẻ môn:',error);
-          }
-        }
-        const demos=[
-          {pct:43,count:21,chapters:['Đại số và hàm số','Phương trình và bất phương trình','Xác suất và hình học','Công thức và từ vựng trọng tâm']},
-          {pct:43,count:21,chapters:['Giới hạn và đạo hàm','Tích phân ứng dụng','Số phức và vectơ không gian','Bài tập nâng cao']},
-          {pct:40,count:5,chapters:['Cơ học và động lực học','Nhiệt động lực học','Sóng cơ và quang học','Điện từ học và luyện dịch']},
-          {pct:35,count:7,chapters:['Cấu tạo chất','Phản ứng hóa học','Hóa vô cơ và hữu cơ','Bài tập ứng dụng']},
-          {pct:30,count:7,chapters:['Tế bào và di truyền','Sinh học cơ thể','Sinh thái học','Câu hỏi vận dụng']},
-          {pct:28,count:0,chapters:['Đề thi các năm','Luyện tập theo chủ đề','Chấm điểm và xem lời giải']}
-        ];
-        const cards=[...hub.querySelectorAll('[data-eju-home-subject-id]')];
-        const isGuest=progress.mode==='guest';
-        let demoIndex=0;
-        cards.forEach(card=>{
-          const id=card.dataset.ejuHomeSubjectId||'',slug=card.dataset.ejuHomeSubjectSlug||'';
-          const subjectName=card.querySelector('.eju-v326-card-name b')?.textContent||'';
-          const row=progress.rows.find(r=>r.id===id)||progress.rows.find(r=>r.slug&&r.slug===slug);
-          const count=card.querySelector('.eju-v326-chapter-count');
-          const list=card.querySelector('.eju-v326-chapter-list');
-          const track=card.querySelector('.eju-v326-progress-track span');
-          const value=card.querySelector('.eju-v326-progress-value');
-          const caption=card.querySelector('.eju-v326-progress-caption');
-          if(isGuest){
-            let demo;
-            if(/math|toan|数学/.test(slug+' '+subjectName.toLowerCase()))demo= /2|course.?2|コース2/.test(slug+' '+subjectName.toLowerCase())?demos[1]:demos[0];
-            else if(/physics|vat ly|物理/.test(slug+' '+subjectName.toLowerCase()))demo=demos[2];
-            else if(/chem|hoa hoc|化学/.test(slug+' '+subjectName.toLowerCase()))demo=demos[3];
-            else if(/bio|sinh hoc|生物/.test(slug+' '+subjectName.toLowerCase()))demo=demos[4];
-            else if(/past|luyen de|過去問/.test(slug+' '+subjectName.toLowerCase()))demo=demos[5];
-            else demo=demos[Math.min(demoIndex,demos.length-1)];
-            demoIndex++;
-            if(count)count.textContent=`${demo.count||'Nhiều'} chương`;
-            if(list)list.innerHTML=demo.chapters.map(t=>`<li>${String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</li>`).join('');
-            if(track)track.style.width=demo.pct+'%';
-            if(value)value.textContent=demo.pct+'%';
-            if(caption)caption.textContent='Tiến độ minh họa · Không phải dữ liệu thật';
-            card.classList.add('eju-v326-demo-card');
-          }else if(row){
-            if(count)count.textContent=`${row.chapterCount} chương`;
-            const chapters=(row.chapters||[]).slice(0,4);
-            if(list)list.innerHTML=chapters.length?chapters.map(c=>`<li title="${String(c.title).replace(/["&<>]/g,z=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[z]))}">${String(c.title).replace(/[&<>"]/g,z=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[z]))}</li>`).join(''):'<li>Nội dung đang được cập nhật</li>';
-            const pct=row.pct;
-            if(track)track.style.width=(pct===null?'0':Math.max(0,Math.min(100,pct)))+'%';
-            if(value)value.textContent=pct===null?'—':Math.round(pct)+'%';
-            if(caption)caption.textContent=pct===null?'Chưa có nội dung đánh giá':'Tiến độ thực tế của bạn';
-            card.classList.remove('eju-v326-demo-card');
-          }else{
-            if(count)count.textContent=progress.mode==='error'?'Không tải được tiến độ':'Chưa được cấp quyền';
-            if(list)list.innerHTML='<li>Môn học đang chờ được cấp quyền</li><li>Tiến độ sẽ hiện sau khi được duyệt</li>';
-            if(track)track.style.width='0%';
-            if(value)value.textContent='—';
-            if(caption)caption.textContent=progress.mode==='error'?'Không đọc được dữ liệu tiến độ':'Chưa có dữ liệu tiến độ cho môn này';
-            card.classList.remove('eju-v326-demo-card');
-          }
-        });
-        const demoNote=hub.querySelector('.eju-v326-demo-note');
-        if(demoNote)demoNote.style.display=isGuest?'inline-flex':'none';
-      }finally{
-        window.__ejuHomeCardsHydrating38=false;
-      }
-    };
-    window.setTimeout(()=>window.ejuHydratePublicSubjectCards38?.(),1000);
 
     window.ejuEditCoursesIntro=async()=>{if(!adminAccess){notify('Chỉ Admin mới được sửa giới thiệu.');return;}let current=null;let usingLegacyIntro=false;try{let r=await sb.from('eju_site_sections').select('*').eq('section_key','home-courses-intro').is('subject_id',null).maybeSingle();if(r.error)throw r.error;current=r.data;if(!current){r=await sb.from('eju_site_sections').select('*').eq('section_key','home-intro').is('subject_id',null).maybeSingle();if(r.error)throw r.error;current=r.data;usingLegacyIntro=!!current;}}catch(e){notify('Không tải được phần giới thiệu: '+e.message);return;}const editorBodyRaw=String(current?.body||'');const editorMetaMatch=editorBodyRaw.match(/<!--EJU_INTRO_META_V1:([\s\S]*?)-->/);let editorCta={badge:'ƯU ĐÃI 80%',headline:'Nhắn tin ngay để được tư vấn miễn phí',detail:'Đăng ký 3 môn Chuyên sâu nhận voucher giảm 80% khóa Cơ Bản. Nhắn tin cho fanpage để được tư vấn lộ trình phù hợp.',button:'Nhắn tin Messenger'};if(editorMetaMatch){try{editorCta={...editorCta,...JSON.parse(editorMetaMatch[1])}}catch(_){}}const editorBody=editorBodyRaw.replace(/<!--EJU_INTRO_META_V1:[\s\S]*?-->/,'').trim();document.getElementById('ejuIntroEditorModal')?.remove();const modal=document.createElement('div');modal.id='ejuIntroEditorModal';modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,30,48,.62);display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML=`<div style="background:white;color:#294d67;width:min(900px,96vw);max-height:92vh;overflow:auto;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0005"><h2 style="margin:0 0 14px">Chỉnh sửa giới thiệu khóa học</h2><label style="display:block;font-weight:600;margin:10px 0 5px">Tiêu đề</label><input id="ejuIntroTitle" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(current?.title||'Giới thiệu chương trình EJU')}"><label style="display:block;font-weight:600;margin:10px 0 5px">Mô tả ngắn</label><input id="ejuIntroSubtitle" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(current?.subtitle||'')}"><label style="display:block;font-weight:600;margin:12px 0 5px">Vị trí hiển thị trên trang chủ</label><select id="ejuIntroPosition" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px;background:#fff;color:#294d67"><option value="below" ${Number(current?.sort_order)===-1?'':'selected'}>Bên dưới danh sách môn học</option><option value="above" ${Number(current?.sort_order)===-1?'selected':''}>Bên trên danh sách môn học</option></select><label style="display:block;font-weight:600;margin:12px 0 5px">Nhãn ưu đãi</label><input id="ejuIntroCtaBadge" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(editorCta.badge)}"><label style="display:block;font-weight:600;margin:10px 0 5px">Lời mời nhắn tin</label><input id="ejuIntroCtaHeadline" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(editorCta.headline)}"><label style="display:block;font-weight:600;margin:10px 0 5px">Nội dung phụ / ưu đãi</label><textarea id="ejuIntroCtaDetail" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccdbe5;border-radius:9px;font:inherit">${esc(editorCta.detail)}</textarea><label style="display:block;font-weight:600;margin:10px 0 5px">Chữ trên nút Messenger</label><input id="ejuIntroCtaButton" style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value="${esc(editorCta.button)}"><label style="display:block;font-weight:600;margin:10px 0 5px">Ảnh ngang dài (URL ảnh https, để trống nếu không dùng)</label><input id="ejuIntroImage" placeholder="https://..." style="width:100%;padding:10px;border:1px solid #ccdbe5;border-radius:9px" value=""><div style="font-size:12px;color:#718592;margin:4px 0 10px">Ảnh sẽ hiển thị rộng toàn khung phía trên nội dung. Có thể dùng nội dung dài 10–20 dòng bên dưới.</div><label style="display:block;font-weight:600;margin:10px 0 5px">Nội dung giới thiệu (nhiều dòng)</label><textarea id="ejuIntroBody" rows="16" placeholder="Nhập giới thiệu khóa học..." style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccdbe5;border-radius:10px;font:inherit;line-height:1.65;resize:vertical">${esc(editorBody)}</textarea><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="secondary" id="ejuIntroCancel">Hủy</button><button class="primary" id="ejuIntroSave">Lưu giới thiệu</button></div></div>`;document.body.appendChild(modal);modal.querySelector('#ejuIntroCancel').onclick=()=>modal.remove();modal.querySelector('#ejuIntroSave').onclick=async()=>{let title=document.getElementById('ejuIntroTitle').value,subtitle=document.getElementById('ejuIntroSubtitle').value,body=document.getElementById('ejuIntroBody').value,image=document.getElementById('ejuIntroImage').value.trim();if(image&&!/^https:\/\//i.test(image)){notify('Link ảnh phải bắt đầu bằng https://');return;}if(image)body='![Ảnh giới thiệu khóa học]('+image+')\n\n'+body;const introCta={badge:document.getElementById('ejuIntroCtaBadge')?.value.trim()||'ƯU ĐÃI',headline:document.getElementById('ejuIntroCtaHeadline')?.value.trim()||'Nhắn tin ngay để được tư vấn miễn phí',detail:document.getElementById('ejuIntroCtaDetail')?.value.trim()||'',button:document.getElementById('ejuIntroCtaButton')?.value.trim()||'Nhắn tin Messenger'};body=body.replace(/<!--EJU_INTRO_META_V1:[\s\S]*?-->/g,'').trim();body+=(body?'\n\n':'')+'<!--EJU_INTRO_META_V1:'+JSON.stringify(introCta)+'-->';const introPosition=document.getElementById('ejuIntroPosition')?.value||'below';const data={section_key:'home-courses-intro',title,subtitle,body,sort_order:introPosition==='above'?-1:0,visible:true,updated_at:new Date().toISOString()};try{const save=current&&!usingLegacyIntro?await sb.from('eju_site_sections').update(data).eq('id',current.id):await sb.from('eju_site_sections').insert(data);if(save.error)throw save.error;modal.remove();await ejuLoadPublicHomeConfig();ejuPublicSubjectHub();window.ejuApplyIntroPlacement?.(introPosition);notify(introPosition==='above'?'Đã lưu và chuyển giới thiệu lên trên danh sách môn học.':'Đã lưu và chuyển giới thiệu xuống dưới danh sách môn học.');}catch(e){notify('Không lưu được phần giới thiệu: '+e.message);}};};
     const section=ejuPublicSection('home-courses');const title=hub.querySelector('.eju-public-subject-head h2');if(section&&title){title.textContent=section.title||'Chương trình học';const sub=hub.querySelector('.eju-public-subject-head p');if(sub)sub.textContent=section.subtitle||'Chọn môn học để bắt đầu';}
@@ -6769,20 +6701,22 @@ main#app {
     })();
     try{return await progressLoadPromise}finally{progressLoadPromise=null;}
   }
-  // Reuse the exact student progress catalog and calculation for homepage course cards.
-  // No independently invented progress is used for a signed-in learner.
+  // Homepage cards reuse the same authenticated catalog and calculation as the
+  // student progress page. No hard-coded/example percentages are used here.
   window.ejuGetPublicHomeProgressCards38=async function(){
-    if(!sessionUser?.id)return {mode:'guest',rows:[]};
     const data=await loadProgress38();
-    return {
-      mode:(data.subjects||[]).length?'real':'no-access',
-      rows:(data.subjects||[]).map(s=>({
-        id:String(s.id),slug:String(s.slug||'').toLowerCase(),name:s.name_vi||s.name_jp||'',
-        pct:s.metrics?.assessable?Number(s.metrics.pct):null,
-        chapterCount:(s.chapters||[]).length,
-        chapters:(s.chapters||[]).map(c=>({title:c.title_vi||c.title_jp||'Chương học',pct:c.metrics?.assessable?Number(c.metrics.pct):null}))
+    return (data.subjects||[]).map(s=>({
+      id:String(s.id),
+      slug:String(s.slug||'').toLowerCase(),
+      name:s.name_vi||s.name_jp||'',
+      pct:s.metrics?.assessable?Number(s.metrics.pct):null,
+      chapterCount:(s.chapters||[]).length,
+      chapters:(s.chapters||[]).map(c=>({
+        id:String(c.id),
+        title:c.title_vi||c.title_jp||'Chương học',
+        pct:c.metrics?.assessable?Number(c.metrics.pct):null
       }))
-    };
+    }));
   };
   function meter38(label,value,detail=''){
     if(value===null||value===undefined)return `<div class="eju-v38-meter"><div class="eju-v38-meter-head"><span>${esc38(label)}</span><strong>—</strong></div><div class="eju-v38-meter-head" style="font-size:10px;margin-top:4px;color:#8798a0">${esc38(detail||'Chưa có nội dung đánh giá')}</div></div>`;
@@ -9612,163 +9546,212 @@ html{scroll-behavior:smooth}
 </style>
 
 
-<style id="eju-v38-26-emerald-gold-home-course-cards">
-:root{
-  --eju-course-deep:#123c32;
-  --eju-course-mid:#315f4e;
-  --eju-course-body:#426e5b;
-  --eju-course-gold:#d1ad55;
-  --eju-course-cream:#f5f4ea;
-}
+<script id="eju-home-six-courses-real-data-v327">
+(function(){
+  if(window.__ejuHomeSixCards327Installed)return;
+  window.__ejuHomeSixCards327Installed=true;
+  const esc327=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let busy=false;
+  window.ejuHydratePublicSubjectCards327=async function(){
+    const hub=document.getElementById('ejuSubjectHub');
+    if(!hub||busy)return;
+    const cards=[...hub.querySelectorAll('[data-eju-home-subject-id]')];
+    if(!cards.length)return;
+    busy=true;
+    try{
+      let liveRows=null,hasLogin=false;
+      try{hasLogin=!!(typeof sessionUser!=='undefined'&&sessionUser?.id)}catch(_){}
+      if(hasLogin&&typeof window.ejuGetPublicHomeProgressCards38==='function'){
+        try{liveRows=await window.ejuGetPublicHomeProgressCards38()}catch(err){console.warn('EJU homepage progress data:',err);liveRows=[]}
+      }
+      cards.forEach(card=>{
+        const id=card.dataset.ejuHomeSubjectId||'';
+        const slug=card.dataset.ejuHomeSubjectSlug||'';
+        const row=(liveRows||[]).find(x=>x.id===id)||(liveRows||[]).find(x=>x.slug&&x.slug===slug);
+        const count=card.querySelector('.eju-v327-chapter-count');
+        const list=card.querySelector('.eju-v327-card-desc');
+        const track=card.querySelector('.eju-v327-progress-track i');
+        const pctLabel=card.querySelector('.eju-v327-progress-value');
+        const note=card.querySelector('.eju-v327-progress-note');
+        if(row){
+          if(count)count.textContent=`${row.chapterCount} chương`;
+          const titles=(row.chapters||[]).map(c=>c.title).filter(Boolean).slice(0,4);
+          if(list&&titles.length)list.innerHTML=titles.map(t=>`<li>${esc327(t)}</li>`).join('');
+          const pct=row.pct;
+          if(track)track.style.width=(pct===null||pct===undefined?'0':Math.max(0,Math.min(100,Number(pct))))+'%';
+          if(pctLabel)pctLabel.textContent=pct===null||pct===undefined?'—':Math.round(pct)+'%';
+          if(note)note.textContent=pct===null||pct===undefined?'Chưa có nội dung được đánh giá':'Tiến độ thực tế';
+          card.classList.remove('eju-v327-no-progress');
+        }else{
+          if(count)count.textContent=hasLogin?'Chưa được cấp quyền':'Chương trình học EJU';
+          if(track)track.style.width='0%';
+          if(pctLabel)pctLabel.textContent='—';
+          if(note)note.textContent=hasLogin?'Chưa có quyền xem tiến độ':'Đăng nhập để xem tiến độ';
+          card.classList.add('eju-v327-no-progress');
+        }
+      });
+    }finally{busy=false}
+  };
+  document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>window.ejuHydratePublicSubjectCards327?.(),900));
+  if(typeof sb!=='undefined'&&sb?.auth?.onAuthStateChange){
+    sb.auth.onAuthStateChange(()=>setTimeout(()=>window.ejuHydratePublicSubjectCards327?.(),1100));
+  }
+  // The public subject renderer schedules hydration after every card render.
+  // Auth changes trigger a second pass so real progress appears after login.
+  const app=document.getElementById('app');
+  if(app&&window.MutationObserver){
+    const mo=new MutationObserver(records=>{
+      const replaced=records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.id==='ejuSubjectHub'||n.querySelector?.('#ejuSubjectHub'))));
+      if(replaced)setTimeout(()=>window.ejuHydratePublicSubjectCards327?.(),650);
+    });
+    mo.observe(app,{childList:true,subtree:false});
+  }
+})();
+</script>
+
+
+<style id="eju-v38-27-compact-six-course-layout">
 #app #ejuSubjectHub.eju-public-subject-hub{
-  width:100%!important;max-width:none!important;box-sizing:border-box!important;
-  margin:22px 0 30px!important;padding:clamp(18px,2vw,30px)!important;
-  border-radius:18px!important;background:#fff!important;
-  border:1px solid #e5ebe6!important;box-shadow:0 8px 28px rgba(23,54,44,.045)!important;
+  width:100%!important;
+  max-width:1360px!important;
+  margin:22px auto 28px!important;
+  padding:16px 18px 20px!important;
+  box-sizing:border-box!important;
+  border-radius:16px!important;
+  background:#fff!important;
+  border:1px solid #e7ece8!important;
+  box-shadow:0 6px 22px rgba(20,55,42,.045)!important;
 }
-#app #ejuSubjectHub .eju-public-subject-head.eju-v326-subject-head{
+#app #ejuSubjectHub .eju-v327-subject-head{
   display:flex!important;align-items:flex-end!important;justify-content:space-between!important;
-  gap:20px!important;width:100%!important;margin:0 0 22px!important;padding:0 2px 16px!important;
-  border-bottom:1px solid #e7ece8!important;
+  gap:15px!important;margin:0 0 15px!important;padding:0 2px 12px!important;
+  border-bottom:1px solid #e9eeea!important;
 }
-#app #ejuSubjectHub .eju-public-subject-head .small{
-  display:block!important;margin:0 0 6px!important;color:#b08b3f!important;
-  font-size:11px!important;letter-spacing:1.8px!important;font-weight:850!important;
+#app #ejuSubjectHub .eju-v327-subject-head .small{
+  display:block!important;color:#ad873b!important;font-size:10px!important;
+  font-weight:850!important;letter-spacing:1.5px!important;margin:0 0 5px!important;
 }
-#app #ejuSubjectHub .eju-public-subject-head h2{
-  margin:0!important;color:#183e35!important;font-family:Georgia,"Noto Serif",serif!important;
-  font-size:clamp(23px,2vw,30px)!important;line-height:1.22!important;font-weight:800!important;
+#app #ejuSubjectHub .eju-v327-subject-head h2{
+  margin:0!important;color:#173e33!important;font-size:25px!important;
+  line-height:1.25!important;font-weight:850!important;
 }
-#app #ejuSubjectHub .eju-public-subject-head p{
-  margin:7px 0 0!important;color:#718179!important;font-size:14px!important;line-height:1.5!important;
+#app #ejuSubjectHub .eju-v327-subject-head p{
+  margin:5px 0 0!important;color:#718079!important;font-size:13px!important;line-height:1.4!important;
 }
-#app .eju-v326-head-meta{display:flex!important;align-items:flex-end!important;flex-direction:column!important;gap:7px!important;flex:0 0 auto!important}
-#app .eju-v326-subject-count{
-  display:inline-flex!important;align-items:center!important;padding:7px 12px!important;border-radius:30px!important;
-  background:#f1f6f2!important;color:#426451!important;border:1px solid #e1eae3!important;
-  font-size:12px!important;font-weight:800!important;white-space:nowrap!important;
+#app .eju-v327-subject-count{
+  flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;
+  padding:6px 11px!important;border-radius:30px!important;background:#f0f5f1!important;
+  color:#496653!important;border:1px solid #e3ebe4!important;font-size:11px!important;font-weight:800!important;
 }
-#app .eju-v326-demo-note{
-  display:inline-flex!important;padding:5px 9px!important;border-radius:6px!important;
-  background:#fff4d8!important;color:#8a6a22!important;font-size:10px!important;font-weight:850!important;
-  letter-spacing:.06em!important;
+#app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{
+  display:grid!important;width:100%!important;max-width:100%!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;gap:15px!important;align-items:stretch!important;
 }
-#app #ejuSubjectHub .eju-public-subject-grid.eju-v326-course-grid{
-  display:grid!important;width:100%!important;max-width:none!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;
-  align-items:stretch!important;gap:18px!important;
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{
+  display:flex!important;position:relative!important;flex-direction:column!important;
+  width:100%!important;min-width:0!important;height:258px!important;min-height:258px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  border:1px solid rgba(19,58,44,.13)!important;border-radius:14px!important;
+  background:#3e6954!important;color:#fff!important;text-align:left!important;
+  cursor:pointer!important;box-shadow:0 5px 14px rgba(17,57,42,.09)!important;
+  transition:transform .16s ease,box-shadow .16s ease!important;
 }
-#app #ejuSubjectHub .eju-public-subject-card.eju-v326-course-card{
-  position:relative!important;display:flex!important;flex-direction:column!important;
-  width:100%!important;min-width:0!important;height:290px!important;min-height:290px!important;
-  margin:0!important;padding:0!important;overflow:hidden!important;
-  border:1px solid rgba(23,63,49,.14)!important;border-radius:15px!important;
-  background:var(--eju-course-body)!important;box-shadow:0 8px 20px rgba(24,58,43,.10)!important;
-  color:#fff!important;text-align:left!important;cursor:pointer!important;
-  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important;
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card:hover{
+  transform:translateY(-2px)!important;box-shadow:0 10px 20px rgba(17,57,42,.14)!important;
 }
-#app #ejuSubjectHub .eju-public-subject-card.eju-v326-course-card:hover{
-  transform:translateY(-3px)!important;box-shadow:0 14px 26px rgba(24,58,43,.15)!important;
-  border-color:rgba(209,173,85,.7)!important;
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card.selected{
+  outline:2px solid #cfad5a!important;outline-offset:2px!important;
 }
-#app #ejuSubjectHub .eju-public-subject-card.eju-v326-course-card.selected{
-  outline:2px solid var(--eju-course-gold)!important;outline-offset:2px!important;
+#app .eju-v327-card-head{
+  display:flex!important;align-items:center!important;gap:11px!important;
+  flex:0 0 auto!important;min-height:66px!important;padding:11px 14px!important;
+  box-sizing:border-box!important;background:#12382f!important;color:#fff!important;
 }
-#app .eju-v326-card-top{
-  display:flex!important;align-items:center!important;gap:13px!important;flex:0 0 auto!important;
-  min-height:78px!important;padding:14px 17px!important;box-sizing:border-box!important;
-  background:var(--eju-course-deep)!important;color:#fff!important;
-}
-#app .eju-v326-card-icon{
+#app .eju-v327-card-icon{
+  width:37px!important;height:37px!important;flex:0 0 37px!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:42px!important;height:42px!important;flex:0 0 42px!important;border-radius:50%!important;
-  background:var(--eju-course-gold)!important;color:#183d32!important;
-  font-family:Georgia,serif!important;font-size:22px!important;font-weight:900!important;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)!important;
+  border-radius:50%!important;background:#d2b15d!important;color:#193e32!important;
+  font-size:20px!important;font-weight:900!important;font-family:Georgia,serif!important;
 }
-#app .eju-v326-card-name{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
-#app .eju-v326-card-name>b{
-  display:block!important;color:#fff!important;font-size:17px!important;line-height:1.3!important;
-  font-weight:850!important;white-space:normal!important;overflow-wrap:anywhere!important;
+#app .eju-v327-card-title{
+  display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important;
 }
-#app .eju-v326-card-name>small{display:block!important;color:#dbe9df!important;font-size:11px!important;line-height:1.25!important}
-#app .eju-v326-card-name>.eju-v326-chapter-count{color:#e7c978!important;font-size:11px!important;font-weight:800!important}
-#app .eju-v326-course-open{
-  flex:0 0 auto!important;align-self:center!important;padding:6px 9px!important;border-radius:7px!important;
-  border:1px solid rgba(255,255,255,.2)!important;background:rgba(255,255,255,.08)!important;
-  color:#f8f4e5!important;font-size:10px!important;font-weight:800!important;white-space:nowrap!important;
+#app .eju-v327-card-title>b{
+  display:block!important;color:#fff!important;font-size:20px!important;font-weight:850!important;
+  line-height:1.26!important;white-space:normal!important;overflow-wrap:anywhere!important;
 }
-#app .eju-v326-card-body{
+#app .eju-v327-card-title>span{
+  display:block!important;color:#e3ece5!important;font-size:12px!important;font-weight:650!important;line-height:1.25!important;
+}
+#app .eju-v327-chapter-count{
+  display:block!important;color:#e7cb80!important;font-size:10px!important;font-weight:750!important;line-height:1.2!important;
+}
+#app .eju-v327-card-body{
   display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;
-  padding:15px 17px 13px!important;box-sizing:border-box!important;
-  background:linear-gradient(150deg,#416b57 0%,#365f4d 100%)!important;color:#f7f7ed!important;
+  padding:12px 14px 11px!important;box-sizing:border-box!important;
+  background:#416b57!important;color:#f7f8ef!important;
 }
-#app .eju-v326-chapter-list{
-  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:7px!important;
-  margin:0!important;padding:0 0 0 17px!important;list-style:disc!important;min-height:0!important;
+#app .eju-v327-card-desc{
+  display:flex!important;flex-direction:column!important;gap:6px!important;
+  flex:1 1 auto!important;min-height:0!important;margin:0!important;padding:0 0 0 16px!important;
+  list-style:disc!important;
 }
-#app .eju-v326-chapter-list li{
-  display:list-item!important;margin:0!important;padding:0!important;color:#edf4ed!important;
-  font-size:12px!important;line-height:1.35!important;font-weight:500!important;
+#app .eju-v327-card-desc li{
+  display:list-item!important;margin:0!important;padding:0!important;color:#f0f4e9!important;
+  font-size:12px!important;font-weight:500!important;line-height:1.35!important;
   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
 }
-#app .eju-v326-progress-area{
-  display:flex!important;align-items:center!important;gap:10px!important;margin-top:12px!important;flex:0 0 auto!important;
+#app .eju-v327-progress-row{
+  display:flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important;margin-top:9px!important;
 }
-#app .eju-v326-progress-track{
-  display:block!important;position:relative!important;flex:1 1 auto!important;height:7px!important;min-width:0!important;
-  border-radius:20px!important;background:rgba(247,244,224,.94)!important;overflow:hidden!important;
+#app .eju-v327-progress-track{
+  display:block!important;flex:1 1 auto!important;height:6px!important;min-width:0!important;
+  overflow:hidden!important;border-radius:20px!important;background:#f2f0df!important;
 }
-#app .eju-v326-progress-track>span{
-  display:block!important;height:100%!important;max-width:100%!important;border-radius:20px!important;
-  background:linear-gradient(90deg,#c59b43,#e5c875)!important;transition:width .3s ease!important;
+#app .eju-v327-progress-track>i{
+  display:block!important;width:0;height:100%!important;border-radius:20px!important;
+  background:linear-gradient(90deg,#c69d48,#e2c574)!important;transition:width .25s ease!important;
 }
-#app .eju-v326-progress-value{
-  display:block!important;flex:0 0 36px!important;text-align:right!important;
-  color:#fff9df!important;font-size:12px!important;font-weight:900!important;line-height:1!important;
+#app .eju-v327-progress-value{
+  flex:0 0 32px!important;text-align:right!important;color:#fff9df!important;
+  font-size:11px!important;font-weight:900!important;line-height:1!important;
 }
-#app .eju-v326-progress-caption{
-  flex:0 0 auto!important;margin-top:5px!important;color:#d4e3d7!important;
-  font-size:10px!important;line-height:1.3!important;font-weight:650!important;
+#app .eju-v327-progress-note{
+  display:block!important;margin-top:4px!important;color:#d8e5d8!important;
+  font-size:9px!important;font-weight:650!important;line-height:1.2!important;
 }
-#app .eju-v326-course-card.eju-v326-demo-card .eju-v326-progress-caption{color:#f6df9d!important}
-
-/* Admin tools stay available, but are compact and do not cover the course title. */
-#app .eju-v326-admin-tools{
-  position:absolute!important;top:8px!important;right:8px!important;left:auto!important;
-  z-index:7!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;
-  max-width:62%!important;gap:4px!important;padding:4px!important;border-radius:9px!important;
-  background:rgba(10,37,31,.80)!important;backdrop-filter:blur(5px)!important;
+#app .eju-v327-course-card.eju-v327-no-progress .eju-v327-progress-value{color:#efe8cf!important}
+#app .eju-v327-admin-tools{
+  position:absolute!important;z-index:9!important;top:6px!important;right:6px!important;
+  display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:3px!important;
+  max-width:70%!important;padding:3px!important;border-radius:8px!important;
+  background:rgba(9,35,29,.82)!important;backdrop-filter:blur(4px)!important;
 }
-#app .eju-v326-admin-tools button,#app .eju-home-copy-subject{
-  min-height:25px!important;height:25px!important;padding:3px 7px!important;border-radius:7px!important;
-  border:1px solid rgba(255,255,255,.18)!important;background:#fff!important;color:#214a3a!important;
-  font-size:10px!important;font-weight:750!important;line-height:1!important;
+#app .eju-v327-admin-tools button,#app .eju-v327-course-card .eju-home-copy-subject{
+  min-height:22px!important;height:22px!important;padding:2px 6px!important;border-radius:6px!important;
+  border:1px solid rgba(255,255,255,.2)!important;background:#fff!important;color:#244a3a!important;
+  font-size:9px!important;font-weight:750!important;line-height:1!important;
 }
-#app .eju-v326-course-card.has-admin-tools .eju-v326-card-top{padding-top:42px!important}
-#app .eju-v326-course-card .eju-home-copy-subject{
-  position:absolute!important;top:8px!important;left:8px!important;right:auto!important;bottom:auto!important;
-  z-index:8!important;
+#app .eju-v327-course-card .eju-home-copy-subject{
+  position:absolute!important;top:6px!important;left:6px!important;right:auto!important;bottom:auto!important;
+  z-index:10!important;
 }
-
-/* Desktop remains three across; tablet two; phone one. */
+#app .eju-v327-course-card.has-admin-tools .eju-v327-card-head{padding-top:34px!important}
 @media(min-width:1000px){
-  #app #ejuSubjectHub .eju-public-subject-grid.eju-v326-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 @media(min-width:651px) and (max-width:999px){
-  #app #ejuSubjectHub .eju-public-subject-grid.eju-v326-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important}
-  #app #ejuSubjectHub .eju-public-subject-card.eju-v326-course-card{height:280px!important;min-height:280px!important}
+  #app #ejuSubjectHub.eju-public-subject-hub{max-width:900px!important}
+  #app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 }
 @media(max-width:650px){
-  #app #ejuSubjectHub.eju-public-subject-hub{padding:13px!important;margin:12px 0 20px!important}
-  #app #ejuSubjectHub .eju-public-subject-head.eju-v326-subject-head{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
-  #app .eju-v326-head-meta{align-items:flex-start!important}
-  #app #ejuSubjectHub .eju-public-subject-grid.eju-v326-course-grid{grid-template-columns:1fr!important;gap:12px!important}
-  #app #ejuSubjectHub .eju-public-subject-card.eju-v326-course-card{height:270px!important;min-height:270px!important}
-  #app .eju-v326-card-top{min-height:72px!important;padding:12px 14px!important}
-  #app .eju-v326-card-body{padding:13px 14px 12px!important}
-  #app .eju-v326-card-name>b{font-size:16px!important}
-  #app .eju-v326-admin-tools{max-width:75%!important}
+  #app #ejuSubjectHub.eju-public-subject-hub{padding:12px!important;margin:12px auto 18px!important}
+  #app #ejuSubjectHub .eju-v327-subject-head{align-items:flex-start!important;flex-direction:column!important}
+  #app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:1fr!important;gap:10px!important}
+  #app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{height:230px!important;min-height:230px!important}
+  #app .eju-v327-card-title>b{font-size:19px!important}
+  #app .eju-v327-admin-tools{max-width:76%!important}
 }
 </style>
 

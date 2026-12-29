@@ -603,7 +603,7 @@ html,body{max-width:100%;overflow-x:hidden}
   </div>
 </header>
 <div class="app-layout"><main id="app"></main></div>
-<footer class="eju-site-footer">Quyên Nguyễn | EJU · Học tập bằng tiếng Nhật<br><span><a href="/privacy-policy.html">Chính sách bảo mật</a> · <a href="/terms.html">Điều khoản sử dụng</a></span></footer>
+<footer class="eju-site-footer"><div class="eju-foot-row"><span><b>EJU FORUM</b> — <span lang="ja">数学 物理 化学 生物</span></span><span>Kinh nghiệm giảng dạy luyện thi EJU từ năm 2015</span></div><div class="eju-foot-links"><a href="/privacy-policy.html">Chính sách bảo mật</a><a href="/terms.html">Điều khoản sử dụng</a></div></footer>
 <style id="eju-policy-footer-style">.eju-site-footer{line-height:1.9}.eju-site-footer a{color:#315d78;text-decoration:underline;text-underline-offset:3px;margin:0 5px}.eju-site-footer a:hover{color:#1d4966}</style>
 <script>
 /* EJU staging V8: Supabase public reads use apikey query param to avoid browser preflight. */
@@ -1956,15 +1956,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const hasIntro=!!(courseIntro?.title||courseIntro?.subtitle||introBody||adminAccess);
     hub.innerHTML=`<div class="eju-public-subject-head eju-v327-subject-head">
       <div class="eju-v327-heading-main">
-        <h2>Môn học &amp; Luyện đề EJU</h2>
-        <p>Mỗi môn học bao gồm các phần: Từ vựng, Công thức, Luyện dịch và Bài tập ứng dụng.</p>
-        <div class="eju-v327-filter-row" aria-label="Các nội dung học tập">
-          <span class="eju-v327-filter-chip active">Tất cả</span>
-          <span class="eju-v327-filter-chip">Công thức</span>
-          <span class="eju-v327-filter-chip">Từ vựng</span>
-          <span class="eju-v327-filter-chip">Luyện dịch</span>
-          <span class="eju-v327-filter-chip">Bài tập</span>
-        </div>
+        <h2>Danh sách Môn học</h2>
+        <p>Lựa chọn môn học để luyện tập công thức, từ vựng, luyện dịch, mô phỏng thí nghiệm và bài tập.</p>
       </div>
       <span class="eju-v327-subject-count">Hiển thị ${sorted.length} môn học</span>
     </div>
@@ -3203,7 +3196,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     let back=document.getElementById('ejuPhysicsBackToSubjectSelector');
     if(isHome){if(back)back.remove();return;}
     let backButton=back;
-    if(!backButton){backButton=document.createElement('button');backButton.id='ejuPhysicsBackToSubjectSelector';backButton.type='button';backButton.className='white back';backButton.textContent='← Quay lại chọn môn học';backButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();activeSubjectId=null;window.__ejuSelectedSubjectId=null;if(typeof window.goHome==='function')window.goHome();});}
+    if(!backButton){backButton=document.createElement('button');backButton.id='ejuPhysicsBackToSubjectSelector';backButton.type='button';backButton.className='white back';backButton.textContent='← Quay lại Trang chủ';backButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();activeSubjectId=null;window.__ejuSelectedSubjectId=null;if(typeof window.goHome==='function')window.goHome();});}
     const banner=app.querySelector('.home-banner');if(banner){if(backButton.parentElement!==app||backButton.nextElementSibling!==banner)banner.insertAdjacentElement('beforebegin',backButton);}else if(backButton.parentElement!==app)app.prepend(backButton);
   }
   function addHiddenLessonCleanupControl(anchor,hiddenLessons,refresh){
@@ -11140,5 +11133,69 @@ window.ejuSyncPhysicsLandingProgress38=function(data){
 };
 </script>
 
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+<style id="eju-v38-34-reference-look">
+#app #ejuSubjectHub.eju-public-subject-hub{max-width:1190px!important;margin:44px auto!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
+#app #ejuSubjectHub .eju-v327-subject-head{align-items:flex-end!important;border:0!important;padding:0!important;margin:0 0 24px!important}
+#app #ejuSubjectHub .eju-v327-subject-head h2{font-family:"Playfair Display",Georgia,serif!important;color:#172d26!important;font-size:clamp(27px,2.4vw,32px)!important;font-weight:800!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-transform:none!important}
+#app #ejuSubjectHub .eju-v327-subject-head h2::before,#app #ejuSubjectHub .eju-v327-subject-head h2::after{display:none!important}
+#app #ejuSubjectHub .eju-v327-subject-head p{color:#4d5b55!important;font-size:16px!important;margin-top:8px!important}
+#app #ejuSubjectHub .eju-v327-subject-count{margin:0!important;background:#f6f1e3!important;border-color:#dccb9c!important;color:#172d26!important}
+#app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{gap:24px!important}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card{height:auto!important;min-height:230px!important;background:#416150!important;border-radius:16px!important;box-shadow:0 10px 24px rgba(23,45,38,.14)!important}
+#app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card::before{display:none!important}
+#app #ejuSubjectHub .eju-v327-card-head{background:#172d26!important;padding:12px 20px!important;gap:12px!important}
+#app #ejuSubjectHub .eju-v327-card-icon{border-radius:50%!important;background:#c4a056!important;color:#172d26!important}
+#app #ejuSubjectHub .eju-v327-card-title>b{font-family:"Playfair Display",Georgia,serif!important;font-size:18px!important;font-weight:800!important}
+#app #ejuSubjectHub .eju-v327-chapter-count{color:#e8e4d6!important;font-size:11px!important;padding:5px 11px!important}
+#app #ejuSubjectHub .eju-v327-card-body{background-color:#416150!important;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px)!important;background-size:20px 20px!important;padding:14px 20px 16px!important}
+#app #ejuSubjectHub .eju-v327-card-jp{flex:1 1 auto!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:100px!important;font-family:"Noto Serif JP","Yu Mincho",serif!important;color:#f8f5ea!important;font-size:clamp(30px,2.8vw,40px)!important}
+#app #ejuSubjectHub .eju-v327-progress-row{display:flex!important;align-items:center!important;gap:12px!important;border-top:1px solid rgba(255,255,255,.16)!important;padding-top:14px!important}
+#app #ejuSubjectHub .eju-v327-progress-track{flex:1!important;height:8px!important;border-radius:9px!important;background:#f0ead8!important;overflow:hidden!important}
+#app #ejuSubjectHub .eju-v327-progress-track i{display:block;height:100%;background:#c4a056!important}
+#app #ejuSubjectHub .eju-v327-progress-value{color:#fff!important}
+#app #ejuSubjectHub .eju-v327-card-cta{color:#d9b563!important;font-weight:800!important;white-space:nowrap!important;background:none!important;border:0!important;padding:0!important}
+#app #ejuSubjectHub .eju-v327-card-cta::after{content:" →"}
+html body #app #ejuSubjectHub.eju-public-subject-hub .eju-v327-subject-head h2{color:#172d26!important;-webkit-text-fill-color:#172d26!important}
+body:has(#ejuSubjectHub),body:has(.eju-physics-reference-page){background:#fff!important}
+html body #app #ejuSubjectHub .eju-public-subject-card.eju-v327-course-card.eju-v327-course-card{background:#416150!important}
+html body #app #ejuSubjectHub .eju-v327-course-card .eju-v327-card-head{background:#172d26!important}
+html body #app #ejuSubjectHub .eju-v327-course-card .eju-v327-card-body::before,html body #app #ejuSubjectHub .eju-v327-course-card .eju-v327-card-body::after{display:none!important}
+html body #app #ejuSubjectHub .eju-v327-course-card .eju-v327-card-body{background-color:#416150!important;background-position:0 0!important;margin:0!important;border:0!important}
+/* Trang Vật lý */
+#app.eju-physics-reference-page{max-width:1190px!important;margin:0 auto!important}
+#app .eju-physics-breadcrumb{display:none!important}
+#app #ejuPhysicsBackToSubjectSelector{display:inline-block!important;margin:36px 0 10px!important;padding:10px 18px!important;border:1px solid #e1e7e4!important;border-radius:12px!important;background:#f5f7f6!important;color:#172d26!important;font-weight:700!important}
+#app .eju-physics-subject-heading{border:0!important;padding:8px 0 24px!important;margin:0 0 36px!important;box-shadow:0 0 0 100vmax #fff!important;clip-path:inset(0 -100vmax)!important;border-bottom:1px solid #e6ebe8!important}
+#app .eju-physics-heading-row h1{font-family:"Playfair Display","Noto Serif JP",serif!important;color:#172d26!important}
+#app.eju-physics-reference-page .course-grid{gap:30px!important}
+#app.eju-physics-reference-page .course-grid .course-tile.eju-physics-reference-tile{height:258px!important;min-height:258px!important;box-shadow:0 10px 24px rgba(23,45,38,.14)!important}
+#app.eju-physics-reference-page .course-tile.eju-physics-reference-tile::before{display:none!important}
+#app .eju-physics-card-top{flex-basis:70px!important;height:70px!important;background:#172d26!important}
+#app .eju-physics-card-icon{background:#c4a056!important;color:#172d26!important;width:40px!important;height:40px!important;flex-basis:40px!important}
+#app .eju-physics-card-vi{font-size:18px!important}
+#app .eju-physics-card-board{background-color:#416150!important;background-size:20px 20px!important}
+#app .eju-physics-card-jp{font-size:clamp(26px,2.4vw,34px)!important}
+.eju-site-footer{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:48px 0 0!important;padding:30px max(20px,calc((100% - 1190px)/2)) 16px!important;border-top:1px solid #e3e8ee!important;background:#fff!important;color:#66727d!important;font-size:14px!important}
+.eju-foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;text-align:left}
+.eju-site-footer .eju-foot-row b{color:#172d26!important;font-weight:800!important}
+.eju-foot-links{display:flex;justify-content:center;gap:18px;margin-top:16px;font-size:12px}
+.eju-site-footer .eju-foot-links a{color:#8a949c}
+html body #app.eju-physics-reference-page{background:transparent!important;border:0!important;box-shadow:none!important}
+html body #app.eju-physics-reference-page .eju-physics-subject-heading{margin-bottom:37px!important}
+html body #app.eju-physics-reference-page .course-grid{background:#f4f7f6!important;box-shadow:0 0 0 100vmax #f4f7f6!important;clip-path:inset(-37px -100vmax -48px)!important;margin-bottom:96px!important}
+#app .eju-physics-card-cta::after{content:" →"}
+#app .course-tile.is-locked .eju-physics-card-cta::after{content:""}
+html body:has(#ejuSubjectHub),html body:has(.eju-physics-reference-page){background:#fff!important}
+html body #app#app #ejuSubjectHub#ejuSubjectHub .eju-v327-course-card .eju-v327-card-head{background:#172d26!important}
+html body .app-layout:has(#ejuSubjectHub),html body #app#app:has(#ejuSubjectHub){background:#fff!important}
+@media(max-width:1100px){#app.eju-physics-reference-page{padding:0 16px!important}#app #ejuSubjectHub.eju-public-subject-hub{margin:28px 16px!important}}
+@media(max-width:760px){
+#app #ejuSubjectHub .eju-v327-subject-head{flex-direction:column!important;align-items:flex-start!important}
+#app #ejuSubjectHub .eju-public-subject-grid.eju-v327-course-grid{grid-template-columns:1fr!important;gap:14px!important}
+#app #ejuPhysicsBackToSubjectSelector{margin-top:16px!important}
+#app.eju-physics-reference-page .course-grid{gap:14px!important}}
+</style>
 </body>
 </html>

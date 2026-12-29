@@ -559,6 +559,208 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 </style>
 
+
+<style id="eju-v40-compact-botanical-refinement">
+/* V40 compact layout refinement — presentation only; no data or learning logic changed. */
+html body #app#app#app { overflow-x:hidden!important; }
+html body #app#app#app .white.back { padding:8px 13px!important; }
+
+/* Physics subject page: compact three-column course cards. */
+html body #app#app#app.eju-physics-reference-page .course-grid {
+  width:min(100% - 36px,1200px)!important;
+  max-width:1200px!important;
+  margin:18px auto 28px!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:18px!important;
+  align-items:stretch!important;
+}
+html body #app#app#app .eju-physics-reference-tile {
+  min-width:0!important;
+  min-height:0!important;
+  height:318px!important;
+  border-radius:15px!important;
+}
+html body #app#app#app .eju-physics-card-top {
+  min-height:58px!important;
+  padding:10px 16px!important;
+  gap:10px!important;
+}
+html body #app#app#app .eju-physics-card-board {
+  min-height:0!important;
+  height:calc(100% - 58px)!important;
+  padding:16px 18px 13px!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+}
+html body #app#app#app .eju-physics-card-jp {
+  margin:5px 0 9px!important;
+  font-size:clamp(20px,2vw,25px)!important;
+  line-height:1.35!important;
+}
+html body #app#app#app .eju-physics-card-icon,
+html body #app#app#app .cx-art { max-width:96px!important; max-height:78px!important; }
+html body #app#app#app .eju-physics-card-footer {
+  margin-top:auto!important;
+  padding-top:9px!important;
+  font-size:11px!important;
+}
+
+/* Chemistry chapter index: seven compact tiles on wide desktop, graceful wrap elsewhere. */
+html body #app#app#app .cx-grid {
+  width:min(100% - 36px,1560px)!important;
+  margin:16px auto 30px!important;
+  grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  gap:14px!important;
+}
+html body #app#app#app .cx-card {
+  min-width:0!important;
+  min-height:248px!important;
+  height:248px!important;
+  padding:0 11px 11px!important;
+  grid-template-columns:27px minmax(0,1fr)!important;
+  gap:0 8px!important;
+  border-radius:14px!important;
+}
+html body #app#app#app .cx-card::before { margin:0 -11px!important; }
+html body #app#app#app .cx-card>i {
+  width:27px!important;height:27px!important;
+  margin:12px 0!important;font-size:10px!important;
+}
+html body #app#app#app .cx-card>span { padding:8px 0!important; }
+html body #app#app#app .cx-card>span b {
+  font-size:12px!important;line-height:1.28!important;
+  overflow-wrap:anywhere!important;
+}
+html body #app#app#app .cx-card>span small {
+  font-size:10px!important;line-height:1.3!important;
+}
+html body #app#app#app .cx-card>div {
+  min-height:0!important;height:126px!important;
+  padding:5px!important;
+}
+html body #app#app#app .cx-card>div>svg {
+  width:90px!important;height:78px!important;max-width:100%!important;
+}
+html body #app#app#app .cx-card>footer {
+  padding-top:7px!important;font-size:10px!important;gap:5px!important;
+}
+
+/* Learning progress: align width, hero, subject cards and chapter detail to the compact demo. */
+html body #app#app#app .eju39-hero {
+  width:min(100% - 48px,1280px)!important;
+  margin:14px auto 20px!important;
+  padding:22px 28px!important;
+  min-height:0!important;
+  gap:16px!important;
+  border-radius:16px!important;
+}
+html body #app#app#app .eju39-hero h1 {
+  font-size:clamp(27px,3vw,36px)!important;
+  line-height:1.2!important;
+}
+html body #app#app#app .eju39-hero .eju-v317-overview {
+  min-width:250px!important;
+  padding:12px 17px!important;
+}
+html body #app#app#app .eju39-hero .eju-v311-overview-head strong {
+  font-size:29px!important;
+}
+html body #app#app#app .eju-v311-rings-grid {
+  width:min(100% - 48px,1280px)!important;
+  margin:0 auto 18px!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:18px!important;
+  align-items:stretch!important;
+}
+html body #app#app#app .eju-v311-subject-card {
+  min-width:0!important;
+  padding:0 0 13px!important;
+  border-radius:15px!important;
+}
+html body #app#app#app .eju39-cardhead {
+  min-height:54px!important;
+  padding:11px 16px!important;
+  margin:0 0 8px!important;
+  font-size:15px!important;
+  line-height:1.3!important;
+}
+html body #app#app#app .eju39-cardhead small { font-size:10px!important; }
+html body #app#app#app .eju-v311-subject-card .eju-v311-ring-wrap {
+  width:min(100%,174px)!important;
+  margin:9px auto 5px!important;
+}
+html body #app#app#app .eju-v311-ring-center { padding:24%!important; }
+html body #app#app#app .eju-v311-ring-center small { font-size:11px!important; }
+html body #app#app#app .eju-v311-ring-center strong { font-size:26px!important; }
+html body #app#app#app .eju-v311-ring-center span { font-size:10px!important; }
+html body #app#app#app .eju-v311-chapter-chips {
+  gap:6px!important;margin:7px 12px 0!important;width:calc(100% - 24px)!important;
+}
+html body #app#app#app .eju-v311-ring-chip.eju-v316-number-chip {
+  min-height:33px!important;padding:6px 8px!important;
+}
+html body #app#app#app .eju-v311-ring-chip.eju-v316-number-chip>span,
+html body #app#app#app .eju-v311-ring-chip.eju-v316-number-chip>b {
+  font-size:11px!important;
+}
+html body #app#app#app .eju39-chipbar {
+  width:min(100% - 48px,1280px)!important;
+  margin:18px auto 0!important;
+  padding:11px 16px!important;
+  gap:7px!important;
+}
+html body #app#app#app .eju39-chipbar button {
+  padding:7px 11px!important;font-size:11px!important;
+}
+html body #app#app#app #eju-v311-selected-chapter {
+  width:min(100% - 48px,1280px)!important;
+  margin:0 auto 28px!important;
+}
+html body #app#app#app .eju-v311-detail-panel {
+  border-radius:0 0 15px 15px!important;
+}
+html body #app#app#app .eju-v313-lesson-card {
+  padding:10px 13px!important;margin:0 0 7px!important;border-radius:11px!important;
+}
+
+/* Sample progress view, if shown to a guest, uses the same restrained proportions. */
+html body #app#app#app .eju-progress-demo-hero {
+  width:min(100% - 48px,1280px)!important;
+  margin:14px auto 18px!important;padding:20px 26px!important;
+}
+html body #app#app#app .eju-progress-demo-hero h1 { font-size:30px!important;margin:8px 0 4px!important; }
+html body #app#app#app .eju-progress-demo-subjects {
+  width:min(100% - 48px,1280px)!important;margin:0 auto 18px!important;gap:16px!important;
+}
+html body #app#app#app .eju-progress-demo-subject { padding:13px 10px!important; }
+html body #app#app#app .eju-progress-demo-ring { width:96px!important;height:96px!important; }
+html body #app#app#app .eju-progress-demo-ring>div { width:72px!important;height:72px!important; }
+html body #app#app#app .eju-progress-demo-ring b { font-size:21px!important; }
+
+@media(max-width:1200px) {
+  html body #app#app#app .cx-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+}
+@media(max-width:900px) {
+  html body #app#app#app .eju-v311-rings-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  html body #app#app#app.eju-physics-reference-page .course-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  html body #app#app#app .eju39-hero { width:calc(100% - 28px)!important;padding:18px!important; }
+}
+@media(max-width:620px) {
+  html body #app#app#app .cx-grid,
+  html body #app#app#app .eju-v311-rings-grid,
+  html body #app#app#app.eju-physics-reference-page .course-grid { grid-template-columns:1fr!important; }
+  html body #app#app#app .cx-grid,
+  html body #app#app#app .eju-v311-rings-grid { width:calc(100% - 24px)!important; }
+  html body #app#app#app .cx-card { height:230px!important;min-height:230px!important; }
+  html body #app#app#app .eju-physics-reference-tile { height:290px!important; }
+  html body #app#app#app .eju39-hero { width:calc(100% - 24px)!important; }
+  html body #app#app#app .eju39-hero .eju-v317-overview { min-width:0!important;width:100%!important; }
+  html body #app#app#app .eju39-chipbar,
+  html body #app#app#app #eju-v311-selected-chapter { width:calc(100% - 24px)!important; }
+}
+</style>
+
 </head>
 <body>
 <style id="eju-roster-auto-compact-final">

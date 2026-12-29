@@ -1838,7 +1838,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
 
   // Public multi-subject home, editable banner/menu/headings, and generic course navigation.
   const legacyGoHome=window.goHome;
-  const publicHome={subjects:[],banners:[],navigation:[],sections:[],activeSubjectId:null};
+  const publicHome={subjects:[],banners:[],navigation:[],sections:[],activeSubjectId:null};window.__ejuPublicHome=publicHome;
   const ejuPublicSection=(key,subjectId=null)=>{
     const visible=x=>x&&x.visible!==false&&x.visible!=='false'&&x.visible!==0;
     return publicHome.sections.find(x=>x.section_key===key&&x.subject_id===subjectId&&visible(x))||publicHome.sections.find(x=>x.section_key===key&&x.subject_id===null&&visible(x));
@@ -1921,6 +1921,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     document.getElementById('app')?.classList.add('eju-public-home-ready');
   }
   function ejuPublicSubjectHub(){
+    window.__ejuPhysicsLandingOpen=false;
     const banner=document.querySelector('.home-banner');if(!banner)return;
     let hub=document.getElementById('ejuSubjectHub');
     if(!hub){hub=document.createElement('section');hub.id='ejuSubjectHub';hub.className='eju-public-subject-hub';banner.insertAdjacentElement('beforebegin',hub)}
@@ -2185,7 +2186,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     showLocked({kind:'all',message:'Chương đang ẩn hoặc môn học đang bị khóa với tất cả tài khoản.'});return false;
   }
 
-  window.ejuOpenStudentSubject=async function(id){
+  window.ejuOpenStudentSubject=async function(id){window.__ejuPhysicsLandingOpen=false;
     try{
       // Restore the persisted JWT before any protected table query.
       const authState=await sb.auth.getSession();
@@ -2223,7 +2224,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         window.__ejuAdminPhysicsNavVersion=(Number(window.__ejuAdminPhysicsNavVersion)||0)+1;
         // Keep the original Physics landing presentation, but restore the DB identity cache
         // after the legacy renderer has rebuilt the DOM and bind every chapter tile by UUID.
-        legacyGoHome();
+        legacyGoHome();window.__ejuPhysicsLandingOpen=true;
         window.__ejuSubjectChapterCache=chapters;
         window.__ejuSelectedSubjectId=id;
         window.__ejuPublicPhysicsSubjectId=id;
@@ -3387,6 +3388,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     });
     if(isAdmin()&&hub){let head=hub.querySelector('.eju-public-subject-head');if(head&&!head.querySelector('.eju-inline-admin-bar'))addAdminBar(head,'Chế độ chỉnh sửa trực tiếp đang bật — bấm Sửa ngay trên banner hoặc từng ô môn.','＋ Thêm môn',addSubject);}
   }
+  window.ejuDecoratePhysicsLanding=()=>decoratePhysicsLanding();
   async function decoratePhysicsLanding(){
     const appRoot=document.getElementById('app');
     // A hidden legacy course-grid remains in the DOM on the five-subject homepage.
@@ -6978,7 +6980,7 @@ main#app {
   }
   async function decorateSubjectPage38(data){
     const root=document.getElementById('app');if(!root)return;
-    const currentSubjectId=String(window.__ejuSelectedSubjectId||publicHome?.activeSubjectId||localStorage.getItem('eju_student_subject_id')||'');
+    const currentSubjectId=String(window.__ejuSelectedSubjectId||window.__ejuPublicHome?.activeSubjectId||localStorage.getItem('eju_student_subject_id')||'');
     if(!currentSubjectId)return;
     const subject=subjectById38(data,currentSubjectId);
     if(!subject)return;
@@ -7069,7 +7071,7 @@ main#app {
       try{
         const d=await loadProgress38();
         if(!d.subjects.length){
-          const current=String(window.__ejuSelectedSubjectId||publicHome?.activeSubjectId||'');
+          const current=String(window.__ejuSelectedSubjectId||window.__ejuPublicHome?.activeSubjectId||'');
           if(current)showProgressDiagnostic38('RPC danh mục trả về 0 môn được phép xem');
           return;
         }
@@ -7122,7 +7124,7 @@ main#app {
     const root=document.getElementById('app');if(!root)return '';
     const title=root.querySelector('.chapter-head h1,.hero h1,.chapter-head-copy h1')?.textContent?.trim()||'';
     return [
-      String(window.__ejuSelectedSubjectId||publicHome?.activeSubjectId||''),
+      String(window.__ejuSelectedSubjectId||window.__ejuPublicHome?.activeSubjectId||''),
       String(window.__ejuCurrentDbChapter?.id||''),
       String(window.__ejuCurrentDbLesson?.id||''),
       title,
@@ -11197,5 +11199,112 @@ html body .app-layout:has(#ejuSubjectHub),html body #app#app:has(#ejuSubjectHub)
 #app #ejuPhysicsBackToSubjectSelector{margin-top:16px!important}
 #app.eju-physics-reference-page .course-grid{gap:14px!important}}
 </style>
+
+<style id="eju-v38-35-align-and-icons">
+/* Một cột chung 1190px cho 6 môn và phần giới thiệu */
+html body #app#app #ejuSubjectHub#ejuSubjectHub,
+html body #app#app #ejuCoursesIntro#ejuCoursesIntro{width:calc(100% - 32px)!important;max-width:1190px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}
+html body #app#app #ejuSubjectHub#ejuSubjectHub{padding:0!important;margin-top:36px!important;margin-bottom:56px!important}
+
+/* Thẻ môn: màu đậm, liền khối */
+html body #app#app #ejuSubjectHub#ejuSubjectHub .eju-v327-course-card.eju-v327-course-card{height:232px!important;min-height:232px!important;background:#416150!important;border:1px solid #2c473b!important;outline:0!important}
+html body #app#app #ejuSubjectHub#ejuSubjectHub .eju-v327-card-head{flex:0 0 64px!important;height:64px!important;min-height:64px!important;margin:0!important;padding:0 20px!important;background:#172d26!important}
+html body #app#app #ejuSubjectHub#ejuSubjectHub .eju-v327-card-body{flex:1 1 auto!important;padding:8px 20px 14px!important}
+html body #app#app #ejuSubjectHub#ejuSubjectHub .eju-v327-card-icon{width:36px!important;height:36px!important;flex:0 0 36px!important;background:#c4a056!important}
+.eju-v327-card-icon svg,.eju-physics-card-icon svg{width:21px;height:21px;fill:none;stroke:#172d26;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body #app#app #ejuSubjectHub .eju-v327-card-jp{min-height:0!important;font-size:clamp(30px,2.9vw,42px)!important;letter-spacing:4px!important}
+html body #app#app #ejuSubjectHub [data-eju-home-subject-slug*="math"] .eju-v327-card-jp{font-size:clamp(25px,2.2vw,31px)!important;letter-spacing:1px!important}
+html body #app#app #ejuSubjectHub .eju-v327-progress-row{flex:0 0 auto!important;margin:0!important;padding-top:12px!important}
+html body #app#app #ejuSubjectHub .eju-v327-progress-note{display:none!important}
+html body #app#app #ejuSubjectHub .eju-v327-card-cta{font-size:13px!important}
+html body #app#app #ejuSubjectHub .eju-v327-progress-value{font-size:13px!important}
+/* Nút Admin: ẩn, chỉ hiện khi rê chuột / chọn thẻ */
+@media(hover:hover){
+ html body #app#app #ejuSubjectHub .eju-v327-course-card :is(.eju-v327-admin-tools,.eju-inline-edit-chip){opacity:0!important;pointer-events:none!important}
+ html body #app#app #ejuSubjectHub .eju-v327-course-card:is(:hover,:focus-within) :is(.eju-v327-admin-tools,.eju-inline-edit-chip){opacity:1!important;pointer-events:auto!important}
+}
+html body #app#app #ejuSubjectHub .eju-v327-course-card .eju-v327-admin-tools{position:absolute!important;inset:auto 8px auto 8px!important;top:68px!important;width:auto!important;background:rgba(10,28,22,.9)!important;border-radius:8px!important;z-index:9!important}
+html body #app#app #ejuSubjectHub .eju-v327-course-card .eju-inline-edit-chip{top:104px!important}
+
+/* Phần giới thiệu: nền xám tràn ngang, nội dung thẳng hàng với 6 môn */
+html body .app-layout:has(#ejuSubjectHub){overflow-x:clip!important}
+html body #app#app #ejuCoursesIntro#ejuCoursesIntro{position:relative!important;margin-top:0!important;margin-bottom:0!important;padding:56px 0 44px!important;border:0!important;border-radius:0!important;background:#f4f7f6!important;box-shadow:0 0 0 100vmax #f4f7f6!important;clip-path:inset(0 -100vmax)!important}
+html body #app#app #ejuCoursesIntro .eju-intro-heading{margin:0 0 28px!important;padding:0!important}
+html body #app#app #ejuCoursesIntro .eju-intro-heading>span{color:#c4a056!important;font-size:12px!important}
+html body #app#app #ejuCoursesIntro .eju-intro-heading h2{margin:6px 0 0!important;padding:0!important;background:none!important;border:0!important;color:#172d26!important;font-family:"Playfair Display",Georgia,serif!important;font-size:clamp(25px,2.4vw,31px)!important}
+html body #app#app #ejuCoursesIntro .eju-intro-heading h2::before,html body #app#app #ejuCoursesIntro .eju-intro-heading h2::after{display:none!important}
+html body #app#app #ejuCoursesIntro .eju-intro-path-grid{gap:24px!important;padding:0!important;margin:0!important}
+html body #app#app #ejuCoursesIntro .eju-intro-path-card{padding:24px 26px!important;border-radius:14px!important;background:#fff!important}
+html body #app#app #ejuCoursesIntro .eju-intro-path-card p{font-size:14px!important;line-height:1.65!important}
+html body #app#app #ejuCoursesIntro .eju-v324-contact-band{margin:24px 0 0!important;background:#172d26!important}
+html body #app#app #ejuCoursesIntro .eju-intro-admin-tools{position:absolute!important;top:48px!important;right:0!important;margin:0!important;width:auto!important}
+html body #app#app #ejuCoursesIntro .eju-intro-admin-tools *{white-space:nowrap!important;width:auto!important}
+@media(max-width:650px){html body #app#app #ejuCoursesIntro#ejuCoursesIntro{padding-top:32px!important}
+ html body #app#app #ejuCoursesIntro .eju-intro-admin-tools{position:static!important}}
+@media(hover:hover){
+ html body #app#app.eju-physics-reference-page .course-tile .eju-physics-admin-tools{position:absolute!important;top:74px!important;right:8px!important;max-width:none!important;opacity:0;pointer-events:none;z-index:6}
+ html body #app#app.eju-physics-reference-page .course-tile:is(:hover,:focus-within) .eju-physics-admin-tools{opacity:1;pointer-events:auto}
+}
+</style>
+<script id="eju-v38-35-icons-and-physics">
+(function(){
+  const app=document.getElementById('app');if(!app)return;
+  const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+  const atom='<circle cx="12" cy="12" r="1.3"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-45 12 12)"/>';
+  const exam='<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16.5l1.5 1.5 3-3"/>';
+  const I={
+    math1:'<path d="M4 7h6M7 4v6M14 7h6M4.8 14.8l4.4 4.4M9.2 14.8l-4.4 4.4M14 17h6"/>',
+    math2:'<path d="M18 7V4H6l6.5 8L6 20h12v-3"/>',
+    physics:atom,
+    chemistry:'<path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/>',
+    biology:'<path d="M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9s10 3 10 9M8.5 5.5h7M8.5 18.5h7"/>',
+    exam:exam
+  };
+  const P=['<circle cx="12" cy="6" r="2.5"/><path d="M12 8.5V15"/><circle cx="12" cy="17.5" r="2.5"/>',
+    '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
+    '<path d="M3 12c2-5 5-5 7 0s5 5 7 0c1-2 2.500-3 4-2"/>',
+    '<path d="M13 3 4.500 13.500H12L11 21l8.500-10.500H12z"/>',atom,exam];
+  function key(card){
+    const t=((card.dataset.ejuHomeSubjectSlug||'')+' '+(card.querySelector('.eju-v327-card-title')?.textContent||'')).toLowerCase().normalize('NFC');
+    if(/past|exam|luyện đề|luyen.?de/.test(t))return 'exam';
+    if(/(math|toán|toan)[\s_-]*(course[\s_-]*)?2/.test(t))return 'math2';
+    if(/math|toán|toan/.test(t))return 'math1';
+    if(/physics|vật lý/.test(t))return 'physics';
+    if(/chem|hóa/.test(t))return 'chemistry';
+    if(/bio|sinh/.test(t))return 'biology';
+    return '';
+  }
+  let running=false,tries=0;
+  function sync(){
+    const hub=app.querySelector('#ejuSubjectHub');
+    hub?.querySelectorAll('.eju-v327-course-card').forEach(card=>{
+      const el=card.querySelector('.eju-v327-card-icon'),k=key(card);
+      if(el&&k&&!el.querySelector('svg'))el.innerHTML=svg(I[k]);
+    });
+    if(hub||!window.__ejuPhysicsLandingOpen){
+      tries=0;
+      if(app.classList.contains('eju-physics-reference-page')){
+        app.classList.remove('eju-physics-reference-page','eju-physics-subject-open');
+        app.querySelector('.eju-physics-subject-heading')?.remove();
+        document.getElementById('ejuPhysicsBackToSubjectSelector')?.remove();
+      }
+      return;
+    }
+    app.querySelectorAll('.course-grid .course-tile').forEach((tile,i)=>{const el=tile.querySelector('.eju-physics-card-icon');if(el&&P[i]&&!el.querySelector('svg'))el.innerHTML=svg(P[i])});
+    const grid=app.querySelector('.course-grid');
+    if(!grid||running||tries>5||!window.ejuDecoratePhysicsLanding)return;
+    if(grid.querySelector('.eju-physics-reference-tile')&&app.querySelector('.eju-physics-subject-heading'))return;
+    running=true;tries++;
+    app.classList.remove('eju-subject-selector-home');
+    app.classList.add('eju-physics-subject-open');
+    grid.style.setProperty('display','grid','important');
+    window.ejuDecoratePhysicsLanding().catch(e=>console.warn('EJU Physics landing:',e)).finally(()=>{running=false;schedule()});
+  }
+  let timer=null;
+  function schedule(){clearTimeout(timer);timer=setTimeout(sync,60)}
+  new MutationObserver(schedule).observe(app,{childList:true,subtree:true});
+  schedule();
+})();
+</script>
 </body>
 </html>

@@ -12240,23 +12240,26 @@ function physics(){
   app.querySelectorAll('.eju-physics-reference-tile').forEach((t,i)=>{const b=t.querySelector('.eju-physics-card-board');if(b&&!b.querySelector('.cx-art')&&P[top[i]])b.insertAdjacentHTML('afterbegin','<div class="cx-art">'+P[top[i]]+'</div>')});
   app.querySelectorAll('.chapter-row').forEach(r=>{const m=(r.getAttribute('onclick')||'').match(/openChapter\((\d+),(\d+)\)/),box=r.querySelector('.chapter-illustration');if(!m||!box||box.dataset.cx)return;const svg=P[(art[m[1]]||[])[m[2]]];if(svg){box.dataset.cx=1;box.innerHTML=svg}});
 }
-new MutationObserver(()=>window.ejuV41Fill(P)).observe(app,{childList:true,subtree:true});window.ejuV41Fill(P);
+new MutationObserver(()=>window.ejuV41Fill(P)).observe(app,{childList:true,subtree:true});window.sxP=P;window.ejuV41Fill(P);
 new MutationObserver(physics).observe(app,{childList:true,subtree:true});physics();
 
 const original=window.ejuOpenStudentSubject;let subjectId,rows=[],filter='all';
 const norm=v=>String(v||'').replace(/\s/g,'');
 const find=p=>rows.find(r=>norm([r.title_jp,r.name_jp,r.title,r.title_vi,r.name_vi].join()).includes(norm(p.jp)));
-const card=(no,jp,vi,icon,data,open)=>`<button class="cx-card" ${data}><i>${no}</i><span><b>${jp}</b><small>${vi}</small></span><div>${icon||''}</div><footer><span>${open?'Đã có chương học':'Đang cập nhật'}</span><span>${open?'Vào học →':''}</span></footer></button>`;
-function frame(html){app.classList.remove('eju-physics-subject-open','eju-physics-reference-page','eju-subject-selector-home');app.innerHTML=html;scrollTo(0,0)}
+const card=(no,jp,vi,icon,data,open,pct)=>`<button class="hx-card" ${data}><span class="hx-head"><i>${no}</i><b>${vi}</b></span><span class="hx-body"><span class="hx-art">${icon||''}</span><strong>${jp}</strong><span class="hx-foot"><span class="hx-bar"><em><u style="width:${pct||0}%"></u></em>${pct==null?'—':Math.round(pct)+'%'}</span><span class="hx-act"><span class="hx-pill">${open?'Đã mở khóa':'Đang cập nhật'}</span><span>${open?'Vào học →':''}</span></span></span></span></button>`;
+let prog={};
+const isOpen=r=>!!r&&!r.lock_all;
+function frame(html){app.classList.remove('eju-physics-subject-open','eju-physics-reference-page','eju-subject-selector-home');app.innerHTML='<div class="hx-wrap">'+html+'</div>';scrollTo(0,0)}
 function overview(){
-  const list=C.map((p,i)=>[p,i]).filter(([p])=>filter==='all'||(!!find(p))===(filter==='open'));
-  frame(`<button class="white back" data-cx="home">← Trang chủ</button><h1 class="cx-h1">化学 — Hóa học EJU</h1><p>${C.length} phần trọng tâm của đề thi EJU Hóa học</p><div class="cx-bar">${[['all','Tất cả'],['open','Đã có bài'],['soon','Đang cập nhật']].map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k===filter}">${n}</button>`).join('')}${typeof adminAccess!=='undefined'&&adminAccess&&original?'<button data-cx="manage">Quản lý nội dung Hóa</button>':''}</div><div class="cx-grid">${list.map(([p,i])=>card(i+1,p.jp,p.vi,p.chapters[0].icon,`data-part="${i}"`,!!find(p))).join('')}</div>`);
+  window.sxSubject='化学 — Hóa học EJU';
+  const list=C.map((p,i)=>[p,i]).filter(([p])=>filter==='all'||isOpen(find(p))===(filter==='open'));
+  frame(`<button class="white back" data-cx="home">← Quay lại Trang chủ</button><div class="hx-title"><div><h1>化学 — Hóa học EJU</h1><p>${C.length} phần trọng tâm của đề thi EJU Hóa học</p></div><div class="cx-bar">${[['all','Tất cả'],['open','Đã mở khóa'],['soon','Đang khóa']].map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k===filter}">${n}</button>`).join('')}${typeof adminAccess!=='undefined'&&adminAccess&&original?'<button data-cx="manage">Quản lý nội dung Hóa</button>':''}</div></div><div class="cx-grid">${list.map(([p,i])=>{const r=find(p);return card('第'+(i+1)+'編',p.jp,p.vi,p.icon||p.chapters[0].icon,`data-part="${i}"`,isOpen(r),r?prog[r.id]:null)}).join('')}</div>`);
 }
 function detail(i){const p=C[i],row=find(p);
-  frame(`<button class="white back" data-cx="list">← Hóa học</button><section class="cx-hero"><div><h1 class="cx-h1">${p.jp}</h1><p>${p.vi}</p></div></section><h2>章一覧 · Danh sách chương</h2><div class="cx-grid">${p.chapters.map((c,j)=>card((j+1)+'章',c.jp,c.vi,c.icon,`data-open="${i}"`,!!row)).join('')}</div>`);
+  frame(`<div class="hx-subject"><h2>化学 — Hóa học EJU</h2></div><button class="white back" data-cx="list">← Quay lại môn học</button><section class="hx-hero"><div><span class="hx-pill">HÓA HỌC EJU • 第${i+1}編</span><p>${p.vi}</p><h1>${p.jp}</h1></div><span class="hx-art">${p.icon||p.chapters[0].icon||''}</span></section><h2>Danh sách chương (章)</h2><div class="cx-grid">${p.chapters.map((c,j)=>card((j+1)+'章',c.jp,c.vi,c.icon,`data-open="${i}"`,isOpen(row),null)).join('')}</div>`);
 }
 async function chemistry(id){subjectId=id;filter='all';rows=[];overview();
-  try{const r=await sb.from('eju_chapters').select('*').eq('subject_id',id).order('sort_order');rows=r.data||[];if(app.querySelector('[data-part]'))overview()}catch(e){console.warn('Hóa học:',e)}
+  try{const r=await sb.from('eju_chapters').select('*').eq('subject_id',id).order('sort_order');rows=r.data||[];try{const all=await window.ejuGetPublicHomeProgressCards38?.();const me=(all||[]).find(x=>String(x.id)===String(id));(me?.chapters||[]).forEach(c=>{if(c.pct!=null)prog[c.id]=+c.pct})}catch(_){}if(app.querySelector('[data-part]'))overview()}catch(e){console.warn('Hóa học:',e)}
 }
 window.ejuOpenChemistry=chemistry;
 window.ejuOpenStudentSubject=function(id,...a){
@@ -12322,6 +12325,55 @@ act.append(el('sx-pill',lock?'Khóa với tất cả':'Đã mở khóa'),el('sx-
 foot.append(bar,act);body.append(pic,el('sx-jp',jp),foot);card.append(head,body);r.append(card)}
 let wait=0;const run=()=>{wait=0;app.querySelectorAll('.chapter-row').forEach(build)};
 new MutationObserver(()=>{if(!wait)wait=requestAnimationFrame(run)}).observe(app,{childList:true,subtree:true,characterData:true});run()})();
+</script>
+<style id="eju-v44-style">
+html body #app#app#app#app .hx-wrap{max-width:1120px;margin:0 auto;padding:16px}
+html body #app#app#app#app .hx-title{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin:16px 0 24px}
+html body #app#app#app#app .hx-title h1,html body #app#app#app#app .hx-subject h2{font:700 34px/1.3 'Noto Serif JP',serif;color:#132E28;margin:0}
+html body #app#app#app#app .hx-subject{border-bottom:1px solid #132e2820;padding:8px 0 14px;margin-bottom:16px}
+html body #app#app#app#app .hx-wrap .cx-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important;margin-top:16px}
+html body #app#app#app#app .hx-card{display:flex!important;flex-direction:column;padding:0!important;min-height:330px;border:0!important;border-radius:16px!important;overflow:hidden;background:linear-gradient(to right,#f3ecdc0f 1px,transparent 1px) 0 0/20px 20px,linear-gradient(#f3ecdc0f 1px,transparent 1px) 0 0/20px 20px,#3B6251!important;cursor:pointer;color:#F3ECDC!important}
+html body #app#app#app#app .hx-head{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;background:#132E28;text-align:left;font-size:16px;line-height:1.35}
+html body #app#app#app#app .hx-head i{flex:0 0 36px;height:36px;border-radius:50%;background:#C9A25B;color:#132E28;display:grid;place-items:center;font:700 11px sans-serif}
+html body #app#app#app#app .hx-body{display:flex;flex:1;flex-direction:column;align-items:center;width:100%;padding:24px}
+html body #app#app#app#app .hx-card .hx-art{width:96px;height:80px;display:block}
+html body #app#app#app#app .hx-art>svg{width:100%;height:100%}
+html body #app#app#app#app .hx-body>strong{margin:16px 0;font:700 22px/1.35 'Noto Serif JP',serif}
+html body #app#app#app#app .hx-foot{display:block;width:100%;margin-top:auto;border-top:1px solid #f3ecdc26;padding-top:12px;font-size:12px;font-weight:700}
+html body #app#app#app#app .hx-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+html body #app#app#app#app .hx-bar em{flex:1;height:6px;background:#f3ecdc40;border-radius:9px;overflow:hidden}
+html body #app#app#app#app .hx-bar u{display:block;height:100%;background:#C9A25B}
+html body #app#app#app#app .hx-act{display:flex;justify-content:space-between;align-items:center}
+html body #app#app#app#app .hx-pill{display:inline-block;border:1px solid #f3ecdc59;background:#f3ecdc1f;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700;color:#F3ECDC}
+html body #app#app#app#app .hx-hero,html body #app#app#app#app .chapter-head.sx-hero,html body #app#app#app#app .eju39-hero.sx-hero{display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;min-height:250px;padding:36px 46px!important;border-radius:18px!important;background:#172F28 linear-gradient(#f3ecdc0a 1px,transparent 1px) 0 0/24px 24px!important;color:#F3ECDC!important;margin:16px 0 24px!important}
+html body #app#app#app#app .hx-hero h1,html body #app#app#app#app .sx-hero h1{font:700 46px/1.3 'Noto Serif JP',serif!important;color:#F3ECDC!important;margin:4px 0!important}
+html body #app#app#app#app .hx-hero p,html body #app#app#app#app .sx-hero p{font-size:18px!important;font-weight:700!important;color:#C9A25B!important;text-transform:uppercase;margin:10px 0 0!important}
+html body #app#app#app#app .hx-hero>.hx-art,html body #app#app#app#app .sx-hero>.sx-hicon{width:200px;height:150px;margin-left:auto;display:block}
+html body #app#app#app#app .sx-hicon>svg{width:100%;height:100%}
+</style>
+<script id="eju-v44-head">
+(function(){const app=document.getElementById('app');if(!app)return;
+const PARTS={'物体の運動':'pendulum','熱とエネルギー':'heat','波':'wave','電気と磁気':'coil','原子と原子核':'atom'};
+const ICON={'物体の運動と加速度':'car','力と運動':'inclined','エネルギー':'roller','円運動と万有引力':'orbit'};
+const names={};
+const old=window.ejuOpenStudentSubject;
+if(old)window.ejuOpenStudentSubject=function(...a){window.sxSubject='';return old.apply(this,a)};
+function run(){
+ const h=app.querySelector('.eju-physics-subject-heading h1');if(h)window.sxSubject=h.textContent.trim();
+ const head=app.querySelector('.chapter-head,.eju39-hero');if(!head)return;
+ if(!head.classList.contains('sx-hero'))head.classList.add('sx-hero');
+ const jp=head.querySelector('h1')?.textContent.trim()||'';
+ const key=PARTS[jp]||ICON[jp];
+ if(key&&window.sxP?.[key]&&!head.querySelector('.sx-hicon')){const d=document.createElement('span');d.className='sx-hicon';d.innerHTML=window.sxP[key];head.append(d)}
+ let title=window.sxSubject;
+ const id=(app.innerHTML.match(/ejuOpenStudentSubject\((?:'|&#39;)([\w-]+)/)||[])[1];
+ if(id){if(names[id]===undefined){names[id]='';try{sb.from('eju_subjects').select('name_vi,name_jp').eq('id',id).maybeSingle().then(r=>{const d=r.data;if(d){names[id]=(d.name_jp||'')+' — '+(d.name_vi||'')+' EJU';run()}})}catch(_){}}title=names[id]||title}
+ else if(!title&&(PARTS[jp]||ICON[jp]))title='物理 — Vật lý EJU';
+ if(!title)return;
+ let bar=app.querySelector('.sx-subject');
+ if(!bar){bar=document.createElement('div');bar.className='hx-subject sx-subject';bar.innerHTML='<h2></h2>';app.prepend(bar)}
+ const t=bar.firstChild;if(t.textContent!==title)t.textContent=title}
+new MutationObserver(run).observe(app,{childList:true,subtree:true});run()})();
 </script>
 </body>
 </html>

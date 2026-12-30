@@ -6,6 +6,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.MathJax={tex:{inlineMath:[["\\(","\\)"],["$","$"]],displayMath:[["\\[","\\]"],["$$","$$"]]},options:{skipHtmlTags:["script","style","textarea","pre"]}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script>
+window.ejuMath2First=list=>{const t=x=>[x.slug,x.name_vi,x.name_jp].join(' ');
+  const m=list.findIndex(x=>/(math|toán|toan|数学(コース)?)[\s_-]*(2|２)/i.test(t(x))),p=list.findIndex(x=>x.slug==='physics');
+  if(m>p&&p>=0)list.splice(p,0,...list.splice(m,1));return list};
+</script>
 <style>
 :root{--navy:#315d78;--blue:#7ba5b8;--ink:#304b5b;--muted:#718592;--line:#dce8e9;--surface:#fff;--page:#eaf4f3}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:"Be Vietnam Pro","Noto Sans JP",sans-serif;color:var(--ink);background:#eaf4f3}
@@ -2099,7 +2104,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       // Do not attach apikey/Authorization custom headers here: they trigger a
       // browser preflight; the publishable key is supplied as a query parameter.
       subjectRows=await ejuPublicRestRead('eju_subjects','select=*&order=sort_order.asc');
-      publicHome.subjects=(Array.isArray(subjectRows)?subjectRows:[]).filter(x=>x.visible===true||x.visible==='true'||x.visible===1);
+      publicHome.subjects=window.ejuMath2First((Array.isArray(subjectRows)?subjectRows:[]).filter(x=>x.visible===true||x.visible==='true'||x.visible===1));
       if(!publicHome.subjects.length)throw new Error('Supabase trả về 0 môn đang hiển thị.');
     }catch(restError){
       publicHome.loadError='Không tải được danh sách môn học: '+(restError?.message||restError);
@@ -3514,6 +3519,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       const q=await sb.from('eju_subjects').insert({slug,name_vi:v.name_vi,name_jp:v.name_jp,description:v.description,icon:v.icon,accent_color:v.accent_color,banner_image_url:cleanUrl(image)||null,sort_order:Number(v.sort_order)||10,visible:v.visible});if(q.error)throw q.error;location.reload();
     });
   }
+  window.ejuFullEditChapter=(...a)=>editChapter(...a);window.ejuFullEditSubject=(...a)=>editSubject(...a);
   async function editChapter(chapterId,partIndex,legacyPart=true,subjectId=null,refreshMode='subject'){
     if(!isAdmin())return;let x=null; if(chapterId){const r=await sb.from('eju_chapters').select('*').eq('id',chapterId).single();if(r.error)throw r.error;x=r.data;}else{x=cachedChapters[partIndex];}
     if(!x)throw new Error('Không tìm thấy chương trong Supabase.');
@@ -4454,6 +4460,13 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     }
     card.appendChild(box);
   }
+  let portalBusy=false;
+  new MutationObserver(async()=>{
+    const root=document.getElementById('app'),grid=root?.querySelector('.chapter-module-grid');
+    const lesson=window.__ejuCurrentDbLesson,sid=window.__ejuCurrentDbChapter?.subject_id||window.__ejuSelectedSubjectId;
+    if(portalBusy||!grid||!lesson?.id||!sid||!isAdmin()||grid.querySelector('.eju-portal-admin-tools'))return;
+    portalBusy=true;try{await decoratePortalGrid(root,lesson.id,sid)}catch(e){console.warn(e)}finally{portalBusy=false}
+  }).observe(document.getElementById('app'),{childList:true,subtree:true});
   async function decoratePortalGrid(root,lessonId,subjectId){
     const grid=root?.querySelector('.chapter-module-grid')||root?.closest('#app')?.querySelector('.chapter-module-grid');if(!grid)return;
     const settings=await readSubjectModules(subjectId);
@@ -12250,7 +12263,7 @@ let subjectId,key='chem',rows=[],filter='all',seq=0;const known={};
 const isAdmin=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
 const ver=()=>key==='math2'?'v3':'v2';
 const prefix=i=>`${ver()}-${key}-${i+1}-`;
-const replaced=()=>rows.some(r=>String(r.slug||'').startsWith(`${ver()}-${key}-`));
+const replaced=()=>rows.some(r=>String(r.slug||'').startsWith(`${ver()}-${key}-`)||(key==='math2'&&String(r.slug||'').startsWith('v52-m2-')));
 let prog={};
 function parts(){
   const used=new Set();
@@ -12262,8 +12275,8 @@ function parts(){
 const stateOf=r=>r&&!r.lock_all;
 function cardBase(no,p,data){const open=stateOf(p.row),pct=p.row?prog[p.row.id]??0:0;return `<button class="hx-card" ${data}><span class="hx-head"><i>${no}</i><b>${esc(p.jp)}</b></span><span class="hx-body"><span class="hx-art">${p.icon||''}</span><strong>${esc(p.jp)}</strong><span class="hx-vi">${esc(p.vi)}</span><span class="hx-foot"><span class="hx-bar"><em><u style="width:${pct}%"></u></em>${Math.round(pct)}%</span><span class="hx-act"><span class="hx-pill">${open?'Đã mở khóa':p.row?'Khóa với tất cả':'Đang cập nhật'}</span><span>${open?'Vào học →':p.row?'Khóa':'Xem bài →'}</span></span></span></span></button>`}
 function card(no,p,data){
-  const html=cardBase(no,p,data);if(!isAdmin()||!p.row)return html;
-  const b=(a,t)=>`<button type="button" data-cxa="${a}" data-id="${esc(p.row.id)}">${t}</button>`;
+  const html=cardBase(no,p,data);if(!isAdmin())return html;
+  const b=(a,t)=>`<button type="button" data-cxa="${a}" data-id="${esc(p.row?.id||'')}">${t}</button>`;
   return `<div class="cx-item">${html}<div class="cx-tools">${b('edit','✎ Sửa chương')}${b('del','⌫ Xóa chương')}${b('copy','⧉ Sao chép chương')}</div></div>`;
 }
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -12273,6 +12286,7 @@ let busy=false;
 async function chapterAction(act,id){
   const row=rows.find(r=>String(r.id)===String(id));
   if(act!=='add'&&!row)return;
+  if(act==='edit'&&window.ejuFullEditChapter){await window.ejuFullEditChapter(id,rows.indexOf(row),false,subjectId,'subject');return}
   if(act==='add'||act==='edit'){
     const vi=prompt('Tên chương (tiếng Việt):',row?.title_vi||'');if(!vi?.trim())return;
     const jp=prompt('Tên chương (tiếng Nhật):',row?.title_jp||'');if(jp===null)return;
@@ -12297,13 +12311,13 @@ async function chapterAction(act,id){
 }
 app.addEventListener('click',async e=>{
   const b=e.target.closest('[data-cxa]');if(!b||!isAdmin()||busy)return;e.stopPropagation();busy=true;
-  try{await chapterAction(b.dataset.cxa,b.dataset.id)}catch(err){console.error(err);alert('Không thực hiện được: '+(err.message||err))}
+  try{if(b.dataset.cxa==='subject'){await window.ejuFullEditSubject(subjectId);return}if(!b.dataset.id&&b.dataset.cxa!=='add')await seed();else await chapterAction(b.dataset.cxa,b.dataset.id)}catch(err){console.error(err);alert('Không thực hiện được: '+(err.message||err))}
   finally{busy=false;try{if(await load()&&app.querySelector('.hx-wrap'))overview()}catch(err){console.warn(err)}}
 });
 function overview(){
   window.sxSubject=META[key][0];window.__ejuCurrentDbChapter=null;window.__ejuCurrentDbLesson=null;
   const all=parts(),list=all.map((p,i)=>[p,i]).filter(([p])=>filter==='all'||stateOf(p.row)===(filter==='open'));
-  const admin=isAdmin()?`<button data-cxa="add">＋ Thêm chương</button><button data-cx="manage">Quản lý chương ${META[key][2]}</button><button data-cx="seed">${replaced()?'Bổ sung mục mẫu còn thiếu':'Thay nội dung cũ bằng nội dung mới'}</button>`:'';
+  const admin=isAdmin()?`<button data-cxa="subject">✎ Sửa môn</button><button data-cxa="add">＋ Thêm chương</button><button data-cx="manage">Quản lý chương ${META[key][2]}</button><button data-cx="seed">${replaced()?'Bổ sung mục mẫu còn thiếu':'Thay nội dung cũ bằng nội dung mới'}</button>`:'';
   app.classList.remove('eju-physics-subject-open','eju-physics-reference-page','eju-subject-selector-home');
   app.innerHTML=`<div class="hx-wrap"><button class="white back" data-cx="home">← Quay lại Trang chủ</button><div class="hx-title"><div><h1>${META[key][0]}</h1><p>${all.length} phần trọng tâm của đề thi EJU</p></div><div class="cx-bar">${[['all','Tất cả'],['open','Đã mở khóa'],['soon','Đang khóa']].map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k===filter}">${n}</button>`).join('')}${admin}</div></div><div class="cx-grid">${list.map(([p,i])=>card('第'+(i+1)+'編',p,`data-part="${i}"`)).join('')}</div></div>`;scrollTo(0,0);
 }
@@ -12349,7 +12363,9 @@ async function seed(){
   }catch(e){console.error(e);alert('Chưa cập nhật được nội dung: '+(e.message||e))}
 }
 async function open(id,k){
-  subjectId=id;key=known[id]=k;filter='all';rows=[];prog={};window.__ejuSelectedSubjectId=id;overview();
+  subjectId=id;key=known[id]=k;filter='all';rows=[];prog={};window.__ejuSelectedSubjectId=id;
+  if(k==='math2'&&window.ejuMath2Parts){D.math2=window.ejuMath2Parts;D.math2.forEach((p,i)=>{window.ejuExtra[norm(p.jp)]={label:META[k][1],no:i+1,vi:p.vi,jp:p.jp,icon:p.icon};p.chapters.forEach(c=>window.ejuExtraArt[norm(c.jp)]=c.icon||p.icon)})}
+  overview();
   try{if(!await load())return;try{const all=await window.ejuGetPublicHomeProgressCards38?.();const me=(all||[]).find(x=>String(x.id)===String(id));(me?.chapters||[]).forEach(c=>{if(c.pct!=null)prog[c.id]=+c.pct})}catch(_){}
     if(app.querySelector('.hx-wrap'))overview()}catch(e){console.warn('EJU '+k+':',e)}
 }
@@ -12363,7 +12379,7 @@ window.ejuOpenStudentSubject=async function(id,...a){
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-cx],[data-filter],[data-part]');if(!b||!b.closest('#app')||!app.querySelector('.hx-wrap,[data-cx="list"]'))return;const d=b.dataset;
   if(d.cx==='home')goHome();else if(d.cx==='list')overview();else if(d.cx==='manage')original(subjectId);else if(d.cx==='seed')seed();
-  else if(d.filter){filter=d.filter;overview()}else if(d.part){const p=parts()[+d.part];if(p?.row)window.ejuStudentOpenChapter(p.row.id);else if(p)preview(p)}
+  else if(d.filter){filter=d.filter;overview()}else if(d.part){const p=parts()[+d.part];if(p?.row)window.ejuStudentOpenChapter(p.row.id);else if(p){if(isAdmin())seed();else preview(p)}}
 });
 })();
 </script>
@@ -13035,6 +13051,7 @@ function wrapSvg(inner) {
                 ];
 
                 
+window.ejuMath2Parts=MATH2_PARTS;
 const PREFIX='v52-m2-';
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
@@ -13240,26 +13257,6 @@ async function open(id,partId){
   window.__ejuSelectedSubjectId=String(id);window.__ejuCurrentDbChapter=window.__ejuCurrentDbLesson=null;
   if(await load()){render();scrollTo(0,0)}
 }
-const prevSubject=window.ejuOpenStudentSubject;S.manage=prevSubject;
-window.ejuOpenStudentSubject=async function(id,...a){
-  try{
-    const s=await subjectOf(id);
-    if(isMath2(s)){
-      if(!sessionUser){showLocked();return}
-      if(!isAdmin()){const r=await sb.rpc('eju_can_view_subject_overview',{p_subject_id:id});if(r.error||!(r.data===true||r.data==='true')||s.lock_all){showLocked();return}window.__ejuSubjectAccessGranted=true}
-      return await open(id);
-    }
-  }catch(e){console.error(e);notice('Không tải được Toán 2: '+(e.message||e));return}
-  return prevSubject?.call(this,id,...a);
-};
-const prevChapter=window.ejuStudentOpenChapter;
-window.ejuStudentOpenChapter=async function(id,...a){
-  try{
-    const r=await sb.from('eju_chapters').select('id,subject_id').eq('id',id).maybeSingle();
-    if(!S.templated&&r.data&&isMath2(await subjectOf(r.data.subject_id))){if(!sessionUser){showLocked();return}return await open(r.data.subject_id,r.data.id)}
-  }catch(e){console.error(e)}
-  return prevChapter?.call(this,id,...a);
-};
 
 /* ---------- bảng công thức / từ vựng: thêm ↑ ↓ và sao chép dòng ---------- */
 function rowTools(){
@@ -13290,6 +13287,18 @@ html body #app#app#app#app#app :is(.cx-grid,.m2-grid){display:grid;grid-template
 html body #app#app#app#app#app .cx-item{position:relative;display:grid}
 html body #app#app#app#app#app .cx-tools{position:absolute;top:92px;right:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
 html body #app .cx-tools button{background:#fff;color:#1d3329;border:1px solid #d5ddd8;border-radius:8px;padding:5px 9px;font:700 12px inherit;cursor:pointer}
+</style>
+<style id="eju-v54-layout">
+html body #app#app#app#app#app .hx-wrap{max-width:1383px;margin:0 auto;width:100%}
+html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f6f5;padding:44px 75px}
+html body #app#app#app#app#app .cx-tools{opacity:0;pointer-events:none;transition:opacity .15s}
+html body #app#app#app#app#app .cx-item:is(:hover,:focus-within) .cx-tools{opacity:1;pointer-events:auto}
+@media(hover:none){html body #app#app#app#app#app .cx-tools{opacity:1;pointer-events:auto}}
+@media(max-width:1100px){html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px}}
+@media(max-width:700px){html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:1fr;padding:12px}}
+</style>
+<style id="eju-v55-contained">
+html body main#app#app#app#app#app:has(.chapter-head,.chapter-module-grid){padding-left:max(18px,calc((100% - 1383px)/2))!important;padding-right:max(18px,calc((100% - 1383px)/2))!important}
 </style>
 </body>
 </html>

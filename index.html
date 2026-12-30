@@ -7612,7 +7612,7 @@ main#app {
       const active=String(unit.displayId||unit.id)===String(selectedId);
       return `<button type="button" aria-label="Chương ${label}: ${esc38(title)}, ${pct}%" class="eju-v311-ring-chip eju-v316-number-chip ${active?'active':''}"
         onclick="window.ejuProgressSelectChapter38('${esc38(unit.displayId||unit.id)}')">
-        <span>${label}. ${esc38(title)}</span><b>${pct}%</b></button>`;
+        <span>Ch.${label} (${pct}%)</span></button>`;
     }).join('');
     return `<article data-subject-id="${esc38(subject.id)}" class="eju-v311-subject-card" style="--subject-color:${color}">
       <div class="eju-v311-ring-wrap">
@@ -7622,7 +7622,7 @@ main#app {
         <div class="eju-v311-ring-center">
           <small>${esc38(subject.name_vi||subject.name_jp||'Môn học')}</small>
           <strong>${stats.pct}%</strong>
-          <span>${units.length} chương</span>
+          <span>${units.length} chương</span><em class="px-les">${units.flatMap(u=>u.lessons||[]).filter(l=>Number(l.metrics?.pct)===100).length}/${units.flatMap(u=>u.lessons||[]).length} bài</em>
         </div>
       </div>
       <div class="eju-v311-chapter-chips">${chips||'<span class="eju-v387-empty-note">Chưa có chương được mở.</span>'}</div>
@@ -7827,7 +7827,7 @@ main#app {
     const lessonHtml=(unit.lessons||[]).map((lesson,index)=>renderLessonReviewPanel38(lesson,unit,data,index)).join('');
     return `<section class="eju-v311-detail-panel">
       <header class="eju-v317-chapter-head">
-        <h2>${esc38(unit.displayTitle||unit.title_vi||unit.title_jp||'Chương học')}</h2>
+        <div><h2>${unit.displayIndex===undefined?'':'Chương '+(Number(unit.displayIndex)+1)+' · '}${esc38(unit.title_vi||unit.displayTitle||'Chương học')}</h2><p class="px-jp" lang="ja">${esc38(unit.title_jp&&unit.title_jp!==unit.title_vi?unit.title_jp:'')}</p></div>
         <strong>${pct}%</strong>
       </header>
       <div class="eju-v311-detail-track"><span style="width:${pct}%;background:${progressSubjectColor38(subject||{},0)}"></span></div>
@@ -7925,10 +7925,12 @@ main#app {
       const overallPct=totalItems?Math.round(totalDone/totalItems*100):0;
       const displayChapterCount=displayUnits.filter(u=>!u.lock_all).length;
       const completedChapters=displayUnits.filter(u=>!u.virtual&&u.metrics?.assessable&&u.metrics.pct===100).length;
-      const rings=approvedSubjects.map((subject,index)=>renderSubjectRingCard38(subject,index,selectedProgressChapterV311,data)).join('');
+      const pxUnits=x=>getProgressUnits38(data)[String(x.id)]||[];
+const pxAll=approvedSubjects.flatMap(x=>pxUnits(x).flatMap(u=>u.lessons||[]));
+const rings=approvedSubjects.filter(x=>pxUnits(x).length).map((subject,index)=>renderSubjectRingCard38(subject,index,selectedProgressChapterV311,data)).join('');
       root.innerHTML=`<button class="white back" onclick="goHome()">Trang chủ</button>
-        <div class="eju-v317-page-head"><h1>Tiến độ học tập</h1><p>Kích vào từng cung tròn môn học bên dưới để xem chi tiết <b>Phần hoàn thành</b> và <b>Phần cần ôn</b>. Mọi thay đổi tự động đồng bộ với Trang chủ.</p></div>
-<section class="eju-v317-overview" style="--p:${overallPct}%"><div class="px-row"><b>TỔNG HOÀN THÀNH</b><strong>${overallPct}%</strong></div></section>
+        <div class="eju-v317-page-head"><h1>Tiến độ học tập</h1><p>Kích vào từng cung tròn môn học bên dưới để xem chi tiết <b>Phần hoàn thành</b> và <b>Phần cần ôn</b>.</p></div>
+<section class="eju-v317-overview" style="--p:${overallPct}%"><div class="px-row"><b>TỔNG HOÀN THÀNH<small>${pxAll.filter(l=>Number(l.metrics?.pct)===100).length}/${pxAll.length} bài đã hoàn thành</small></b><strong>${overallPct}%</strong></div></section>
         <section class="eju-v311-rings-grid">${rings}</section>
         <div id="eju-v311-selected-chapter">${renderSelectedChapterPanel38(selected,data)}</div>`;
       const selectedHolder=root.querySelector('#eju-v311-selected-chapter');
@@ -12428,6 +12430,21 @@ html body #app#app#app#app .eju39-hero .eju-v317-overview .px-track{display:bloc
 html body #app#app#app#app .eju39-hero .eju-v317-overview .px-track span{display:block!important;height:11px!important;background:#C9A25B!important}
 html body #app#app#app#app .eju39-hero .eju-v317-overview{display:flex!important;flex-direction:column;justify-content:center;align-items:stretch}
 html body #app#app#app#app .eju39-hero .eju-v317-overview::after{content:'';display:block!important;width:100%;flex:0 0 11px;height:11px;margin-top:10px;border-radius:9px;background:linear-gradient(90deg,#C9A25B var(--p),#F3ECDC var(--p))!important}
+</style>
+<style id="eju-v47-style">
+html body #app#app#app#app .chapter-row.sx,html body #app#app#app#app .hx-card{height:auto!important;max-height:none!important;min-height:360px!important;align-self:stretch}
+html body #app#app#app#app .chapter-row.sx .sx-jp,html body #app#app#app#app .hx-body>strong{min-height:56px;display:flex;align-items:center;justify-content:center;font-size:20px!important;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+html body #app#app#app#app .eju-v311-rings-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;align-items:start}
+html body #app#app#app#app .eju39-hero .px-row b small{display:block;font-size:13px;font-weight:400;color:#D9DDD0;margin-top:4px}
+html body #app#app#app#app .eju-v311-ring-center span{display:none!important}
+html body #app#app#app#app .eju-v311-ring-center .px-les{display:block;font-style:normal;font-size:14px;color:#64748b}
+html body #app#app#app#app .eju39-chipbar{display:flex!important;flex-wrap:wrap;gap:10px!important;align-items:center;padding:18px 28px!important}
+html body #app#app#app#app .eju39-chipbar button{width:auto!important;height:auto!important;min-width:0!important;padding:9px 16px!important;font-size:13px!important;font-weight:700}
+html body #app#app#app#app .eju39-chipbar button span{display:inline!important;font-size:13px!important;position:static!important}
+html body #app#app#app#app .eju-v317-chapter-head{display:flex!important;justify-content:space-between;align-items:center;gap:16px;padding:20px 28px!important}
+html body #app#app#app#app .eju-v317-chapter-head h2{font:700 22px/1.35 'Playfair Display','Noto Serif JP',serif!important;color:#172F28!important;margin:0!important}
+html body #app#app#app#app .px-jp{font:700 15px/1.5 'Noto Serif JP',serif;color:#5b6f66;margin:4px 0 0}
+html body #app#app#app#app .eju-v317-chapter-head>strong{background:#172F28;color:#F3ECDC!important;border-radius:99px;padding:7px 18px;font-size:14px!important;white-space:nowrap}
 </style>
 </body>
 </html>

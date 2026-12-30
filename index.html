@@ -1470,6 +1470,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
       try{
         await callRpc('eju_admin_set_student_status',{p_user_id:uid,p_status:'active',p_note:''});
         for(const subjectId of selected)await callRpc('eju_admin_set_student_subject_access',{p_email:String(email).toLowerCase(),p_subject_id:subjectId,p_status:'active',p_note:'Duyệt từ Admin'});
+        for(const subjectId of selected){const x=await sb.rpc('eju_admin_set_access_expiry',{p_email:String(email).toLowerCase(),p_subject_id:String(subjectId),p_start:start,p_end:end});if(x.error)console.warn('Chưa lưu được hạn:',x.error.message);}
         if(requestId){const u=await sb.from('access_requests').update({status:'approved'}).eq('id',requestId);if(u.error)throw u.error}
         ensureStudentCode(email);let names={};try{names=JSON.parse(localStorage.getItem('eju_admin_roster_names_v1')||'{}')}catch(_){};names[String(email).toLowerCase()]=name;localStorage.setItem('eju_admin_roster_names_v1',JSON.stringify(names));
         let dates={};try{dates=JSON.parse(localStorage.getItem('eju_admin_grant_dates_v1')||'{}')}catch(_){};selected.forEach(id=>{dates[String(email).toLowerCase()+'|'+id]={start,days,end,packageOn:true}});localStorage.setItem('eju_admin_grant_dates_v1',JSON.stringify(dates));
@@ -6398,109 +6399,215 @@ main#app {
   const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const FB='https://www.facebook.com/quyennguyen042';
   const close=()=>document.getElementById('ejuRegV24')?.remove();
-  const MONTHS=[1,3,6,12],money=n=>Number(n).toLocaleString('vi-VN')+'đ';
+  const MONTHS=[1,3,6,12],SUGGEST={1:199000,3:499000,6:799000,12:1199000},money=n=>Number(n).toLocaleString('vi-VN')+'đ';
   const ascii=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9 ]/g,'');
+  const isAdm=()=>(typeof adminAccess!=='undefined'&&!!adminAccess)||!!window.adminAccess;
+  const must=r=>{if(r.error)throw r.error;return r.data};
+  const sName=s=>s?.name_vi||s?.name_jp||'Môn học';
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const addMonths=(d,m)=>{const x=new Date(d.getFullYear(),d.getMonth()+m,1);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+  const vd=v=>v?new Date(v+'T00:00:00').toLocaleDateString('vi-VN'):'';
+  const qrUrl=(b,amount,content)=>`https://img.vietqr.io/image/${encodeURIComponent(b.bank)}-${encodeURIComponent(b.account)}-compact2.png?amount=${Number(amount)}&addInfo=${encodeURIComponent(content)}&accountName=${encodeURIComponent(b.owner||'')}`;
+  const codeOf=(email,subs,months)=>`EJU ${ascii(String(email||'').split('@')[0]).slice(0,12)} ${subs.map(s=>ascii(sName(s)).split(' ').map(w=>w[0]||'').join('')).join('').toUpperCase()} ${months}T`.slice(0,25);
+  const expire=async()=>{try{await sb.rpc('eju_expire_access')}catch(_){}};
+  setTimeout(()=>{if(typeof sb!=='undefined'&&sb)expire()},2500);
   async function loadPricing(){
-    const r=await sb.from('eju_site_sections').select('*').eq('section_key','registration-pricing').is('subject_id',null).limit(1);
-    if(r.error)throw r.error;const row=r.data?.[0]||null;let cfg={};try{cfg=JSON.parse(row?.body||'{}')}catch(_){}
+    const rows=must(await sb.from('eju_site_sections').select('*').eq('section_key','registration-pricing').is('subject_id',null).limit(1));
+    const row=rows?.[0]||null;let cfg={};try{cfg=JSON.parse(row?.body||'{}')}catch(_){}
     return {row,cfg};
   }
+  const loadSubjects=async()=>(must(await sb.from('eju_subjects').select('id,name_vi,name_jp,slug,visible,sort_order').order('sort_order'))||[]).filter(x=>x.visible!==false);
+  function quote(cfg,subs,months){
+    if(!subs.length||!months)return null;
+    let sum=0;for(const s of subs){const p=Number(cfg.sub?.[s.id]?.[months])||0;if(!p)return {missing:sName(s)};sum+=p}
+    const off=subs.length>=3?Number(cfg.off3)||0:subs.length===2?Number(cfg.off2)||0:0;
+    return {sum,off,total:Math.round(sum*(100-off)/100/1000)*1000};
+  }
+  function frame(title,sub,body,foot,wide){
+    close();const m=document.createElement('div');m.id='ejuRegV24';m.className='eju-reg-v24-backdrop';
+    m.innerHTML=`<section class="eju-reg-v24-dialog eju-m${wide?' wide':''}" role="dialog" aria-modal="true"><header class="eju-m-head"><div><h2>${title}</h2><p>${sub}</p></div><button type="button" class="eju-reg-v24-close" aria-label="Đóng">×</button></header><div class="eju-m-body">${body}<div data-r="status" class="eju-reg-v24-status" role="status"></div></div>${foot?`<footer class="eju-m-foot">${foot}</footer>`:''}</section>`;
+    document.body.appendChild(m);
+    m.querySelector('.eju-reg-v24-close').onclick=close;m.addEventListener('click',ev=>{if(ev.target===m)close()});
+    m.q=n=>m.querySelector(`[data-r="${n}"]`);
+    m.say=(t,ok)=>{const s=m.q('status');s.className='eju-reg-v24-status '+(ok?'ok':'bad');s.textContent=t};
+    return m;
+  }
+
+  /* ===== Học sinh ===== */
   async function openRegistration(preselectId){
     close();
-    if(window.adminAccess){return;}
+    if(isAdm()){return;}
     let user=null;
     try{const r=await sb.auth.getUser();if(r.error)throw r.error;user=r.data?.user||null;}catch(err){notify('Không kiểm tra được tài khoản đăng nhập: '+(err.message||err));return;}
     if(!user){if(typeof showAuth==='function')showAuth();else notify('Vui lòng đăng nhập trước khi đăng ký khóa học.');return;}
-    const modal=document.createElement('div');modal.id='ejuRegV24';modal.className='eju-reg-v24-backdrop';
-    modal.innerHTML=`<section class="eju-reg-v24-dialog" role="dialog" aria-modal="true"><div class="eju-reg-v24-head"><h2>Đăng ký khóa học</h2><button type="button" class="eju-reg-v24-close" aria-label="Đóng">×</button></div>
-    <div class="eju-reg-v24-user"><b>Tài khoản:</b> ${esc(user.email||'')}</div><div data-r="existing" class="eju-reg-v27-existing">Đang tải…</div>
-    <h3>1. Bạn là ai?</h3><div class="eju-reg-v24-list"><label class="eju-reg-v24-option"><input type="radio" name="ejuType" value="zoom"><span><b>Đang học trực tiếp qua Zoom</b><small>Nhắn cô để được giảm 80%</small></span></label><label class="eju-reg-v24-option"><input type="radio" name="ejuType" value="web"><span><b>Chỉ học trên web</b><small>Chuyển khoản bằng mã QR</small></span></label></div>
-    <div data-r="step2" hidden><h3>2. Chọn môn</h3><div class="eju-reg-v24-list" data-r="list"></div>
-    <div data-r="timebox"><h3>3. Thời hạn</h3><div class="eju-reg-months">${MONTHS.map(m=>`<label><input type="radio" name="ejuMonths" value="${m}"><span>${m} tháng</span></label>`).join('')}</div></div>
-    <label class="eju-reg-field">Họ tên<input data-r="name" maxlength="60" value="${esc(user.user_metadata?.full_name||'')}"></label>
-    <label class="eju-reg-field">Facebook (tên hoặc link trang cá nhân)<input data-r="fb" maxlength="120"></label>
-    <label class="eju-reg-field">Số điện thoại (chỉ cần điền nếu bạn không có Facebook)<input data-r="phone" inputmode="tel" maxlength="15"></label>
-    <div data-r="pay"></div></div>
-    <div data-r="status" class="eju-reg-v24-status" role="status"></div>
-    <div class="eju-reg-v24-actions"><button type="button" class="secondary eju-reg-v24-cancel">Đóng</button><button type="button" class="eju-reg-v24-submit" disabled>Gửi đăng ký</button></div></section>`;
-    document.body.appendChild(modal);
-    const q=n=>modal.querySelector(`[data-r="${n}"]`),submit=modal.querySelector('.eju-reg-v24-submit'),status=q('status');
-    modal.querySelector('.eju-reg-v24-close').onclick=close;modal.querySelector('.eju-reg-v24-cancel').onclick=close;modal.addEventListener('click',ev=>{if(ev.target===modal)close()});
-    let subjects=[],latest=new Map(),cfg={},loaded=false;
-    const val=n=>modal.querySelector(`input[name="${n}"]:checked`)?.value||'';
+    const name0=user.user_metadata?.full_name||'';
+    const msg=`Cô ơi, em đang học trực tiếp qua Zoom và muốn đăng ký học trên web với ưu đãi giảm 80%. ${name0?'Em là '+name0+'. ':''}Gmail của em: ${user.email}`;
+    const m=frame('Đăng ký khóa học',esc(user.email||''),`<div data-r="permit"></div><div data-r="mine"></div>
+      <p class="eju-m-label">Bạn thuộc nhóm nào?</p>
+      <div class="eju-m-choice"><button type="button" data-type="zoom"><b>Đang học trực tiếp</b><small>Học qua Zoom với cô</small><em>Giảm 80%</em></button><button type="button" data-type="web"><b>Chỉ học trên web</b><small>Tự chọn môn và thời hạn</small><em>Xem học phí</em></button></div>
+      <div data-r="zoom" hidden><a class="eju-m-mess" href="https://m.me/quyennguyen042?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">💬 Nhắn cô để được giảm 80%</a><p class="eju-m-hint">Tin nhắn soạn sẵn cũng được chép vào máy. Nếu khung chat còn trống, bạn chỉ cần dán vào rồi gửi.</p></div>
+      <div data-r="web" hidden><p class="eju-m-label">Bảng học phí</p><div data-r="table" class="eju-m-scroll"></div>
+        <p class="eju-m-label">Chọn môn</p><div class="eju-m-chips" data-r="list"></div>
+        <p class="eju-m-label">Thời hạn</p><div class="eju-m-chips months">${MONTHS.map(x=>`<label><input type="radio" name="ejuMonths" value="${x}"><span>${x} tháng</span></label>`).join('')}</div>
+        <div data-r="total" class="eju-m-total"></div>
+        <label class="eju-reg-field">Họ tên<input data-r="name" maxlength="60" value="${esc(name0)}"></label>
+        <label class="eju-reg-field">Facebook (tên hoặc link trang cá nhân)<input data-r="fb" maxlength="120"></label>
+        <label class="eju-reg-field">Số điện thoại <i>(chỉ cần nếu bạn không có Facebook)</i><input data-r="phone" inputmode="tel" maxlength="15"></label>
+      </div>`,`<button type="button" class="eju-reg-v24-submit" hidden disabled>Gửi đăng ký</button>`);
+    const q=m.q,submit=m.querySelector('.eju-reg-v24-submit');
+    let subjects=[],cfg={},loaded=false,type='';
+    const months=()=>Number(m.querySelector('input[name=ejuMonths]:checked')?.value)||0;
     const picked=()=>[...q('list').querySelectorAll('input:checked')].map(x=>subjects.find(s=>String(s.id)===x.value)).filter(Boolean);
-    const info=()=>{
-      const type=val('ejuType'),subs=picked(),months=Number(val('ejuMonths'))||0;
-      const price=Number(cfg.prices?.[subs.length]?.[months])||0,ready=!!(cfg.bank&&cfg.account&&price);
-      const short=subs.map(s=>ascii(s.name_vi||s.slug).split(' ').map(w=>w[0]||'').join('')).join('').toUpperCase();
-      const code=`EJU ${ascii(String(user.email||'').split('@')[0]).slice(0,12)} ${short} ${months}T`.slice(0,25);
-      return {type,subs,months,price,ready,code};
-    };
     function refresh(){
-      const x=info();q('step2').hidden=!x.type;q('timebox').hidden=x.type!=='web';
-      const pay=q('pay');
-      if(x.type==='zoom'){pay.innerHTML='<div class="eju-reg-v24-note">Bấm nút bên dưới để gửi yêu cầu, sau đó <b>nhắn tin cho cô</b> để được giảm 80%.</div>';submit.textContent='Gửi yêu cầu cho cô';submit.disabled=!loaded||!x.subs.length;}
-      else if(x.type==='web'){
-        submit.textContent='Tôi đã chuyển khoản';submit.disabled=!loaded||!x.ready;
-        if(!x.subs.length||!x.months)pay.innerHTML='<div class="eju-reg-v24-note">Chọn môn và thời hạn để xem số tiền và mã QR.</div>';
-        else if(!x.ready)pay.innerHTML=`<div class="eju-reg-v24-note">Gói này chưa có học phí trên web. Bạn vui lòng <a href="${FB}" target="_blank" rel="noopener noreferrer">nhắn tin cho cô Quyên</a>.</div>`;
-        else{const url=`https://img.vietqr.io/image/${encodeURIComponent(cfg.bank)}-${encodeURIComponent(cfg.account)}-compact2.png?amount=${x.price}&addInfo=${encodeURIComponent(x.code)}&accountName=${encodeURIComponent(cfg.owner||'')}`;
-          pay.innerHTML=`<div class="eju-reg-pay"><img alt="Mã QR chuyển khoản" src="${esc(url)}"><div><p class="eju-reg-total">${money(x.price)}</p><p>${x.subs.length} môn · ${x.months} tháng</p><p>Ngân hàng: <b>${esc(cfg.bank)}</b><br>Số tài khoản: <b>${esc(cfg.account)}</b><br>Chủ TK: <b>${esc(cfg.owner||'')}</b><br>Nội dung: <b>${esc(x.code)}</b></p></div></div><div class="eju-reg-v24-note">Chuyển khoản đúng số tiền và nội dung, rồi bấm “Tôi đã chuyển khoản”. Cô kiểm tra xong sẽ mở môn học.<br>Đang ở Nhật hoặc không dùng ngân hàng Việt Nam? <a href="${FB}" target="_blank" rel="noopener noreferrer">Nhắn cô ↗</a></div>`;}
-      }else{pay.innerHTML='';submit.disabled=true;}
+      const subs=picked(),t=months(),p=quote(cfg,subs,t),box=q('total');
+      if(!p)box.innerHTML='<span>Chọn môn và thời hạn để xem số tiền.</span>';
+      else if(p.missing)box.innerHTML=`<span>Gói này của môn ${esc(p.missing)} chưa mở bán trên web. <a href="${FB}" target="_blank" rel="noopener noreferrer">Nhắn cô ↗</a></span>`;
+      else box.innerHTML=`<span>${subs.length} môn · ${t} tháng${p.off?` · đã giảm ${p.off}%`:''}</span><strong>${p.off?`<s>${money(p.sum)}</s> `:''}${money(p.total)}</strong>`;
+      submit.disabled=!(loaded&&p&&p.total);
     }
-    modal.addEventListener('change',refresh);
+    m.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{type=b.dataset.type;m.querySelectorAll('[data-type]').forEach(x=>x.setAttribute('aria-pressed',x===b));q('zoom').hidden=type!=='zoom';q('web').hidden=type!=='web';submit.hidden=type!=='web';refresh()});
+    m.querySelector('.eju-m-mess').addEventListener('click',()=>{navigator.clipboard?.writeText(msg).catch(()=>{})});
+    m.addEventListener('change',refresh);
     submit.onclick=async()=>{
-      const x=info(),name=q('name').value.trim(),fb=q('fb').value.trim(),phone=q('phone').value.trim();
-      const fail=t=>{status.style.color='#a3362d';status.textContent=t};
-      if(!x.subs.length)return fail('Vui lòng chọn ít nhất một môn.');
-      if(!name)return fail('Vui lòng nhập họ tên.');
-      if(!fb&&phone.replace(/\D/g,'').length<9)return fail('Vui lòng điền Facebook. Nếu không có Facebook, hãy điền số điện thoại.');
-      const note=(x.type==='zoom'?'HS Zoom (giảm 80%)':`HS web · ${x.months} tháng · ${money(x.price)} · ND: ${x.code}`)+[name,fb&&'FB: '+fb,phone&&'SĐT: '+phone].filter(Boolean).map(v=>' · '+v).join('');
-      const tab=x.type==='zoom'?window.open(FB,'_blank'):null;if(tab)tab.opener=null;
-      submit.disabled=true;status.style.color='#315d78';status.textContent='Đang gửi…';
+      const subs=picked(),t=months(),p=quote(cfg,subs,t),name=q('name').value.trim(),fb=q('fb').value.trim(),phone=q('phone').value.trim();
+      if(!p||!p.total)return m.say('Vui lòng chọn môn và thời hạn.');
+      if(!name)return m.say('Vui lòng nhập họ tên.');
+      if(!fb&&phone.replace(/\D/g,'').length<9)return m.say('Vui lòng điền Facebook. Nếu không có Facebook, hãy điền số điện thoại.');
+      const note=`HS web · ${t} tháng · ${money(p.total)} · ND: ${codeOf(user.email,subs,t)}`+[name,fb&&'FB: '+fb,phone&&'SĐT: '+phone].filter(Boolean).map(v=>' · '+v).join('');
+      submit.disabled=true;m.say('Đang gửi…',true);
       try{
-        let noteSaved=true;
-        for(const s of x.subs){
-          const row={user_id:user.id,email:user.email,subject_id:s.id,status:'pending'};
-          let r=await sb.from('access_requests').insert(noteSaved?{...row,note}:row);
-          if(r.error&&noteSaved&&/note/i.test(r.error.message||'')){noteSaved=false;r=await sb.from('access_requests').insert(row);}
-          if(r.error&&r.error.code!=='23505')throw r.error;
-        }
-        status.style.color='#176541';
-        status.innerHTML='Đã gửi yêu cầu. '+(x.type==='zoom'?`<a href="${FB}" target="_blank" rel="noopener noreferrer">Nhắn tin cho cô để được giảm 80% ↗</a>`:`Bạn gửi thêm ảnh chuyển khoản <a href="${FB}" target="_blank" rel="noopener noreferrer">cho cô ↗</a> để được duyệt nhanh.`);
-        submit.textContent='Đã gửi';
-      }catch(err){fail('Chưa gửi được đăng ký: '+(err?.message||err));submit.disabled=false;}
+        for(const s of subs){const r=await sb.from('access_requests').insert({user_id:user.id,email:user.email,subject_id:s.id,status:'pending',note});if(r.error){if(r.error.code!=='23505')throw r.error;
+          const u=await sb.from('access_requests').update({status:'pending',note}).eq('user_id',user.id).eq('subject_id',s.id).select('id');
+          if(u.error||!u.data?.length)throw new Error('môn '+sName(s)+' đã có yêu cầu cũ, bạn nhắn cô để gia hạn');}}
+        m.say('Đã gửi đăng ký. Cô xác nhận xong, bạn mở lại mục “Đăng ký khóa học” sẽ thấy mã QR để chuyển khoản.',true);submit.textContent='Đã gửi';
+      }catch(err){m.say('Chưa gửi được: '+(err?.message||err));submit.disabled=false;}
     };
     try{
-      const [sr,rr,pr]=await Promise.all([sb.from('eju_subjects').select('id,name_vi,name_jp,slug,visible,sort_order').order('sort_order'),sb.from('access_requests').select('subject_id,status').eq('user_id',user.id),loadPricing().catch(()=>({cfg:{}}))]);
-      if(sr.error)throw sr.error;if(rr.error)throw rr.error;
-      subjects=(sr.data||[]).filter(x=>x.visible!==false);cfg=pr.cfg;loaded=true;
-      (rr.data||[]).forEach(x=>{const k=String(x.subject_id);if(latest.get(k)!=='approved')latest.set(k,x.status)});
-      const mine=subjects.filter(x=>['approved','pending'].includes(latest.get(String(x.id))));
-      q('existing').innerHTML=mine.length?`<b>Đăng ký của bạn:</b><ul>${mine.map(x=>`<li>${esc(x.name_vi||x.name_jp)} — ${latest.get(String(x.id))==='approved'?'<span class="eju-reg-v27-approved">Đã được duyệt</span>':'<span class="eju-reg-v27-pending">Đang chờ duyệt</span>'}</li>`).join('')}</ul>`:'';
-      const open=subjects.filter(x=>latest.get(String(x.id))!=='approved');
-      q('list').innerHTML=open.length?open.map(x=>`<label class="eju-reg-v24-option"><input type="checkbox" value="${esc(x.id)}" ${String(x.id)===String(preselectId||'')?'checked':''}><span><b>${esc(x.name_vi||x.name_jp||'Môn học')}</b>${x.name_jp?`<small>${esc(x.name_jp)}</small>`:''}</span></label>`).join(''):'<p>Bạn đã được duyệt tất cả môn học.</p>';
+      await expire();
+      const [subs,reqs,pr]=await Promise.all([loadSubjects(),sb.from('access_requests').select('subject_id,status').eq('user_id',user.id),loadPricing().catch(()=>({cfg:{}}))]);
+      subjects=subs;cfg=pr.cfg;loaded=true;
+      const pm=await sb.from('eju_qr_permits').select('*').eq('email',String(user.email).toLowerCase()).limit(1);
+      const permit=pm.error?null:pm.data?.[0];
+      if(permit)q('permit').innerHTML=`<div class="eju-reg-pay"><img alt="Mã QR chuyển khoản" src="${esc(qrUrl(permit.bank,permit.amount,permit.content))}"><div><p class="eju-m-ok">✓ Cô đã xác nhận đăng ký của bạn</p><p class="eju-reg-total">${money(permit.amount)}</p><p>${permit.months} tháng · ${esc(permit.bank.bank)} <b>${esc(permit.bank.account)}</b><br>${esc(permit.bank.owner||'')}<br>Nội dung: <b>${esc(permit.content)}</b></p><p class="eju-m-hint">Chuyển xong, gửi ảnh cho <a href="${FB}" target="_blank" rel="noopener noreferrer">cô ↗</a> để được mở môn.<br>Không dùng ngân hàng Việt Nam? Nhắn cô.</p></div></div>`;
+      const state=new Map();(reqs.data||[]).forEach(x=>{const k=String(x.subject_id);if(state.get(k)!=='approved')state.set(k,x.status)});
+      const mine=subjects.filter(x=>['approved','pending'].includes(state.get(String(x.id))));
+      q('mine').innerHTML=mine.length?`<div class="eju-m-mine">${mine.map(x=>{const ok=state.get(String(x.id))==='approved';return `<span class="${ok?'ok':''}">${esc(sName(x))} · ${ok?'đã duyệt':'chờ duyệt'}</span>`}).join('')}</div>`:'';
+      const priced=subjects.filter(s=>MONTHS.some(t=>cfg.sub?.[s.id]?.[t]));
+      q('table').innerHTML=priced.length?`<table class="eju-price-table view"><tr><th>Môn</th>${MONTHS.map(t=>`<th>${t} tháng</th>`).join('')}</tr>${priced.map(s=>`<tr><th>${esc(sName(s))}</th>${MONTHS.map(t=>`<td>${cfg.sub[s.id][t]?money(cfg.sub[s.id][t]):'—'}</td>`).join('')}</tr>`).join('')}</table>${cfg.off2||cfg.off3?`<p class="eju-m-hint">${cfg.off2?`Đăng ký 2 môn giảm ${Number(cfg.off2)}%. `:''}${cfg.off3?`Từ 3 môn giảm ${Number(cfg.off3)}%.`:''}</p>`:''}`:`<p class="eju-m-hint">Học phí đang được cập nhật. <a href="${FB}" target="_blank" rel="noopener noreferrer">Nhắn cô ↗</a></p>`;
+      q('list').innerHTML=subjects.map(x=>`<label><input type="checkbox" value="${esc(x.id)}" ${String(x.id)===String(preselectId||'')?'checked':''}><span>${esc(sName(x))}</span></label>`).join('');
       refresh();
-    }catch(err){q('existing').textContent='Chưa tải được dữ liệu: '+(err?.message||err)+'. Bạn có thể nhắn tin cho cô qua Facebook.';}
+    }catch(err){m.say('Chưa tải được dữ liệu: '+(err?.message||err)+'. Bạn có thể nhắn cô qua Facebook.');}
   }
+
+  /* ===== Admin: học phí ===== */
   window.ejuEditPricing=async function(){
-    if(!window.adminAccess&&!(typeof adminAccess!=='undefined'&&adminAccess))return;
-    let cur;try{cur=await loadPricing()}catch(err){notify('Không tải được học phí: '+(err.message||err));return}
-    close();const c=cur.cfg,m=document.createElement('div');m.id='ejuRegV24';m.className='eju-reg-v24-backdrop';
-    m.innerHTML=`<section class="eju-reg-v24-dialog" role="dialog" aria-modal="true"><div class="eju-reg-v24-head"><h2>Học phí &amp; tài khoản nhận tiền</h2><button type="button" class="eju-reg-v24-close">×</button></div>
-    <label class="eju-reg-field">Mã ngân hàng (ví dụ VCB, MB, ACB, TCB)<input data-r="bank" value="${esc(c.bank||'')}"></label><label class="eju-reg-field">Số tài khoản<input data-r="account" inputmode="numeric" value="${esc(c.account||'')}"></label><label class="eju-reg-field">Tên chủ tài khoản (không dấu)<input data-r="owner" value="${esc(c.owner||'')}"></label>
-    <p>Học phí (đồng). Ô để trống = không bán gói đó trên web.</p><table class="eju-price-table"><tr><th>Số môn</th>${MONTHS.map(x=>`<th>${x} tháng</th>`).join('')}</tr>${[1,2,3,4,5].map(n=>`<tr><th>${n}</th>${MONTHS.map(x=>`<td><input inputmode="numeric" data-n="${n}" data-m="${x}" value="${esc(c.prices?.[n]?.[x]||'')}"></td>`).join('')}</tr>`).join('')}</table>
-    <div data-r="status" class="eju-reg-v24-status"></div><div class="eju-reg-v24-actions"><button type="button" class="eju-reg-v24-submit">Lưu</button></div></section>`;
-    document.body.appendChild(m);m.querySelector('.eju-reg-v24-close').onclick=close;
-    const q=n=>m.querySelector(`[data-r="${n}"]`),save=m.querySelector('.eju-reg-v24-submit');
+    if(!isAdm())return;
+    let cur,subjects,bank;
+    try{cur=await loadPricing();subjects=await loadSubjects();const b=await sb.from('eju_admin_settings').select('value').eq('key','bank').limit(1);bank={ready:!b.error,v:b.data?.[0]?.value||{bank:cur.cfg.bank,account:cur.cfg.account,owner:cur.cfg.owner}}}catch(err){notify('Không tải được học phí: '+(err.message||err));return}
+    const c=cur.cfg,v=bank.v;
+    const m=frame('Học phí và tài khoản nhận tiền','Ô để trống = môn/gói đó chưa mở bán',`${bank.ready?'':'<div class="eju-reg-v24-note">Chưa chạy file EJU_V63_supabase.sql nên chưa lưu được tài khoản ngân hàng.</div>'}
+      <div class="eju-m-cols"><label class="eju-reg-field">Mã ngân hàng (VCB, MB, ACB…)<input data-r="bank" value="${esc(v.bank||'')}"></label><label class="eju-reg-field">Số tài khoản<input data-r="account" inputmode="numeric" value="${esc(v.account||'')}"></label><label class="eju-reg-field">Chủ tài khoản<input data-r="owner" value="${esc(v.owner||'')}"></label></div>
+      <p class="eju-m-label">Học phí từng môn theo từng gói (đồng) <button type="button" class="eju-m-btn" data-r="suggest">Điền giá đề xuất vào ô trống</button></p>
+      <div class="eju-m-scroll"><table class="eju-price-table"><tr><th>Môn</th>${MONTHS.map(t=>`<th>${t} tháng</th>`).join('')}</tr>${subjects.map(s=>`<tr><th>${esc(sName(s))}</th>${MONTHS.map(t=>`<td><input inputmode="numeric" data-s="${esc(s.id)}" data-m="${t}" value="${esc(c.sub?.[s.id]?.[t]||'')}"></td>`).join('')}</tr>`).join('')}</table></div>
+      <div class="eju-m-cols"><label class="eju-reg-field">Giảm khi đăng ký 2 môn (%)<input data-r="off2" inputmode="numeric" value="${esc(c.off2||'')}"></label><label class="eju-reg-field">Giảm khi đăng ký từ 3 môn (%)<input data-r="off3" inputmode="numeric" value="${esc(c.off3||'')}"></label></div>`,
+      `<button type="button" class="eju-reg-v24-submit">Lưu</button>`,true);
+    m.q('suggest').onclick=()=>{m.querySelectorAll('input[data-s]').forEach(i=>{if(!i.value)i.value=SUGGEST[i.dataset.m]});if(!m.q('off2').value)m.q('off2').value=10;if(!m.q('off3').value)m.q('off3').value=20;m.say('Đã điền. Hãy xóa các môn chưa có nội dung rồi bấm Lưu.',true)};
+    const save=m.querySelector('.eju-reg-v24-submit');
     save.onclick=async()=>{
-      const prices={};m.querySelectorAll('input[data-n]').forEach(i=>{const v=Number(i.value.replace(/\D/g,''));if(v)(prices[i.dataset.n]||={})[i.dataset.m]=v});
-      const body=JSON.stringify({bank:q('bank').value.trim().toUpperCase(),account:q('account').value.replace(/\s/g,''),owner:ascii(q('owner').value).trim().toUpperCase(),prices});
-      const data={section_key:'registration-pricing',title:'Học phí',subtitle:'',body,sort_order:0,visible:true,updated_at:new Date().toISOString()};
+      const sub={};m.querySelectorAll('input[data-s]').forEach(i=>{const n=Number(i.value.replace(/\D/g,''));if(n)(sub[i.dataset.s]||={})[i.dataset.m]=n});
+      const pct=n=>Math.min(90,Number(m.q(n).value.replace(/\D/g,''))||0);
+      const data={section_key:'registration-pricing',title:'Học phí',subtitle:'',body:JSON.stringify({sub,off2:pct('off2'),off3:pct('off3')}),sort_order:0,visible:true,updated_at:new Date().toISOString()};
+      const value={bank:m.q('bank').value.trim().toUpperCase(),account:m.q('account').value.replace(/\s/g,''),owner:ascii(m.q('owner').value).trim().toUpperCase()};
       save.disabled=true;
-      try{const r=cur.row?await sb.from('eju_site_sections').update(data).eq('id',cur.row.id).select('id'):await sb.from('eju_site_sections').insert(data).select('id');if(r.error)throw r.error;if(!r.data?.length)throw new Error('Chưa lưu được, kiểm tra quyền Admin.');close();notify('Đã lưu học phí.');}
-      catch(err){q('status').textContent='Không lưu được: '+(err.message||err);save.disabled=false;}
+      try{
+        must(await sb.from('eju_admin_settings').upsert({key:'bank',value}));
+        const d=must(cur.row?await sb.from('eju_site_sections').update(data).eq('id',cur.row.id).select('id'):await sb.from('eju_site_sections').insert(data).select('id'));
+        if(!d?.length)throw new Error('kiểm tra quyền Admin');
+        close();notify('Đã lưu học phí.');
+      }catch(err){m.say('Không lưu được: '+(err.message||err));save.disabled=false;}
     };
+  };
+
+  /* ===== Admin: đăng ký & thời hạn ===== */
+  window.ejuOpenAccessManager=async function(){
+    if(!isAdm())return;
+    const m=frame('Đăng ký và thời hạn','Cho hiện mã QR, mở môn, đặt ngày hết hạn','<p class="eju-m-hint">Đang tải…</p><div data-r="content"></div>','',true);
+    try{
+      await expire();
+      const [subjects,reqR,grR,prR,bkR]=await Promise.all([loadSubjects(),
+        sb.from('access_requests').select('*').order('created_at',{ascending:false}),
+        sb.from('eju_student_subject_access').select('*'),
+        sb.from('eju_qr_permits').select('*'),
+        sb.from('eju_admin_settings').select('value').eq('key','bank').limit(1)]);
+      const reqs=must(reqR)||[],grants=(must(grR)||[]).filter(g=>g.status==='active');
+      const permits=new Map((prR.data||[]).map(p=>[p.email,p])),bank=bkR.data?.[0]?.value,needSql=!!prR.error;
+      const byId=new Map(subjects.map(s=>[String(s.id),s]));
+      const groups=new Map();reqs.filter(r=>r.status==='pending'&&r.email).forEach(r=>{const k=r.email.toLowerCase();(groups.get(k)||groups.set(k,[]).get(k)).push(r)});
+      const cards=[...groups].map(([email,rows])=>{
+        const note=rows.find(r=>r.note)?.note||'',use=note?rows.filter(r=>r.note===note):rows;
+        const t=Number(note.match(/(\d+) tháng/)?.[1])||1,amount=Number((note.match(/([\d.]+)đ/)?.[1]||'').replace(/\./g,''))||0;
+        const ids=[...new Set(use.map(r=>String(r.subject_id)).filter(id=>byId.has(id)))];
+        return `<article class="eju-m-card" data-email="${esc(email)}"><b>${esc(email)}</b><p class="eju-m-hint">${esc(note||'Chưa có ghi chú')}</p>
+          <div class="eju-m-chips">${ids.map(id=>`<label><input type="checkbox" data-sub="${esc(id)}" checked><span>${esc(sName(byId.get(id)))}</span></label>`).join('')}</div>
+          <div class="eju-m-row"><label>Thời hạn <select>${MONTHS.map(x=>`<option value="${x}" ${x===t?'selected':''}>${x} tháng</option>`).join('')}</select></label><label>Số tiền <input data-amount inputmode="numeric" value="${amount||''}"></label><label class="eju-m-tick"><input type="checkbox" data-qr ${permits.has(email)?'checked':''}> Cho hiện mã QR</label></div>
+          <div class="eju-m-row"><button type="button" class="eju-m-btn main" data-act="open">Đã nhận tiền · Mở môn</button><button type="button" class="eju-m-btn" data-act="reject">Bỏ yêu cầu</button></div></article>`}).join('');
+      const today=new Date(iso(new Date())+'T00:00:00');
+      const fbOf=e=>{const n=reqs.find(r=>r.email?.toLowerCase()===e&&r.note)?.note||'';return n.match(/FB: ([^·]+)/)?.[1]?.trim()||n.match(/SĐT: ([^·]+)/)?.[1]?.trim()||''};
+      const list=grants.map(g=>({...g,email:String(g.email||'').toLowerCase(),left:g.expires_at?Math.round((new Date(g.expires_at+'T00:00:00')-today)/864e5):null})).sort((a,b)=>(a.left??1e9)-(b.left??1e9));
+      const rowsHtml=list.map(g=>`<tr data-email="${esc(g.email)}" data-sub="${esc(g.subject_id)}"><td><b>${esc(g.email)}</b><small>${esc(fbOf(g.email))}</small></td><td>${esc(sName(byId.get(String(g.subject_id))))}</td><td><input type="date" data-start value="${esc(g.starts_at||'')}"></td><td><input type="date" data-end value="${esc(g.expires_at||'')}"></td><td><span class="eju-m-left ${g.left!==null&&g.left<=7?'warn':''}">${g.left===null?'Chưa đặt':'còn '+g.left+' ngày'}</span></td><td><button type="button" class="eju-m-btn" data-act="save">Lưu</button> <button type="button" class="eju-m-btn" data-act="lock">Khóa</button></td></tr>`).join('');
+      m.querySelector('.eju-m-body>.eju-m-hint')?.remove();
+      m.q('content').innerHTML=`${needSql?'<div class="eju-reg-v24-note">Bạn cần chạy file EJU_V63_supabase.sql trong Supabase trước khi dùng bảng này.</div>':''}<p class="eju-m-label">Yêu cầu đang chờ (${groups.size})</p>${cards||'<p class="eju-m-hint">Không có yêu cầu nào.</p>'}
+        <p class="eju-m-label">Đang học (${list.length})</p><div class="eju-m-scroll"><table class="eju-m-table"><tr><th>Tài khoản</th><th>Môn</th><th>Bắt đầu</th><th>Hết hạn</th><th></th><th></th></tr>${rowsHtml}</table></div>`;
+      const reload=()=>window.ejuOpenAccessManager();
+      m.q('content').addEventListener('change',async ev=>{
+        const box=ev.target.closest('[data-qr]');if(!box)return;const card=box.closest('[data-email]'),email=card.dataset.email;
+        try{
+          if(!box.checked){must(await sb.from('eju_qr_permits').delete().eq('email',email));return m.say('Đã ẩn mã QR của '+email,true)}
+          const subs=[...card.querySelectorAll('[data-sub]:checked')].map(x=>byId.get(x.dataset.sub)),months=Number(card.querySelector('select').value),amount=Number(card.querySelector('[data-amount]').value.replace(/\D/g,''));
+          if(!bank?.account){box.checked=false;return m.say('Bạn chưa lưu tài khoản ngân hàng trong “Học phí & QR”.')}
+          if(!subs.length||!amount){box.checked=false;return m.say('Cần chọn môn và nhập số tiền.')}
+          must(await sb.from('eju_qr_permits').upsert({email,months,amount,content:codeOf(email,subs,months),bank}));
+          m.say('Học sinh '+email+' đã xem được mã QR '+money(amount),true);
+        }catch(err){box.checked=!box.checked;m.say('Không lưu được: '+(err.message||err))}
+      });
+      m.q('content').addEventListener('click',async ev=>{
+        const b=ev.target.closest('[data-act]');if(!b)return;const host=b.closest('[data-email]'),email=host.dataset.email,act=b.dataset.act;
+        try{
+          b.disabled=true;
+          if(act==='save'){
+            const start=host.querySelector('[data-start]').value||iso(new Date()),end=host.querySelector('[data-end]').value||null;
+            must(await sb.rpc('eju_admin_set_access_expiry',{p_email:email,p_subject_id:String(host.dataset.sub),p_start:start,p_end:end}));
+            await expire();return reload();
+          }
+          if(act==='lock'){
+            if(!confirm('Khóa môn này của '+email+'?')){b.disabled=false;return}
+            must(await sb.rpc('eju_admin_set_student_subject_access',{p_email:email,p_subject_id:host.dataset.sub,p_status:'revoked',p_note:'Khóa từ bảng thời hạn'}));return reload();
+          }
+          const ids=[...host.querySelectorAll('[data-sub]:checked')].map(x=>x.dataset.sub);
+          if(!ids.length){b.disabled=false;return m.say('Chưa chọn môn.')}
+          const rows=groups.get(email).filter(r=>ids.includes(String(r.subject_id)));
+          if(act==='reject'){
+            if(!confirm('Bỏ yêu cầu của '+email+'?')){b.disabled=false;return}
+            for(const r of rows)must(await sb.from('access_requests').update({status:'rejected'}).eq('id',r.id));
+          }else{
+            const months=Number(host.querySelector('select').value);
+            if(!confirm(`Mở ${ids.length} môn cho ${email}, hạn ${months} tháng?`)){b.disabled=false;return}
+            const now=new Date(),start=iso(now),end=iso(addMonths(now,months));
+            must(await sb.rpc('admin_add_email',{p_email:email,p_note:'Duyệt đăng ký khóa học'}));
+            const uid=rows.find(r=>r.user_id)?.user_id;if(uid)await sb.rpc('eju_admin_set_student_status',{p_user_id:uid,p_status:'active',p_note:''});
+            for(const id of ids){
+              must(await sb.rpc('eju_admin_set_student_subject_access',{p_email:email,p_subject_id:id,p_status:'active',p_note:'Duyệt đăng ký khóa học'}));
+              const old=grants.find(g=>String(g.email).toLowerCase()===email&&String(g.subject_id)===id);
+              const last=old?.expires_at&&old.expires_at>start?old.expires_at:null;
+              must(await sb.rpc('eju_admin_set_access_expiry',{p_email:email,p_subject_id:id,p_start:start,p_end:last?iso(addMonths(new Date(last+'T00:00:00'),months)):end}));
+            }
+            for(const r of rows)must(await sb.from('access_requests').update({status:'approved'}).eq('id',r.id));
+          }
+          await sb.from('eju_qr_permits').delete().eq('email',email);
+          reload();
+        }catch(err){b.disabled=false;m.say('Không thực hiện được: '+(err.message||err))}
+      });
+    }catch(err){m.say('Chưa tải được dữ liệu: '+(err.message||err))}
   };
   window.ejuOpenRegistrationV24=openRegistration;window.ejuOpenRegistrationV27=openRegistration;
   document.addEventListener('click',function(ev){
@@ -13625,8 +13732,8 @@ function teacher(){
   const home=hub&&hub.style.display!=='none'&&!app.classList.contains('eju-physics-subject-open');
   if(!isAdmin()||!home){old?.remove();return}
   if(old)return;
-  const d=document.createElement('div');d.className='eju-teacher-entry';d.innerHTML='<button type="button">📊 Tiến độ học sinh (giáo viên xem)</button>';
-  d.firstChild.onclick=()=>window.showProgress();hub.before(d);
+  const d=document.createElement('div');d.className='eju-teacher-entry';d.style.cssText='gap:10px;flex-wrap:wrap';d.innerHTML='<button type="button">📊 Tiến độ học sinh</button><button type="button">🗓 Đăng ký &amp; thời hạn</button><button type="button">💳 Học phí &amp; QR</button>';
+  d.children[0].onclick=()=>window.showProgress();d.children[1].onclick=()=>window.ejuOpenAccessManager();d.children[2].onclick=()=>window.ejuEditPricing();hub.before(d);
 }
 let wait=0;
 function run(){wait=0;chips();teacher();app.querySelectorAll('img').forEach(i=>{if(i.complete&&i.getAttribute('src')&&!i.naturalWidth)fix(i)})}
@@ -13674,5 +13781,53 @@ document.addEventListener('click',function(e){
   document.body.appendChild(m);
 },true);
 </script>
+<style id="eju-v63">
+.eju-reg-v24-dialog.eju-m{padding:0;display:flex;flex-direction:column;overflow:hidden;width:min(600px,96vw);max-height:92vh;border-radius:20px;color:#172F28;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+.eju-reg-v24-dialog.eju-m.wide{width:min(940px,96vw)}
+.eju-m-head{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#172F28;padding:18px 24px}
+.eju-m-head h2{margin:0;color:#F3ECDC;font-size:21px}.eju-m-head p{margin:3px 0 0;color:#C9A25B;font-size:13px;overflow-wrap:anywhere}
+.eju-m-head .eju-reg-v24-close{background:#f3ecdc22;color:#F3ECDC;width:36px;height:36px;line-height:1;padding:0;margin:0;min-height:0;flex:none}
+.eju-m-body{padding:4px 24px 18px;overflow:auto;flex:1;min-height:0}
+.eju-m-foot{padding:14px 24px;border-top:1px solid #e5e7e2;background:#f7f6f2}
+.eju-m-foot:has(>button[hidden]){display:none}
+.eju-m .eju-reg-v24-submit{width:100%;background:#172F28!important;border-color:#172F28!important;color:#F3ECDC!important;min-height:46px;border-radius:12px;font-size:15px;cursor:pointer}
+.eju-m .eju-reg-v24-submit:disabled{opacity:.4;cursor:default}
+.eju-m-label{font-weight:700;font-size:14px;margin:18px 0 8px}
+.eju-m-hint{font-size:12.5px;color:#5d6d66;line-height:1.55;margin:6px 0}
+.eju-m-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.eju-m .eju-m-choice button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border:1.5px solid #d9ddd8;border-radius:14px;background:#fff;color:#172F28;cursor:pointer;min-height:0;margin:0}
+.eju-m .eju-m-choice button:hover{background:#fbf5df;border-color:#c9a25b}
+.eju-m .eju-m-choice button[aria-pressed="true"]{background:#f7ecc9;border-color:#c9a25b}
+.eju-m-choice small{color:#5d6d66;font-weight:400}.eju-m-choice em{font-style:normal;font-size:12px;font-weight:700;background:#172F28;color:#F3ECDC;border-radius:99px;padding:3px 10px;margin-top:4px}
+.eju-m .eju-m-mess{display:block;text-align:center;margin-top:16px;padding:15px;border-radius:12px;background:#1877F2;color:#fff;font-weight:700;text-decoration:none}
+.eju-m-chips{display:flex;flex-wrap:wrap;gap:8px}
+.eju-m-chips label{position:relative;cursor:pointer}.eju-m-chips input{position:absolute;opacity:0;width:1px;height:1px}
+.eju-m-chips span{display:block;padding:9px 15px;border:1.5px solid #d9ddd8;border-radius:99px;font-size:13.5px}
+.eju-m-chips label:hover span{background:#fbf5df}.eju-m-chips input:checked+span{background:#f7ecc9;border-color:#c9a25b;font-weight:700}
+.eju-m-chips input:focus-visible+span{outline:2px solid #172F28}
+.eju-m-chips.months label{flex:1 1 90px}.eju-m-chips.months span{text-align:center}
+.eju-m-total{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:14px 18px;border-radius:14px;background:#172F28;color:#F3ECDC;font-size:13px}
+.eju-m-total strong{font-size:26px;color:#E7C87E}.eju-m-total s{font-size:14px;color:#aab8b2;font-weight:400}.eju-m-total a{color:#E7C87E}
+.eju-m .eju-reg-field i{font-weight:400;color:#5d6d66}
+.eju-m-scroll{overflow-x:auto}
+.eju-m .eju-price-table th:first-child{text-align:left}
+.eju-m .eju-price-table input{min-width:90px}
+.eju-price-table.view{border:1px solid #e5e7e2}.eju-price-table.view td,.eju-price-table.view th{padding:8px 10px;border-bottom:1px solid #e5e7e2;text-align:right;white-space:nowrap}.eju-price-table.view tr:first-child th{background:#f7f6f2}
+.eju-m-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.eju-m-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.eju-m-mine span{font-size:12px;padding:5px 11px;border-radius:99px;background:#fdf3d8;color:#77551b}.eju-m-mine span.ok{background:#e3f2e9;color:#176541}
+.eju-m-ok{color:#176541;font-weight:700;margin:0}
+.eju-reg-v24-status.ok{color:#176541}.eju-reg-v24-status.bad{color:#a3362d}
+.eju-m-card{border:1px solid #dfe4e0;border-radius:14px;padding:14px;margin-bottom:10px}
+.eju-m-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:13px}
+.eju-m-row input:not([type=checkbox]),.eju-m-row select{width:auto!important;margin:0 0 0 4px!important;padding:7px 9px;border:1px solid #d9ddd8;border-radius:8px}
+.eju-m-tick{display:flex;gap:6px;align-items:center;font-weight:700;padding:7px 12px;border-radius:99px;background:#f7ecc9;cursor:pointer}.eju-m-tick input{width:auto!important;margin:0!important}
+.eju-m .eju-m-btn{border:1px solid #d9ddd8;background:#eeefec;color:#172F28;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:0;margin:0;width:auto}
+.eju-m .eju-m-btn:hover{background:#f7ecc9;border-color:#c9a25b}
+.eju-m .eju-m-btn.main{background:#172F28;color:#F3ECDC;border-color:#172F28}
+.eju-m-table{width:100%;border-collapse:collapse;font-size:12.5px}.eju-m-table td,.eju-m-table th{padding:8px 6px;border-bottom:1px solid #e5e7e2;text-align:left;white-space:nowrap}
+.eju-m-table small{display:block;color:#5d6d66}.eju-m-table input{width:135px!important;margin:0!important;padding:5px 7px;border:1px solid #d9ddd8;border-radius:7px}
+.eju-m-left.warn{color:#a3362d;font-weight:700}
+@media(max-width:520px){.eju-m-choice{grid-template-columns:1fr}.eju-m-body,.eju-m-head,.eju-m-foot{padding-left:16px;padding-right:16px}}
+</style>
 </body>
 </html>

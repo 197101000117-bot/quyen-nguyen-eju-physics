@@ -2977,7 +2977,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     items.forEach((it,ix)=>{const p=it.payload||{};const trCtx=type==='translation'?{subjectId:window.__ejuCurrentDbChapter?.subject_id||'',chapterId:window.__ejuCurrentDbChapter?.id||'',lessonId:window.__ejuCurrentDbLesson?.id||''}:null;html+=`<article class="card eju-student-item ${type==='translation'?'eju-translation-state-card':''}" data-eju-progress-item-key="${esc(it.id)}" data-eju-progress-item-type="${esc(type)}" ${type==='translation'?`data-eju-translation-item="${esc(it.id)}" data-eju-progress-subject-id="${esc(trCtx.subjectId)}" data-eju-progress-chapter-id="${esc(trCtx.chapterId)}" data-eju-progress-lesson-id="${esc(trCtx.lessonId)}"`:''}><div class="small">${esc(label)} · ${ix+1}/${items.length}</div>`;
       if(type==='vocab')html+=`<h2 class="jp">${esc(p.japanese||it.title)}</h2><p class="jp">${esc(p.kana||'')}</p><p class="vn translation-large"><b>${esc(p.hanviet||'')}</b> · ${esc(p.meaning||'')}</p>${p.part_of_speech?`<p class="small">${esc(p.part_of_speech)}</p>`:''}${p.explanation?`<p class="vn">${esc(p.explanation)}</p>`:''}${p.example_jp?`<p class="jp">${esc(p.example_jp)}</p>`:''}${p.example_vi?`<p class="vn translation-large">${esc(p.example_vi)}</p>`:''}`;
       else if(type==='formula')html+=`<h2>${esc(p.formula_name||it.title)}</h2><p class="jp">${esc(p.japanese_name||'')} ${esc(p.kana||'')}</p><div class="formula">\\(${esc(p.latex||'')}\\)</div><p class="vn">${esc(p.explanation||'')}</p><p class="vn">${esc(p.variables||'')}</p><small>${esc(p.units||'')}</small>${p.example?`<p class="vn">${esc(p.example)}</p>`:''}`;
-      else if(type==='translation'){const answerId=`eju-translation-answer-${ix}`;const hasAnswer=!!(p.vietnamese||p.vocab_hanviet||p.grammar);html+=`<p class="jp">${esc(p.japanese||it.title)}</p><p class="jp">${esc(p.kana||'')}</p>${hasAnswer?`<button type="button" class="secondary" onclick="const a=document.getElementById('${answerId}');if(a){a.classList.toggle('hidden');this.textContent=a.classList.contains('hidden')?'Hiện bản dịch / đáp án':'Ẩn bản dịch / đáp án';const c=a.nextElementSibling;if(c)c.classList.toggle('hidden',a.classList.contains('hidden'))}">Hiện bản dịch / đáp án</button><div id="${answerId}" class="hidden eju-translation-answer">${p.vietnamese?`<p class="vn translation-large">${esc(p.vietnamese)}</p>`:''}${p.vocab_hanviet?`<p class="vn">${esc(p.vocab_hanviet)}</p>`:''}${p.grammar?`<p class="vn">${esc(p.grammar)}</p>`:''}</div><div class="row eju-v38-translation-actions hidden"><button type="button" data-kind="understood" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationUnderstood('${esc(it.id)}','${esc(p.japanese||it.title||'Câu dịch')}')">✓ Đã hiểu</button><button type="button" data-kind="review" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationReview('${esc(it.id)}','${esc(p.japanese||it.title||'Câu dịch')}')">↻ Cần ôn</button></div>`:''}`;}
+      else if(type==='translation'){const answerId=`eju-translation-answer-${ix}`;const hasAnswer=!!(p.vietnamese||p.vocab_hanviet||p.grammar);html+=`<p class="jp">${esc(p.japanese||it.title)}</p><p class="jp">${esc(p.kana||'')}</p>${hasAnswer?`<button type="button" class="secondary" onclick="const a=document.getElementById('${answerId}');if(a){a.classList.toggle('hidden');this.textContent=a.classList.contains('hidden')?'Hiện bản dịch / đáp án':'Ẩn bản dịch / đáp án';const c=a.nextElementSibling;if(c)c.classList.toggle('hidden',a.classList.contains('hidden'))}">Hiện bản dịch / đáp án</button><div id="${answerId}" class="hidden eju-translation-answer">${p.vietnamese?`<p class="vn translation-large">${esc(p.vietnamese)}</p>`:''}${p.vocab_hanviet?`<p class="vn">${esc(p.vocab_hanviet)}</p>`:''}${p.grammar?`<p class="vn">${esc(p.grammar)}</p>`:''}</div>`:''}<div class="row eju-v38-translation-actions"><button type="button" data-kind="understood" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationUnderstood('${esc(it.id)}','${esc(p.japanese||it.title||'Câu dịch')}')">✓ Đã hiểu</button><button type="button" data-kind="review" data-item-key="${esc(it.id)}" onclick="window.ejuMarkTranslationReview('${esc(it.id)}','${esc(p.japanese||it.title||'Câu dịch')}')">↻ Cần ôn</button></div>`;}
       else if(type==='lesson')html+=`<h2>${esc(p.title||it.title)}</h2><div class="vn eju-rich-content">${renderSafeMarkdown(p.content||'')}</div>${p.media_url&&trustedUrl(p.media_url)?`<p><a href="${esc(trustedUrl(p.media_url))}" target="_blank" rel="noopener">Mở tài liệu / video</a></p>`:''}`;
       else if(type==='simulation'){const url=trustedUrl(p.embed_url);html+=`<h2>${esc(p.title||it.title)}</h2><p class="vn">${esc(p.description||'')}</p>${url?`<div class="eju-sim-frame"><iframe src="${esc(url)}" loading="lazy" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock"></iframe></div><a href="${esc(url)}" target="_blank" rel="noopener">Mở mô phỏng trong tab mới</a>`:''}<p class="vn">${esc(p.instructions||'')}</p><p class="vn">${esc(p.questions||'')}</p>`}
       else{const choices=String(p.choices||'').split(/\r?\n|\|/).map(x=>x.trim()).filter(Boolean),choiceMode=String(p.mode||'').toLowerCase().includes('trắc')||choices.length>0;html+=`<h2>${esc(p.title||it.title)}</h2><p class="jp">${esc(p.prompt||'')}</p>${trustedUrl(p.image_url)?`<img class="eju-item-image" src="${esc(trustedUrl(p.image_url))}" alt="">`:''}`;if(choiceMode&&choices.length)html+=choices.map((c,k)=>`<button class="choice" onclick="ejuCheckAnswer(this,'${esc(it.id)}',${k})">${String.fromCharCode(65+k)}. ${esc(c)}</button>`).join('');else html+=`<textarea class="input" id="eju_answer_${esc(it.id)}" rows="3" placeholder="Nhập câu trả lời của bạn"></textarea><button class="secondary" onclick="ejuRevealAnswer('${esc(it.id)}')">Xem đáp án / lời giải</button>`;html+=`<div id="eju_ex_${esc(it.id)}" class="vn eju-answer-feedback" aria-live="polite"></div>`}
@@ -7439,7 +7439,7 @@ main#app {
   // restore the learner's saved states, and only expose self-assessment after reveal.
   function decorateLegacyTranslation38(lessonSort){
     const root=document.getElementById('app');
-    if(!root||(typeof adminAccess!=='undefined'&&adminAccess))return;
+    if(!root)return;
     const cards=[...root.querySelectorAll('.card')].filter(card=>card.querySelector('.jp')&&card.querySelector('.vn'));
     const legacyContext=legacyPhysicsLessonContext38(lessonSort);
     if(legacyContext)window.__ejuProgressContext38=legacyContext;
@@ -13348,7 +13348,7 @@ html body #app#app#app#app#app .mb-bar button:first-of-type:not(.eju-open-table-
 html body #app#app#app#app#app .mb-bar .eju-open-table-editor{margin-left:auto!important;background:#f3ecdc!important;border-color:#c9a25b!important}
 /* hai lớp nền ở trang môn học */
 html body main#app#app#app#app#app:has(.hx-wrap,.eju-physics-subject-heading){background:#f7f6f2!important}
-html body #app :is(.hx-title,.eju-physics-subject-heading){background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(-130px -100vmax -1px);border-bottom:1px solid #e6e8e4;padding-bottom:26px!important;margin-bottom:30px!important}
+
 html body #app .hx-wrap>.back,html body #app .hx-title>*,html body #app .eju-physics-subject-heading>*{position:relative;z-index:1}
 html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid{background:transparent;padding-top:16px!important}
 /* dịch và bài tập */
@@ -13395,6 +13395,45 @@ function run(){
   function score(){const a=app.querySelector('.ejs em'),n=app.querySelector('.ejs b'),v=String(list.querySelectorAll('button.choice.correct').length),t=String(cards.length);if(a&&a.textContent!==v)a.textContent=v;if(n&&n.textContent!==t)n.textContent=t}
 }
 new MutationObserver(run).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});run()})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Noto+Sans+JP:wght@700&display=swap">
+<style id="eju-v58">
+/* chữ tiếng Việt trên banner */
+html body #app .mb :is(small,em,span){font-family:'Be Vietnam Pro','Noto Sans JP',sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+html body #app .mb b{font-size:calc(46px*var(--mbk,1));font-family:'Noto Serif JP','Be Vietnam Pro',serif!important}
+html body #app .mb em{font-size:calc(19px*var(--mbk,1));font-weight:700}
+html body #app .mbz{display:flex;gap:6px;justify-content:flex-end;margin:0 0 10px}
+html body #app .mbz button{width:auto;margin:0;padding:5px 12px;border:1px solid #d9ddd8;border-radius:9px;background:#fff;color:#172F28;font-weight:700;cursor:pointer}
+/* nền phủ hết chiều ngang */
+html body.ejb.ejb.ejb{background:#f7f6f2!important;overflow-x:hidden}
+html body.ejb.ejb.ejb-two{background:linear-gradient(to bottom,#fff 0,#fff var(--ejy),#e6e8e4 var(--ejy),#e6e8e4 calc(var(--ejy) + 1px),#f7f6f2 calc(var(--ejy) + 1px)) 0 0 no-repeat #f7f6f2!important}
+html body.ejb.ejb *:has(#app),html body.ejb.ejb main#app#app#app#app#app,html body.ejb.ejb #app :is(.course-grid,.home-section,.hx-wrap,.cx-grid.cx-grid,.hx-title,.eju-physics-subject-heading){background:transparent!important;box-shadow:none!important}
+html body.ejb.ejb #app :is(.hx-title,.eju-physics-subject-heading){clip-path:none!important;border-bottom:0!important}
+/* dịch */
+html body #app .card.eju-translation-state-card{max-width:none!important;width:100%;box-sizing:border-box;margin:0 0 22px!important;border:1px solid #dfe3df!important;border-radius:20px!important;background:#fff!important}
+html body #app .eju-translation-state-card>.jp{font:700 26px/1.6 'Noto Serif JP',serif;color:#172F28}
+html body #app .eju-translation-state-card>.vn{order:3;font-size:18px}
+html body #app .eju-translation-state-card>.vn.hidden{display:none}
+html body #app .eju-translation-state-card>.eju-translation-state-badge{display:none}
+/* bài tập tự luận cũ */
+html body #app .card.eju-ex{max-width:none!important;margin:0 0 22px!important;border-radius:20px!important;background:#fff!important}
+</style>
+<script>
+(function(){const app=document.getElementById('app');if(!app)return;const root=document.body;
+function layout(){
+  const title=app.querySelector('.hx-title,.eju-physics-subject-heading');
+  const on=!!(title||app.querySelector('.mb,.eju-student-items'));
+  root.classList.toggle('ejb',on);root.classList.toggle('ejb-two',!!title);
+  if(title){const y=Math.round(title.getBoundingClientRect().bottom-root.getBoundingClientRect().top)+'px';if(root.style.getPropertyValue('--ejy')!==y)root.style.setProperty('--ejy',y)}
+  const b=app.querySelector('.mb');
+  if(b){const em=b.querySelector('em'),b1=b.querySelector('b');[em,b1].forEach(e=>{if(e&&e.textContent!==e.textContent.normalize('NFC'))e.textContent=e.textContent.normalize('NFC')});
+    if(typeof adminAccess!=='undefined'&&adminAccess&&!app.querySelector('.mbz')){const z=document.createElement('div');z.className='mbz';z.innerHTML='<button type="button" data-z="-0.1">A−</button><button type="button" data-z="0.1">A+</button>';b.after(z);
+      z.onclick=e=>{const d=+e.target.dataset.z;if(!d)return;size(Math.min(1.6,Math.max(.6,k+d)))}}}
+  app.querySelectorAll('.card .answer-area').forEach(a=>{const c=a.closest('.card');if(!c.classList.contains('eju-ex'))c.classList.add('eju-ex')});
+}
+let k=1;function size(v){k=v;root.style.setProperty('--mbk',v);try{localStorage.setItem('eju_banner_size',v)}catch(_){}layout()}
+try{size(+localStorage.getItem('eju_banner_size')||1)}catch(_){layout()}
+new MutationObserver(layout).observe(app,{childList:true,subtree:true});addEventListener('resize',layout);addEventListener('load',layout);if(document.fonts)document.fonts.ready.then(layout)})();
 </script>
 </body>
 </html>

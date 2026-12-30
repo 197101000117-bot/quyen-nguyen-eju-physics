@@ -11680,6 +11680,31 @@ html body #app#app#app .eju39-chipbar button.active{background:#C9A25B!important
 html body #app#app#app .eju-v311-detail-panel{background:#fff;border:1px solid #132e2826;border-radius:0 0 16px 16px!important}
 html body #app#app#app .eju-progress-demo-hero{background:#132E28!important;border-radius:16px;color:#F3ECDC}
 </style>
+<style id="eju-v41-compact">
+html body #app#app#app#app .eju-physics-reference-tile,html body #app#app#app#app .course-grid .eju-physics-reference-tile{height:232px!important;min-height:0!important}
+html body #app#app#app#app .eju-physics-card-top,html body #app#app#app#app .cx-card::before{min-height:44px!important}
+html body #app#app#app#app .eju-physics-card-top{padding:6px 12px!important}
+html body #app#app#app#app .eju-physics-card-board{height:calc(100% - 44px)!important;padding:8px 14px!important;gap:2px!important;justify-content:flex-start!important}
+html body #app#app#app#app .cx-art{width:80px!important;height:58px!important;align-self:center}
+html body #app#app#app#app .cx-art>svg{width:100%;height:100%}
+html body #app#app#app#app .eju-physics-card-jp{margin:2px 0!important;font-size:19px!important;line-height:1.3!important}
+html body #app#app#app#app .eju-physics-card-footer{padding-top:5px!important;margin-top:auto!important}
+html body #app#app#app#app .cx-card,html body #app#app#app#app .chapter-row{min-height:232px!important;height:auto!important;padding-bottom:8px!important;align-content:start}
+html body #app#app#app#app .cx-card>span,html body #app#app#app#app .chapter-row>.chapter-copy{padding:6px 0!important;min-height:44px}
+html body #app#app#app#app .cx-card>div,html body #app#app#app#app .chapter-row>.chapter-illustration{min-height:0!important;height:auto!important;padding:8px 0!important}
+html body #app#app#app#app .cx-card>div>svg,html body #app#app#app#app .chapter-row>.chapter-illustration>svg{width:130px!important;height:96px!important}
+html body #app#app#app#app .chapter-row>.chapter-illustration>img{max-width:130px!important;max-height:96px!important}
+html body #app#app#app#app .cx-card>footer{align-self:end;padding-top:6px!important}
+</style>
+<script id="eju-v41-art">
+(function(){const app=document.getElementById('app');if(!app)return;const M=[["2024–2025年度", "document"], ["2020–2023年度", "document"], ["気体の内部エネルギー", "piston"], ["物体の運動と加速度", "car"], ["円運動と万有引力", "orbit"], ["エネルギーの利用", "solar"], ["電磁誘導と電磁波", "tower"], ["原子力エネルギー", "fission"], ["気体分子の運動", "gasCylinder"], ["いろいろな波", "wave"], ["エネルギー", "roller"], ["電場と電位", "charge"], ["電流と磁場", "coil"], ["原子の構造", "lattice"], ["力と運動", "inclined"], ["直流回路", "circuit"], ["原子核", "nucleus"], ["音波", "sound"], ["光波", "prism"], ["電子", "electron"], ["熱", "heatBlock"]];
+const clean=t=>t.replace(/\s/g,'').replace(/^\d+章/,'');
+function fill(P){app.querySelectorAll('.chapter-row').forEach(r=>{let box=r.querySelector('.chapter-illustration');if(box&&box.querySelector('svg,img'))return;
+const texts=[...r.querySelectorAll('.chapter-copy b,.chapter-copy small')].map(e=>clean(e.textContent));
+const hit=M.find(([jp])=>texts.some(t=>t===clean(jp)||(jp.length>3&&t.includes(clean(jp)))));if(!hit||!P[hit[1]])return;
+if(!box){box=document.createElement('div');box.className='chapter-illustration';r.appendChild(box)}box.innerHTML=P[hit[1]]})}
+window.ejuV41Fill=fill})();
+</script>
 <script id="eju-v40-script">
 (function(){
 const app=document.getElementById('app');if(!app)return;
@@ -12207,6 +12232,7 @@ function physics(){
   app.querySelectorAll('.eju-physics-reference-tile').forEach((t,i)=>{const b=t.querySelector('.eju-physics-card-board');if(b&&!b.querySelector('.cx-art')&&P[top[i]])b.insertAdjacentHTML('afterbegin','<div class="cx-art">'+P[top[i]]+'</div>')});
   app.querySelectorAll('.chapter-row').forEach(r=>{const m=(r.getAttribute('onclick')||'').match(/openChapter\((\d+),(\d+)\)/),box=r.querySelector('.chapter-illustration');if(!m||!box||box.dataset.cx)return;const svg=P[(art[m[1]]||[])[m[2]]];if(svg){box.dataset.cx=1;box.innerHTML=svg}});
 }
+new MutationObserver(()=>window.ejuV41Fill(P)).observe(app,{childList:true,subtree:true});window.ejuV41Fill(P);
 new MutationObserver(physics).observe(app,{childList:true,subtree:true});physics();
 
 const original=window.ejuOpenStudentSubject;let subjectId,rows=[],filter='all';

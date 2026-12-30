@@ -3640,7 +3640,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     const lockGuest=!!(record?.lock_guest);
     let loggedIn=false;
     try{loggedIn=!!(typeof sessionUser!=='undefined'&&sessionUser?.id)}catch(_){}
-    if(lockAll)return {locked:true,key:'locked',label:'Khóa với tất cả',cta:'Khóa'};
+    if(lockAll)return {locked:true,key:'locked',label:'Đang tạm khóa',cta:'Tạm khóa'};
     if(lockGuest&&!loggedIn)return {locked:true,key:'locked',label:'Cần đăng nhập',cta:'Đăng nhập'};
     return {locked:false,key:'open',label:'Đã mở khóa',cta:'Vào học'};
   }
@@ -3685,8 +3685,8 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
         <div><h1>物理 — Vật lý EJU</h1><p>6 học phần trọng tâm từ cơ bản đến luyện đề quá khứ</p></div>
         <div class="eju-physics-filter-row" role="group" aria-label="Lọc học phần">
           <button type="button" class="eju-physics-filter-chip active" data-filter="all" aria-pressed="true" onclick="ejuPhysicsFilterCards38('all')">Tất cả</button>
-          <button type="button" class="eju-physics-filter-chip" data-filter="open" aria-pressed="false" onclick="ejuPhysicsFilterCards38('open')">Đã mở khóa</button>
-          <button type="button" class="eju-physics-filter-chip" data-filter="locked" aria-pressed="false" onclick="ejuPhysicsFilterCards38('locked')">Đang khóa</button>
+          <button type="button" class="eju-physics-filter-chip" data-filter="open" aria-pressed="false" onclick="ejuPhysicsFilterCards38('open')">Đang mở</button>
+          <button type="button" class="eju-physics-filter-chip" data-filter="locked" aria-pressed="false" onclick="ejuPhysicsFilterCards38('locked')">Tạm khóa</button>
         </div>
       </div>`;
 
@@ -3759,7 +3759,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
               <b>${pctText}</b>
             </div>
             <div class="eju-physics-card-status">
-              <span class="eju-physics-status-chip ${lock.locked?'is-locked':'is-open'}">${lock.locked?'⌑':'✓'} ${lock.label}</span>
+              <span class="eju-physics-status-chip ${lock.locked?'is-locked':'is-open'}">${lock.locked?'⏸':'✓'} ${lock.label}</span>
               <span class="eju-physics-card-cta">${lock.cta}</span>
             </div>
           </div>
@@ -6177,16 +6177,16 @@ main#app {
   function makePanel(kind,mode='lesson'){
     const panel=document.createElement('span');panel.className='eju-v23-access-panel';
     if(kind==='free'){
-      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC THỬ MIỄN PHÍ</span>`;
+      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC MIỄN PHÍ</span>`;
     }else if(kind==='granted'){
-      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ ĐÃ CẤP QUYỀN</span>`;
+      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ ĐÃ MỞ KHÓA</span>`;
     }else if(kind==='course'){
       // Admins can inspect and manage locked content; never show them the student registration CTA.
       panel.innerHTML=adminAccess
         ? `<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span>`
-        : `<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta" role="button" tabindex="0" aria-label="Đăng ký khóa học">Đăng ký khóa học →</span>`;
+        : `<span class="eju-v23-access-chip course">🔒 ĐÃ KHÓA</span><span class="eju-v23-access-cta" role="button" tabindex="0" aria-label="Đăng ký khóa học">Đăng ký học →</span>`;
     }else{
-      panel.innerHTML=`<span class="eju-v23-access-chip all">⛔ KHÓA VỚI TẤT CẢ</span>`;
+      panel.innerHTML=`<span class="eju-v23-access-chip all">⏸ ĐANG TẠM KHÓA</span>`;
     }
     panel.setAttribute('aria-label',kind==='free'?'Học thử miễn phí':kind==='granted'?'Đã được cấp quyền học':kind==='course'?'Đã khóa, đăng ký khóa học để mở':'Đã khóa với tất cả');
     if(mode==='chapter'&&kind==='free')panel.innerHTML=`<span class="eju-v23-access-chip overview">XEM DANH SÁCH BÀI HỌC</span>`;
@@ -6260,7 +6260,7 @@ main#app {
     const subject=await readSubject(chapter.subject_id);const kind=await accessKind(subject,chapter,lesson);
     head.querySelector('.eju-v23-lesson-detail-label')?.remove();
     if(kind==='free'||kind==='granted'){
-      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent=kind==='granted'?'✓ ĐÃ CẤP QUYỀN':'✓ HỌC THỬ MIỄN PHÍ';head.prepend(label);
+      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent=kind==='granted'?'✓ ĐÃ MỞ KHÓA':'✓ HỌC MIỄN PHÍ';head.prepend(label);
     }
   }
   let lastV23AccessError='',lastV23AccessErrorAt=0;
@@ -6437,12 +6437,39 @@ main#app {
   const priceTable=c=>`<table class="eju-plan"><thead><tr><th>Gói</th><th data-c="1">1 tháng</th><th data-c="6">6 tháng</th><th data-c="12">1 năm</th><th data-c="z" class="z">Đang theo học<small>gói 1 năm</small></th></tr></thead><tbody>${[1,2,3].map(n=>`<tr data-n="${n}"><th>${PACK[n]}${n===3?'<small>Toán 2 + 2 môn Lý/Hóa/Sinh</small>':''}</th>${MONTHS.map(t=>`<td data-c="${t}">${k(c.p[n][t])}</td>`).join('')}<td data-c="z" class="z">${k(c.zoom[n])}</td></tr>`).join('')}</tbody></table><p class="eju-m-gift">🎁 Gói nào cũng được tặng 3 đề luyện EJU</p>`;
 
   /* ===== Học sinh ===== */
+  async function quickRegister(user,preselectId){
+    try{
+      const all=(await loadSubjects()).filter(s=>kind(s)!=='DE');
+      const cur=String(preselectId||window.__ejuSelectedSubjectId||window.__ejuCurrentDbChapter?.subject_id||'');
+      const subs=all.filter(s=>String(s.id)===cur),list=subs.length?subs:all;
+      const note='Đang theo học · đăng ký miễn phí';
+      for(const s of list){const r=await sb.from('access_requests').insert({user_id:user.id,email:user.email,subject_id:s.id,status:'pending',note});
+        if(r.error){if(r.error.code!=='23505')throw r.error;
+          const u=await sb.from('access_requests').update({status:'pending',note}).eq('user_id',user.id).eq('subject_id',s.id).select('id');
+          if(u.error||!u.data?.length)throw new Error('yêu cầu cũ vẫn còn, bạn nhắn cô nhé');}}
+      notify('Đã gửi đăng ký, chờ cô duyệt.');
+    }catch(err){notify('Chưa gửi được: '+(err?.message||err));}
+  }
+  window.ejuToggleRegTable=async function(btn){
+    if(!isAdm())return;
+    try{
+      const cur=await loadPricing(),cfg={...cur.cfg},show=btn?.dataset.peek?!!cfg.show:!cfg.show;
+      if(!btn?.dataset.peek){cfg.show=show;
+        const row={section_key:'registration-pricing',title:'Học phí',subtitle:'',body:JSON.stringify(cfg),sort_order:0,visible:true,updated_at:new Date().toISOString()};
+        const d=must(cur.row?await sb.from('eju_site_sections').update(row).eq('id',cur.row.id).select('id'):await sb.from('eju_site_sections').insert(row).select('id'));
+        if(!d?.length)throw new Error('kiểm tra quyền Admin');
+        notify(show?'Học sinh sẽ thấy bảng đăng ký.':'Đã ẩn bảng đăng ký.');}
+      if(btn)btn.textContent=show?'👁 Bảng đăng ký: ĐANG HIỆN':'🙈 Bảng đăng ký: ĐANG ẨN';
+    }catch(err){notify('Không đổi được: '+(err.message||err))}
+  };
   async function openRegistration(preselectId){
     close();
     if(isAdm()){return;}
     let user=null;
     try{const r=await sb.auth.getUser();if(r.error)throw r.error;user=r.data?.user||null;}catch(err){notify('Không kiểm tra được tài khoản đăng nhập: '+(err.message||err));return;}
     if(!user){if(typeof showAuth==='function')showAuth();else notify('Vui lòng đăng nhập trước khi đăng ký khóa học.');return;}
+    let on=false;try{on=!!(await loadPricing()).cfg.show}catch(_){}
+    if(!on){await quickRegister(user,preselectId);return;}
     const mess=t=>`https://m.me/quyennguyen042?text=${encodeURIComponent(t)}`;
     let msg=`Cô ơi, em đang theo học với cô và muốn đăng ký học trên web (ưu đãi gói năm). Gmail của em: ${user.email}`;
     const m=frame('Đăng ký khóa học',esc(user.email||''),`<div data-r="mine"></div>
@@ -6528,7 +6555,7 @@ main#app {
       const p={1:{},2:{},3:{}},zoom={};let bad=false;
       m.querySelectorAll('input[data-k]').forEach(i=>{const x=Number(i.value.replace(/\D/g,''));if(!x)bad=true;else if(i.dataset.k==='z')zoom[i.dataset.n]=x;else p[i.dataset.n][i.dataset.k]=x});
       if(bad)return m.say('Vui lòng điền đủ tất cả các ô giá.');
-      const data={section_key:'registration-pricing',title:'Học phí',subtitle:'',body:JSON.stringify({p,zoom}),sort_order:0,visible:true,updated_at:new Date().toISOString()};
+      const data={section_key:'registration-pricing',title:'Học phí',subtitle:'',body:JSON.stringify({p,zoom,show:!!cur.cfg.show}),sort_order:0,visible:true,updated_at:new Date().toISOString()};
       const value={bank:m.q('bank').value.trim().toUpperCase(),account:m.q('account').value.replace(/\s/g,''),owner:ascii(m.q('owner').value).trim().toUpperCase()};
       save.disabled=true;
       try{
@@ -6556,12 +6583,12 @@ main#app {
       const groups=new Map();reqs.filter(r=>r.status==='pending'&&r.email).forEach(r=>{const k=r.email.toLowerCase();(groups.get(k)||groups.set(k,[]).get(k)).push(r)});
       const cards=[...groups].map(([email,rows])=>{
         const note=rows.find(r=>r.note)?.note||'',use=note?rows.filter(r=>r.note===note):rows;
-        const t=Number(note.match(/(\d+) tháng/)?.[1])||1,amount=Number((note.match(/([\d.]+)đ/)?.[1]||'').replace(/\./g,''))||0;
+        const t=Number(note.match(/(\d+) tháng/)?.[1])||0,amount=Number((note.match(/([\d.]+)đ/)?.[1]||'').replace(/\./g,''))||0;
         const ids=[...new Set(use.map(r=>String(r.subject_id)).filter(id=>byId.has(id)))];
         return `<article class="eju-m-card" data-email="${esc(email)}"><b>${esc(email)}</b><p class="eju-m-hint">${esc(note||'Chưa có ghi chú')}</p>
           <div class="eju-m-chips">${ids.map(id=>`<label><input type="checkbox" data-sub="${esc(id)}" checked><span>${esc(sName(byId.get(id)))}</span></label>`).join('')}</div>
-          <div class="eju-m-row"><label>Thời hạn <select>${MONTHS.map(x=>`<option value="${x}" ${x===t?'selected':''}>${x} tháng</option>`).join('')}</select></label></div>
-          <div class="eju-m-row"><button type="button" class="eju-m-btn main" data-act="open">Đã nhận tiền · Mở môn</button><button type="button" class="eju-m-btn" data-act="reject">Bỏ yêu cầu</button></div></article>`}).join('');
+          <div class="eju-m-row"><label>Thời hạn <select>${[0,...MONTHS].map(x=>`<option value="${x}" ${x===t?'selected':''}>${x?x+' tháng':'Không giới hạn'}</option>`).join('')}</select></label></div>
+          <div class="eju-m-row"><button type="button" class="eju-m-btn main" data-act="open">Duyệt · Mở môn</button><button type="button" class="eju-m-btn" data-act="reject">Bỏ yêu cầu</button></div></article>`}).join('');
       const today=new Date(iso(new Date())+'T00:00:00');
       const fbOf=e=>{const n=reqs.find(r=>r.email?.toLowerCase()===e&&r.note)?.note||'';return n.match(/FB: ([^·]+)/)?.[1]?.trim()||n.match(/SĐT: ([^·]+)/)?.[1]?.trim()||''};
       const list=grants.map(g=>({...g,email:String(g.email||'').toLowerCase(),left:g.expires_at?Math.round((new Date(g.expires_at+'T00:00:00')-today)/864e5):null})).sort((a,b)=>(a.left??1e9)-(b.left??1e9));
@@ -6591,15 +6618,15 @@ main#app {
             for(const r of rows)must(await sb.from('access_requests').update({status:'rejected'}).eq('id',r.id));
           }else{
             const months=Number(host.querySelector('select').value);
-            if(!confirm(`Mở ${ids.length} môn cho ${email}, hạn ${months} tháng?`)){b.disabled=false;return}
-            const now=new Date(),start=iso(now),end=iso(addMonths(now,months));
+            if(!confirm(`Mở ${ids.length} môn cho ${email}, ${months?'hạn '+months+' tháng':'không giới hạn thời gian'}?`)){b.disabled=false;return}
+            const now=new Date(),start=iso(now),end=months?iso(addMonths(now,months)):null;
             must(await sb.rpc('admin_add_email',{p_email:email,p_note:'Duyệt đăng ký khóa học'}));
             const uid=rows.find(r=>r.user_id)?.user_id;if(uid)await sb.rpc('eju_admin_set_student_status',{p_user_id:uid,p_status:'active',p_note:''});
             for(const id of ids){
               must(await sb.rpc('eju_admin_set_student_subject_access',{p_email:email,p_subject_id:id,p_status:'active',p_note:'Duyệt đăng ký khóa học'}));
               const old=grants.find(g=>String(g.email).toLowerCase()===email&&String(g.subject_id)===id);
               const last=old?.expires_at&&old.expires_at>start?old.expires_at:null;
-              must(await sb.rpc('eju_admin_set_access_expiry',{p_email:email,p_subject_id:id,p_start:start,p_end:last?iso(addMonths(new Date(last+'T00:00:00'),months)):end}));
+              must(await sb.rpc('eju_admin_set_access_expiry',{p_email:email,p_subject_id:id,p_start:start,p_end:months&&last?iso(addMonths(new Date(last+'T00:00:00'),months)):end}));
             }
             for(const r of rows)must(await sb.from('access_requests').update({status:'approved'}).eq('id',r.id));
           }
@@ -12446,7 +12473,7 @@ function parts(){
   return out.filter(p=>p.row?.visible!==false).sort((a,b)=>a.order-b.order);
 }
 const stateOf=r=>r&&!r.lock_all;
-function cardBase(no,p,data){const open=stateOf(p.row),pct=p.row?prog[p.row.id]??0:0;return `<button class="hx-card" ${data}><span class="hx-head"><i>${no}</i><b>${esc(p.jp)}</b></span><span class="hx-body"><span class="hx-art">${p.icon||''}</span><strong>${esc(p.jp)}</strong><span class="hx-vi">${esc(p.vi)}</span><span class="hx-foot"><span class="hx-bar"><em><u style="width:${pct}%"></u></em>${Math.round(pct)}%</span><span class="hx-act"><span class="hx-pill">${open?'Đã mở khóa':p.row?'Khóa với tất cả':'Đang cập nhật'}</span><span>${open?'Vào học →':p.row?'Khóa':'Xem bài →'}</span></span></span></span></button>`}
+function cardBase(no,p,data){const open=stateOf(p.row),pct=p.row?prog[p.row.id]??0:0;return `<button class="hx-card" data-row="${esc(p.row?.id||'')}" ${data}><span class="hx-head"><i>${no}</i><b>${esc(p.jp)}</b></span><span class="hx-body"><span class="hx-art">${p.icon||''}</span><strong>${esc(p.jp)}</strong><span class="hx-vi">${esc(p.vi)}</span><span class="hx-foot"><span class="hx-bar"><em><u style="width:${pct}%"></u></em>${Math.round(pct)}%</span><span class="hx-act"><span class="hx-pill">${open?'Đã mở khóa':p.row?'Khóa với tất cả':'Đang cập nhật'}</span><span>${open?'Vào học →':p.row?'Khóa':'Xem bài →'}</span></span></span></span></button>`}
 function card(no,p,data){
   const html=cardBase(no,p,data);if(!isAdmin())return html;
   const b=(a,t)=>`<button type="button" data-cxa="${a}" data-id="${esc(p.row?.id||'')}">${t}</button>`;
@@ -12492,7 +12519,7 @@ function overview(){
   const all=parts(),list=all.map((p,i)=>[p,i]).filter(([p])=>filter==='all'||stateOf(p.row)===(filter==='open'));
   const admin=isAdmin()?`<button data-cxa="subject">✎ Sửa môn</button><button data-cxa="add">＋ Thêm chương</button><button data-cx="manage">Quản lý chương ${META[key][2]}</button><button data-cx="seed">${replaced()?'Bổ sung mục mẫu còn thiếu':'Thay nội dung cũ bằng nội dung mới'}</button>`:'';
   app.classList.remove('eju-physics-subject-open','eju-physics-reference-page','eju-subject-selector-home');
-  app.innerHTML=`<div class="hx-wrap"><button class="white back" data-cx="home">← Quay lại Trang chủ</button><div class="hx-title"><div><h1>${META[key][0]}</h1><p>${all.length} phần trọng tâm của đề thi EJU</p></div><div class="cx-bar">${[['all','Tất cả'],['open','Đã mở khóa'],['soon','Đang khóa']].map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k===filter}">${n}</button>`).join('')}${admin}</div></div><div class="cx-grid">${list.map(([p,i])=>card('第'+(i+1)+'編',p,`data-part="${i}"`)).join('')}</div></div>`;scrollTo(0,0);
+  app.innerHTML=`<div class="hx-wrap"><button class="white back" data-cx="home">← Quay lại Trang chủ</button><div class="hx-title"><div><h1>${META[key][0]}</h1><p>${all.length} phần trọng tâm của đề thi EJU</p></div><div class="cx-bar">${[['all','Tất cả'],['open','Đang mở'],['soon','Tạm khóa']].map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k===filter}">${n}</button>`).join('')}${admin}</div></div><div class="cx-grid">${list.map(([p,i])=>card('第'+(i+1)+'編',p,`data-part="${i}"`)).join('')}</div></div>`;scrollTo(0,0);
 }
 /* xem trước khi chương chưa có trên hệ thống: cùng khung trang chương của môn Lý */
 function preview(p){
@@ -12593,7 +12620,7 @@ const names=[...copy.querySelectorAll(':scope>b,:scope>small')].map(e=>e.textCon
 const jp=names.find(t=>ja.test(t))||'',vi=names.find(t=>t!==jp)||jp;
 const rest=[...r.children].filter(c=>!c.classList.contains('sx-card')).map(c=>c.textContent).join(' ');
 const m=rest.match(/(\d+)\s*%/),pct=m?Math.min(100,+m[1]):0;
-const lock=/Khóa với tất cả|Cần đăng nhập|Đang khóa/i.test(rest);
+const lock=/Khóa với tất cả|tạm khóa|Cần đăng nhập|Đang khóa/i.test(rest);
 const art=r.querySelector(':scope>.chapter-illustration>svg')||r.querySelector(':scope>.chapter-illustration>*,:scope>img,:scope>.eju-student-chapter-cover');
 const no=(r.querySelector(':scope>.chapter-number')||{}).textContent||'';
 const sig=[no,vi,jp,pct,lock,art?art.outerHTML.length:0].join('|');
@@ -13731,7 +13758,8 @@ function teacher(){
   const home=hub&&hub.style.display!=='none'&&!app.classList.contains('eju-physics-subject-open');
   if(!isAdmin()||!home){old?.remove();return}
   if(old)return;
-  const d=document.createElement('div');d.className='eju-teacher-entry';d.style.cssText='gap:10px;flex-wrap:wrap';d.innerHTML='<button type="button">📊 Tiến độ học sinh</button><button type="button">🗓 Đăng ký &amp; thời hạn</button><button type="button">💳 Học phí &amp; QR</button>';
+  const d=document.createElement('div');d.className='eju-teacher-entry';d.style.cssText='gap:10px;flex-wrap:wrap';d.innerHTML='<button type="button">📊 Tiến độ học sinh</button><button type="button">🗓 Đăng ký &amp; thời hạn</button><button type="button">💳 Học phí &amp; QR</button><button type="button">Bảng đăng ký</button>';
+  d.children[3].onclick=()=>{delete d.children[3].dataset.peek;window.ejuToggleRegTable(d.children[3])};d.children[3].dataset.peek='1';window.ejuToggleRegTable(d.children[3]);
   d.children[0].onclick=()=>window.showProgress();d.children[1].onclick=()=>window.ejuOpenAccessManager();d.children[2].onclick=()=>window.ejuEditPricing();hub.before(d);
 }
 let wait=0;
@@ -13845,6 +13873,68 @@ document.addEventListener('click',function(e){
 .eju-m-done{margin-top:18px}.eju-m-done .eju-m-choice{margin-top:12px}
 .eju-m-done a{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:14px;background:#1877F2;color:#fff;text-decoration:none}
 .eju-m-done a small{color:#fff}
+</style>
+<script id="eju-v65-js">
+/* Nhãn trạng thái bài: miễn phí / đã mở khóa / đăng ký học / tạm khóa */
+(function(){
+  const app=document.getElementById('app');if(!app)return;
+  const LABEL={free:['✓ Học miễn phí','Vào học →'],open:['✓ Đã mở khóa','Vào học →'],buy:['🔒 Đăng ký học','Mở bài →'],closed:['⏸ Đang tạm khóa','Tạm khóa'],guest:['🔒 Khóa khách','Vào học →']};
+  const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
+  const adm=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
+  let data=null,at=0,who='';const can=new Map();
+  async function load(){
+    const u=(typeof sessionUser!=='undefined'&&sessionUser?.id)||'';
+    if(data&&who===u&&Date.now()-at<20000)return data;
+    const [s,c,l]=await Promise.all(['eju_subjects','eju_chapters','eju_lessons'].map(t=>sb.from(t).select('*')));
+    if(s.error||c.error||l.error)return data;
+    const map=r=>new Map((r.data||[]).map(x=>[String(x.id),x]));
+    can.clear();who=u;at=Date.now();return data={s:map(s),c:map(c),l:map(l)};
+  }
+  async function status(chapterId,lessonId){
+    const l=lessonId?data.l.get(String(lessonId)):null,c=data.c.get(String(chapterId||l?.chapter_id||'')),s=data.s.get(String(c?.subject_id||l?.subject_id||''));
+    if(!c&&!l)return null;
+    const all=[s,c,l].filter(Boolean);
+    if(all.some(x=>x.lock_all))return 'closed';
+    if(!all.some(x=>x.lock_guest))return 'free';
+    if(adm())return 'guest';
+    if(!who)return 'buy';
+    const key=[s?.id,c?.id,l?.id].join('|');
+    if(!can.has(key))can.set(key,sb.rpc('eju_can_read_subject_content',{p_subject_id:s?.id,p_chapter_id:c?.id||null,p_lesson_id:l?.id||null}).then(r=>!r.error&&(r.data===true||r.data==='true')));
+    return (await can.get(key))?'open':'buy';
+  }
+  const put=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
+  function lessonOf(row){
+    const direct=row.dataset.ejuLessonId||(row.getAttribute('onclick')||'').match(/OpenLesson\('([^']+)'/)?.[1];
+    if(direct&&data.l.has(direct))return direct;
+    const names=[...row.querySelectorAll('.chapter-copy b,.chapter-copy small,.sx-jp')].map(e=>norm(e.textContent)).filter(Boolean);
+    const ch=String(window.__ejuCurrentDbChapter?.id||row.closest('[data-eju-chapter-id]')?.dataset.ejuChapterId||'');
+    const hit=[...data.l.values()].filter(x=>names.includes(norm(x.title_jp))&&(!ch||String(x.chapter_id)===ch));
+    return hit.length===1?String(hit[0].id):'';
+  }
+  async function paint(){
+    if(typeof sb==='undefined'||!sb)return;
+    const tiles=[...app.querySelectorAll('.eju-physics-reference-tile,.hx-card[data-row],.chapter-row')];
+    if(!tiles.length||!await load())return;
+    for(const t of tiles){
+      let st=null,pill,cta;
+      if(t.classList.contains('chapter-row')){const id=lessonOf(t);if(id)st=await status(null,id);pill=t.querySelector('.sx-pill');cta=t.querySelector('.sx-cta')}
+      else if(t.classList.contains('hx-card')){if(t.dataset.row)st=await status(t.dataset.row);pill=t.querySelector('.hx-pill');cta=pill?.nextElementSibling}
+      else{pill=t.querySelector('.eju-physics-status-chip');cta=t.querySelector('.eju-physics-card-cta');
+        st=t.dataset.ejuPhysicsPast==='true'?(t.dataset.ejuLockFilter==='locked'?'closed':'free'):await status(t.dataset.ejuChapterId)}
+      if(!st)continue;
+      put(pill,LABEL[st][0]);put(cta,LABEL[st][1]);if(t.dataset.ejuState!==st)t.dataset.ejuState=st;
+    }
+  }
+  let timer=0,busy=false;
+  const run=()=>{clearTimeout(timer);timer=setTimeout(async()=>{if(busy)return run();busy=true;try{await paint()}catch(e){console.warn(e)}busy=false},80)};
+  new MutationObserver(run).observe(app,{childList:true,subtree:true,characterData:true});run();
+})();
+</script>
+<style id="eju-v65">
+.eju-m .eju-m-mess,.eju-m-done a{background:#172F28!important;color:#F3ECDC!important}
+.eju-m-done a small{color:#C9A25B!important}
+.eju-m .eju-m-mess:hover,.eju-m-done a:hover{background:#24443a!important}
+[data-eju-state=buy] .eju-physics-status-chip,[data-eju-state=buy] .sx-pill,[data-eju-state=buy] .hx-pill{background:#C9A25B!important;border-color:#C9A25B!important;color:#172F28!important}
 </style>
 </body>
 </html>

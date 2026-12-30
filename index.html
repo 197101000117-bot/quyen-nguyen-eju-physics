@@ -7858,42 +7858,31 @@ main#app {
   };
 
   function renderProgressGuestDemo38(root,reason='guest'){
-    const message=reason==='no-subject'
-      ? 'Tài khoản đã đăng nhập nhưng chưa có môn học được Admin cấp quyền. Đây là bản xem thử để bạn biết trang tiến độ sẽ hoạt động như thế nào.'
-      : 'Đăng nhập và đăng ký môn học để theo dõi tiến độ thật của bạn. Trong lúc này, bạn có thể xem thử các tính năng bằng số liệu minh họa bên dưới.';
-    const samples=[
-      {name:'Toán học',pct:47,done:'27/57 bài',color:'#3478e5',chapters:'7 chương'},
-      {name:'Vật lý',pct:56,done:'9/16 bài',color:'#e17a16',chapters:'5 chương'},
-      {name:'Hóa học',pct:50,done:'7/14 bài',color:'#269b75',chapters:'7 chương'}
-    ];
+    const units={},subjects=[];
+    [['toan','Toán học','Toán',6,[3,0,6,0,3,3,3]],['ly','Vật lý','Vật lý',2,[1,1,0,1,1]],['hoa','Hóa học','Hóa',2,[1,2,1,0,1,1,0]]].forEach(([key,name,short,size,done])=>{
+      const id='demo-'+key;
+      subjects.push({id,slug:key,name_vi:name});
+      units[id]=done.map((d,i)=>({id:id+'-'+i,subject_id:id,title_vi:short+' EJU (minh họa)',
+        metrics:{assessable:true,doneItems:d,totalItems:size,pct:Math.round(d/size*100)},
+        lessons:Array.from({length:size},(_,j)=>({id:id+'-'+i+'-'+j,title_vi:'Bài học mẫu '+(j+1),metrics:{assessable:true,doneItems:j<d?1:0,totalItems:1,pct:j<d?100:0}}))}));
+    });
+    const data={subjects,displayUnitsBySubject:units,progress:[],review:[],wrong:[],lessons:[]};
+    studentProgressDataV311=data;
+    const first=units['demo-toan'][0];
+    selectedProgressChapterV311=window.__ejuProgressSelectedChapter38=first.id;
+    const all=subjects.flatMap(x=>units[x.id].flatMap(u=>u.lessons));
+    const done=all.filter(l=>l.metrics.pct===100).length,pct=Math.round(done/all.length*100);
+    const why=reason==='no-subject'?'Đây là số liệu giả lập. Tài khoản của bạn chưa được cấp quyền môn học nào.':'Đây là số liệu giả lập. Đăng nhập để xem số liệu chính xác của bản thân.';
     root.innerHTML=`<button class="white back" onclick="goHome()">Trang chủ</button>
-      <section class="eju-progress-demo-hero">
-        <div class="eju-progress-demo-kicker">BẢN XEM THỬ · SỐ LIỆU GIẢ LẬP</div>
-        <h1>Tiến độ học tập</h1>
-        <p>${message}</p>
-        <div class="eju-progress-demo-note">Các tỷ lệ bên dưới chỉ minh họa giao diện, không phải kết quả học tập của tài khoản này.</div>
-        <div class="eju-progress-demo-subjects">${samples.map(s=>`
-          <article class="eju-progress-demo-subject" style="--demo-color:${s.color}">
-            <div class="eju-progress-demo-ring" style="background:conic-gradient(${s.color} 0 ${s.pct}%,#e6ecef ${s.pct}% 100%)">
-              <div><b>${s.pct}%</b><small>${s.name}</small></div>
-            </div>
-            <strong>${s.name}</strong><span>${s.done}</span><small>${s.chapters}</small>
-          </article>`).join('')}</div>
-      </section>
-      <section class="eju-progress-demo-features">
-        <h2>Khi có môn được cấp quyền, bạn sẽ xem được</h2>
-        <div class="eju-progress-demo-feature-grid">
-          <article><b>Tiến độ theo môn và chương</b><p>Phần trăm hoàn thành cập nhật từ các bài đã học.</p></article>
-          <article><b>Bài học và nội dung đã hoàn thành</b><p>Nhìn nhanh những bài đã học và phần còn thiếu.</p></article>
-          <article><b>Kiến thức cần ôn</b><p>Chỉ liệt kê từ vựng, công thức hoặc câu dịch bạn đã đánh dấu cần ôn.</p></article>
-          <article><b>Bài tập làm sai</b><p>Tập hợp câu sai để mở lại đúng bài và luyện tập.</p></article>
-        </div>
-        <div class="eju-progress-demo-actions">
-          <button type="button" class="primary" onclick="showAuth()">Đăng nhập / Đăng ký</button>
-          <button type="button" class="secondary" onclick="ejuScrollToSubjects()">Xem các môn học</button>
-        </div>
-      </section>`;
+      <div class="eju-v317-page-head eju-demo-head"><h1>Tiến độ học tập</h1><p>Kích vào từng cung tròn môn học bên dưới để xem chi tiết <b>Phần hoàn thành</b> và <b>Phần cần ôn</b>.</p>
+        <div class="eju-demo-note"><span>${why}</span>${reason==='guest'?'<button type="button" onclick="showAuth()">Đăng nhập</button>':''}</div></div>
+      <section class="eju-v317-overview" style="--p:${pct}%"><div class="px-row"><b>TỔNG HOÀN THÀNH<small>${done}/${all.length} bài · số liệu giả lập</small></b><strong>${pct}%</strong></div><div class="px-track"><span style="width:${pct}%"></span></div></section>
+      <section class="eju-v311-rings-grid eju-demo-grid">${subjects.map((x,i)=>renderSubjectRingCard38(x,i,first.id,data)).join('')}</section>
+      <div id="eju-v311-selected-chapter">${renderSelectedChapterPanel38(first,data)}</div>`;
   }
+  document.addEventListener('click',e=>{
+    if(document.querySelector('.eju-demo-note')&&e.target.closest('.eju-v313-lesson-score button')){e.preventDefault();e.stopPropagation();showAuth();}
+  },true);
   async function showStudentProgress38(){
     const root=document.getElementById('app');setNavActive('');
     root.innerHTML=`<button class="white back" onclick="goHome()">Trang chủ</button><div class="hero eju-v317-page-head"><h1>Tiến độ học tập</h1></div><div class="eju-v311-loading">Đang kiểm tra tài khoản và tổng hợp tiến độ…</div>`;
@@ -12445,6 +12434,31 @@ html body #app#app#app#app .eju-v317-chapter-head{display:flex!important;justify
 html body #app#app#app#app .eju-v317-chapter-head h2{font:700 22px/1.35 'Playfair Display','Noto Serif JP',serif!important;color:#172F28!important;margin:0!important}
 html body #app#app#app#app .px-jp{font:700 15px/1.5 'Noto Serif JP',serif;color:#5b6f66;margin:4px 0 0}
 html body #app#app#app#app .eju-v317-chapter-head>strong{background:#172F28;color:#F3ECDC!important;border-radius:99px;padding:7px 18px;font-size:14px!important;white-space:nowrap}
+</style>
+<style id="eju-v48-compact">
+html body #app#app#app#app .hx-hero,html body #app#app#app#app .sx-banner,html body #app#app#app#app .chapter-head.sx-hero,html body #app#app#app#app .cx-hero,html body #app#app#app#app .chapter-head-with-image{min-height:0!important;padding:20px 36px!important;margin-bottom:18px!important}
+html body #app#app#app#app .hx-hero h1,html body #app#app#app#app .sx-banner h1,html body #app#app#app#app .sx-hero h1,html body #app#app#app#app .cx-hero h1,html body #app#app#app#app .chapter-head-with-image h1{font-size:clamp(26px,3.2vw,34px)!important;line-height:1.3!important;margin:2px 0!important}
+html body #app#app#app#app .hx-hero p,html body #app#app#app#app .sx-banner p,html body #app#app#app#app .sx-hero p{font-size:15px!important;margin:4px 0 8px!important}
+html body #app#app#app#app .sx-banner .sx-tag,html body #app#app#app#app .hx-hero .hx-pill{padding:4px 12px!important;font-size:11px!important}
+html body #app#app#app#app .hx-hero>.hx-art,html body #app#app#app#app .sx-hero>.sx-hicon,html body #app#app#app#app .sx-banner .sx-hicon{width:140px!important;height:108px!important}
+html body #app#app#app#app .eju-subject-banner,html body #app#app#app#app .eju-subject-banner img{aspect-ratio:auto!important;height:170px!important;min-height:0!important}
+html body #app#app#app#app .sx-banner,html body #app#app#app#app .chapter-head.sx-hero,html body #app#app#app#app .chapter-list,html body #app#app#app#app .hx-wrap .cx-grid{box-sizing:border-box;width:100%;max-width:1088px!important;margin-left:auto!important;margin-right:auto!important}
+html body #app#app#app#app .chapter-list,html body #app#app#app#app .hx-wrap .cx-grid,html body #app#app#app#app .hx-wrap .cx-grid:has([data-part]){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:24px!important}
+html body #app#app#app#app .hx-card,html body #app#app#app#app .chapter-row.sx{min-height:360px!important}
+@media(max-width:1000px){html body #app#app#app#app .chapter-list,html body #app#app#app#app .hx-wrap .cx-grid,html body #app#app#app#app .hx-wrap .cx-grid:has([data-part]){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){html body #app#app#app#app .chapter-list,html body #app#app#app#app .hx-wrap .cx-grid,html body #app#app#app#app .hx-wrap .cx-grid:has([data-part]){grid-template-columns:1fr!important}html body #app#app#app#app .hx-hero,html body #app#app#app#app .sx-banner,html body #app#app#app#app .chapter-head.sx-hero{padding:16px 20px!important}html body #app#app#app#app .hx-hero>.hx-art,html body #app#app#app#app .sx-hero>.sx-hicon,html body #app#app#app#app .sx-banner .sx-hicon{display:none!important}}
+html body #app#app#app#app .eju-demo-note{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;padding:10px 14px;border:1px solid #c9a25b;border-radius:10px;background:#c9a25b26;color:#F3ECDC;font-weight:700;font-size:14px}
+html body #app#app#app#app .eju-demo-note button{background:#C9A25B;color:#132E28;border:0;border-radius:99px;padding:6px 16px;font-weight:700;cursor:pointer}
+html body #app#app#app#app .eju-demo-grid [data-k=toan] .eju-v314-ring-fill{stroke:#172F28!important}
+html body #app#app#app#app .eju-demo-grid [data-k=ly] .eju-v314-ring-fill{stroke:#C9A25B!important}
+html body #app#app#app#app .eju-demo-grid [data-k=hoa] .eju-v314-ring-fill{stroke:#3F6250!important}
+html body #app#app#app#app .eju-demo-grid .eju-v314-ring-track{stroke:#F1EAD8!important}
+html body #app#app#app#app .eju-demo-grid .eju-v314-arc-label{display:none}
+html body #app#app#app#app .eju39-hero .eju-v317-overview::after{display:none!important}
+html body #app#app#app#app .eju-demo-grid .eju-v311-ring-wrap{position:relative!important;display:block!important;left:0!important;right:0!important;transform:none!important;padding:0!important;margin:36px auto!important;width:240px!important;height:240px!important}
+html body #app#app#app#app .eju-demo-grid .eju-v311-ring-wrap>svg{display:block!important;margin:0!important;position:static!important;transform:none!important;width:240px!important;height:240px!important;max-width:none!important;max-height:none!important}
+html body #app#app#app#app .eju-demo-grid .eju-v311-ring-center{position:absolute!important;top:0!important;left:0!important;width:240px!important;height:240px!important;margin:0!important;padding:0!important;transform:none!important;box-sizing:border-box;display:flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;text-align:center;pointer-events:none}
+html body #app#app#app#app .eju-demo-grid .eju-v311-ring-center>*{margin-left:0!important;margin-right:0!important}
 </style>
 </body>
 </html>

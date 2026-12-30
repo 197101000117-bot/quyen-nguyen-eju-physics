@@ -13497,5 +13497,64 @@ function run(){
 }
 new MutationObserver(run).observe(app,{childList:true,subtree:true});run();setTimeout(run,1500)})();
 </script>
+<style id="eju-v60">
+/* thanh ôn tập: một hàng, cùng màu xám, rê chuột vàng nhạt */
+html body #app#app#app#app#app#app .mb-bar .vrow.vrow{display:flex!important;flex-wrap:nowrap;width:100%;flex:1 0 100%;gap:12px;overflow:visible}
+html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn{flex:1 1 0!important;width:auto!important;min-width:0!important;height:auto!important;min-height:54px!important;margin:0!important;padding:8px 10px!important;white-space:normal!important;line-height:1.3;background:#f7f6f2!important;border:1px solid #d9ddd8!important;border-radius:14px!important;color:#172F28!important;cursor:pointer}
+html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn *{color:#172F28!important}
+html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn:hover,html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn:focus-visible{background:#f3ecdc!important;border-color:#c9a25b!important}
+html body #app#app#app#app#app#app .mb-bar .vrow>button.hidden,html body #app#app#app#app#app#app .mb-bar .vrow:empty{display:none!important}
+html body #app#app#app#app#app#app .mb-bar>:not(.vrow):not(:has(button)):empty{display:none!important}
+@media(max-width:760px){html body #app#app#app#app#app#app .mb-bar .vrow.vrow{flex-wrap:wrap}html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn{flex:1 1 46%!important}}
+html body #app#app#app#app#app#app .mb-bar.mb-bar.mb-bar{min-height:0!important;align-content:center}
+html body #app#app#app#app#app#app .mb-bar .eju-study-status>b{display:block!important;visibility:visible!important;opacity:1!important;color:#172F28!important;-webkit-text-fill-color:#172F28!important;font-size:15px!important;text-indent:0!important}
+/* thẻ chương: hàng lẻ nằm giữa */
+html body #app#app#app#app#app#app .sx-center.sx-center{display:flex!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center!important;width:100%!important;max-width:1290px!important;margin-inline:auto!important;align-items:stretch;gap:30px!important}
+html body #app#app#app#app#app#app .sx-center.sx-center>.chapter-row,html body #app#app#app#app#app#app .sx-center.sx-center>.hx-card,html body #app#app#app#app#app#app .sx-center.sx-center>.cx-card{flex:0 1 300px!important;width:300px!important;max-width:100%!important;margin:0!important}
+html body #app#app#app#app#app#app img.sx-broken{display:none!important}
+html body #app#app#app#app#app#app .sx-fallback{display:block;width:96px;height:80px;margin:auto}
+.sx-fallback>svg{width:100%;height:100%}
+.sx-teacher{cursor:pointer}
+.sx-teacher.sx-float{position:fixed;right:16px;bottom:16px;z-index:9999;width:auto;background:#172F28;color:#F3ECDC;border:0;border-radius:99px;padding:12px 18px;font-weight:800;box-shadow:0 4px 14px #0003}
+</style>
+<script id="eju-v60-script">
+(function(){const app=document.getElementById('app');if(!app)return;
+const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
+const wrap=b=>'<svg viewBox="0 0 120 88" fill="none" stroke="#F3ECDC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+b+'</svg>';
+const GEN={chem:wrap('<path d="M50 14h20M54 14v22L36 70q-3 8 6 8h36q9 0 6-8L66 36V14"/><path d="M45 56h30" stroke="#C9A25B"/>'),
+ math:wrap('<path d="M22 72h80M30 80V12"/><path d="M34 66Q60 66 68 40T96 16" stroke="#C9A25B"/>'),
+ other:wrap('<path d="M24 22q20-8 36 4 16-12 36-4v46q-20-6-36 6-16-12-36-6z"/><path d="M60 28v44" stroke="#C9A25B"/>')};
+function artFor(img){
+ const host=img.closest('.chapter-row,.hx-card,.cx-card,.chapter-head,.mb,button,article')||img.parentElement;
+ const names=[img.alt,...[...host.querySelectorAll('b,small,h1,h2,strong,.sx-jp,.sx-sub,.sx-vi')].map(e=>e.textContent)].map(norm).filter(Boolean);
+ for(const n of names){if(window.ejuExtraArt&&window.ejuExtraArt[n])return window.ejuExtraArt[n]}
+ for(const p of window.ejuMath2Parts||[]){for(const c of [p,...(p.chapters||[])])if(names.includes(norm(c.jp))||names.includes(norm(c.vi)))return c.icon||p.icon}
+ const t=(window.sxSubject||'')+(app.querySelector('.sx-subject,.mb')?.textContent||'')+names.join('');
+ return /化学|Hóa|物質/i.test(t)?GEN.chem:/数学|Toán|関数|方程式|積分/i.test(t)?GEN.math:GEN.other}
+function fix(img){
+ if(!img.isConnected||img.dataset.sxFixed)return;
+ if(!img.matches('.chapter-illustration img,.sx-art img,img.sx-art,.chapter-head-image,.eju-student-chapter-cover img,img.module-image,.eju-subject-banner img'))return;
+ img.dataset.sxFixed=1;
+ const d=document.createElement('span');d.className='sx-fallback';d.innerHTML=artFor(img);
+ const box=img.closest('.chapter-illustration,.sx-art,.eju-student-chapter-cover');
+ if(box)img.replaceWith(d);else{img.classList.add('sx-broken');img.after(d)}}
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')fix(e.target)},true);
+function bars(){app.querySelectorAll('.mb-bar').forEach(bar=>{
+ let row=bar.querySelector('.vrow');const loose=[...bar.querySelectorAll('button')].filter(b=>!b.closest('.vrow')&&!b.matches('.eju-open-table-editor,.spk'));
+ if(!loose.length)return;
+ if(!row){row=document.createElement('div');row.className='vrow';bar.append(row)}
+ loose.forEach(b=>{b.classList.add("vbtn");row.append(b)});[...bar.children].forEach(c=>{if(c!==row&&!c.textContent.trim()&&!c.querySelector("button,img,input"))c.style.setProperty("display","none","important")})})}
+function center(){app.querySelectorAll('.chapter-row,.hx-card,.cx-card').forEach(c=>{const p=c.parentElement;if(p&&!p.classList.contains('sx-center'))p.classList.add('sx-center')})}
+const teacher=document.createElement('button');teacher.type='button';teacher.textContent='Tiến độ học sinh';teacher.onclick=()=>window.ejuShowProgressV38&&window.ejuShowProgressV38();
+function link(){
+ const on=typeof adminAccess!=='undefined'&&!!adminAccess;
+ if(!on){if(teacher.isConnected)teacher.remove();return}
+ const nav=document.getElementById('navProgress');
+ if(nav&&nav.offsetParent){if(nav.textContent.trim()!=='Tiến độ học sinh'){teacher.className='eju-top-nav-link sx-teacher';if(nav.nextSibling!==teacher)nav.after(teacher)}else if(teacher.isConnected)teacher.remove()}
+ else{teacher.className='sx-teacher sx-float';if(teacher.parentElement!==document.body)document.body.append(teacher)}}
+let wait=0;function run(){wait=0;bars();center();link();app.querySelectorAll('img').forEach(i=>{if(i.complete&&!i.naturalWidth&&i.getAttribute('src')!==null)fix(i)})}
+new MutationObserver(()=>{if(!wait)wait=requestAnimationFrame(run)}).observe(app,{childList:true,subtree:true});
+setInterval(link,1500);run()})();
+</script>
 </body>
 </html>

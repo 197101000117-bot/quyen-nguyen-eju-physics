@@ -13498,63 +13498,75 @@ function run(){
 new MutationObserver(run).observe(app,{childList:true,subtree:true});run();setTimeout(run,1500)})();
 </script>
 <style id="eju-v60">
-/* thanh ôn tập: một hàng, cùng màu xám, rê chuột vàng nhạt */
-html body #app#app#app#app#app#app .mb-bar .vrow.vrow{display:flex!important;flex-wrap:nowrap;width:100%;flex:1 0 100%;gap:12px;overflow:visible}
-html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn{flex:1 1 0!important;width:auto!important;min-width:0!important;height:auto!important;min-height:54px!important;margin:0!important;padding:8px 10px!important;white-space:normal!important;line-height:1.3;background:#f7f6f2!important;border:1px solid #d9ddd8!important;border-radius:14px!important;color:#172F28!important;cursor:pointer}
-html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn *{color:#172F28!important}
-html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn:hover,html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn:focus-visible{background:#f3ecdc!important;border-color:#c9a25b!important}
-html body #app#app#app#app#app#app .mb-bar .vrow>button.hidden,html body #app#app#app#app#app#app .mb-bar .vrow:empty{display:none!important}
-html body #app#app#app#app#app#app .mb-bar>:not(.vrow):not(:has(button)):empty{display:none!important}
-@media(max-width:760px){html body #app#app#app#app#app#app .mb-bar .vrow.vrow{flex-wrap:wrap}html body #app#app#app#app#app#app .mb-bar .vrow>button.vbtn{flex:1 1 46%!important}}
-html body #app#app#app#app#app#app .mb-bar.mb-bar.mb-bar{min-height:0!important;align-content:center}
-html body #app#app#app#app#app#app .mb-bar .eju-study-status>b{display:block!important;visibility:visible!important;opacity:1!important;color:#172F28!important;-webkit-text-fill-color:#172F28!important;font-size:15px!important;text-indent:0!important}
-/* thẻ chương: hàng lẻ nằm giữa */
-html body #app#app#app#app#app#app .sx-center.sx-center{display:flex!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center!important;width:100%!important;max-width:1290px!important;margin-inline:auto!important;align-items:stretch;gap:30px!important}
-html body #app#app#app#app#app#app .sx-center.sx-center>.chapter-row,html body #app#app#app#app#app#app .sx-center.sx-center>.hx-card,html body #app#app#app#app#app#app .sx-center.sx-center>.cx-card{flex:0 1 300px!important;width:300px!important;max-width:100%!important;margin:0!important}
-html body #app#app#app#app#app#app img.sx-broken{display:none!important}
-html body #app#app#app#app#app#app .sx-fallback{display:block;width:96px;height:80px;margin:auto}
-.sx-fallback>svg{width:100%;height:100%}
-.sx-teacher{cursor:pointer}
-.sx-teacher.sx-float{position:fixed;right:16px;bottom:16px;z-index:9999;width:auto;background:#172F28;color:#F3ECDC;border:0;border-radius:99px;padding:12px 18px;font-weight:800;box-shadow:0 4px 14px #0003}
+/* 1-2. Thanh nút: một hàng, cùng màu xám, rê chuột vàng nhạt */
+html body #app#app#app#app#app#app .mb-bar.mb-bar{align-items:center;gap:10px!important}
+html body #app#app#app#app#app#app .mb-bar .eju-study-status>:is(b,span,small),html body #app#app#app#app#app#app .mb-bar>:is(b,small){display:block!important;order:-1!important;flex:0 0 100%!important;width:100%!important}
+html body #app#app#app#app#app#app .mb-bar button:not(.hidden){flex:1 1 0!important;min-width:170px!important;width:auto!important;height:54px!important;margin:0!important;padding:8px 12px!important;line-height:1.25!important;white-space:normal!important;border:1px solid #d9ddd8!important;border-radius:14px!important;background:#eeefec!important;color:#172F28!important;box-shadow:none!important;transition:background .15s,border-color .15s}
+html body #app#app#app#app#app#app .mb-bar button:not(.hidden) *{color:#172F28!important}
+html body #app#app#app#app#app#app .mb-bar button:not(.hidden):is(:hover,:focus-visible){background:#f7ecc9!important;border-color:#c9a25b!important}
+html body #app#app#app#app#app#app .mb-bar button:not(.hidden):is(.active,[aria-pressed="true"]){border-color:#c9a25b!important;border-width:2px!important}
+@media(max-width:600px){html body #app#app#app#app#app#app .mb-bar button:not(.hidden){flex:1 1 100%!important}}
+html body #app#app#app#app#app#app .mb-bar.mb-bar>.small{display:none!important}
+html body #app#app#app#app#app#app .mb-bar.mb-bar.mb-bar .eju-study-status>b{color:#172F28!important;-webkit-text-fill-color:#172F28!important;opacity:1!important;visibility:visible!important;font-size:15px!important;text-align:left}
+/* 4. Hàng thiếu ô thì dồn vào giữa */
+html body #app#app#app#app#app#app .chapter-list.chapter-list,html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid,html body #app#app#app#app#app#app .eju-student-chapter-grid,html body #app#app#app#app#app#app .m2-grid{display:flex!important;flex-flow:row wrap!important;justify-content:center!important;align-items:stretch!important}
+html body #app#app#app#app#app#app .chapter-list>*{flex:0 0 calc((100% - 72px)/4)!important;min-width:0;margin:0!important;box-sizing:border-box}
+html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid>*{flex:0 0 calc((100% - 44px)/3)!important;min-width:0;box-sizing:border-box}
+html body #app#app#app#app#app#app .eju-student-chapter-grid>*{flex:0 0 calc((100% - 40px)/3)!important;min-width:0;box-sizing:border-box}
+html body #app#app#app#app#app#app .m2-grid>*{flex:0 1 420px!important;min-width:0;box-sizing:border-box}
+html body #app#app#app#app#app#app .cx-item>.hx-card{height:100%;width:100%}
+html body #app#app#app#app#app#app .chapter-list>.card{flex-basis:100%!important}
+@media(max-width:1000px){html body #app#app#app#app#app#app .chapter-list>*,html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid>*,html body #app#app#app#app#app#app .eju-student-chapter-grid>*{flex-basis:calc((100% - 24px)/2)!important}}
+@media(max-width:600px){html body #app#app#app#app#app#app .chapter-list>*,html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid>*,html body #app#app#app#app#app#app .eju-student-chapter-grid>*,html body #app#app#app#app#app#app .m2-grid>*{flex-basis:100%!important}}
+/* 3. Ảnh thay thế */
+html body #app#app#app#app#app#app .eju-fallback-art{display:grid;place-items:center;width:100%;height:100%;min-height:60px;font-size:38px}
+html body #app#app#app#app#app#app .eju-fallback-art>svg{width:100%;height:100%;max-width:120px;max-height:80px}
+/* Nút quản trị trên thẻ bài: hiện khi rê chuột */
+html body #app#app#app#app#app#app .chapter-row.sx>.eju-chipbar{display:flex!important;position:absolute;z-index:20;top:66px;left:6px;right:6px;gap:5px;justify-content:center;flex-wrap:wrap;background:none!important;padding:0!important;opacity:0;transition:opacity .15s}
+html body #app#app#app#app#app#app .chapter-row.sx:is(:hover,:focus-within)>.eju-chipbar{opacity:1}
+@media(hover:none){html body #app#app#app#app#app#app .chapter-row.sx>.eju-chipbar{opacity:1}}
+html body #app#app#app#app#app#app .chapter-row.sx>.eju-chipbar>span{position:static!important;display:inline-flex!important;align-items:center;min-height:0;margin:0!important;padding:5px 8px!important;border-radius:8px!important;background:#fff!important;border:1px solid #d9ddd8!important;color:#172F28!important;font:700 11px 'Be Vietnam Pro',sans-serif!important;box-shadow:0 2px 6px #0003!important;transform:none!important;cursor:pointer;white-space:nowrap}
+html body #app#app#app#app#app#app .chapter-row.sx>.eju-chipbar>span:hover{background:#f7ecc9!important;border-color:#c9a25b!important}
+html body #app#app#app#app#app#app .chapter-row.sx.eju-has-copy-lesson-actions{padding:0!important;overflow:hidden!important}
+/* 5. Lối vào tiến độ học sinh */
+html body #app#app#app#app#app#app .eju-teacher-entry{display:flex;justify-content:center;margin:16px auto}
+html body #app#app#app#app#app#app .eju-teacher-entry button{padding:14px 26px;border-radius:14px;border:1px solid #d9ddd8;background:#eeefec;color:#172F28;font:700 16px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+html body #app#app#app#app#app#app .eju-teacher-entry button:hover{background:#f7ecc9;border-color:#c9a25b}
 </style>
-<script id="eju-v60-script">
+<script id="eju-v60-js">
 (function(){const app=document.getElementById('app');if(!app)return;
 const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
-const wrap=b=>'<svg viewBox="0 0 120 88" fill="none" stroke="#F3ECDC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+b+'</svg>';
-const GEN={chem:wrap('<path d="M50 14h20M54 14v22L36 70q-3 8 6 8h36q9 0 6-8L66 36V14"/><path d="M45 56h30" stroke="#C9A25B"/>'),
- math:wrap('<path d="M22 72h80M30 80V12"/><path d="M34 66Q60 66 68 40T96 16" stroke="#C9A25B"/>'),
- other:wrap('<path d="M24 22q20-8 36 4 16-12 36-4v46q-20-6-36 6-16-12-36-6z"/><path d="M60 28v44" stroke="#C9A25B"/>')};
-function artFor(img){
- const host=img.closest('.chapter-row,.hx-card,.cx-card,.chapter-head,.mb,button,article')||img.parentElement;
- const names=[img.alt,...[...host.querySelectorAll('b,small,h1,h2,strong,.sx-jp,.sx-sub,.sx-vi')].map(e=>e.textContent)].map(norm).filter(Boolean);
- for(const n of names){if(window.ejuExtraArt&&window.ejuExtraArt[n])return window.ejuExtraArt[n]}
- for(const p of window.ejuMath2Parts||[]){for(const c of [p,...(p.chapters||[])])if(names.includes(norm(c.jp))||names.includes(norm(c.vi)))return c.icon||p.icon}
- const t=(window.sxSubject||'')+(app.querySelector('.sx-subject,.mb')?.textContent||'')+names.join('');
- return /化学|Hóa|物質/i.test(t)?GEN.chem:/数学|Toán|関数|方程式|積分/i.test(t)?GEN.math:GEN.other}
+/* ảnh hỏng -> hình vẽ có sẵn theo tên bài */
 function fix(img){
- if(!img.isConnected||img.dataset.sxFixed)return;
- if(!img.matches('.chapter-illustration img,.sx-art img,img.sx-art,.chapter-head-image,.eju-student-chapter-cover img,img.module-image,.eju-subject-banner img'))return;
- img.dataset.sxFixed=1;
- const d=document.createElement('span');d.className='sx-fallback';d.innerHTML=artFor(img);
- const box=img.closest('.chapter-illustration,.sx-art,.eju-student-chapter-cover');
- if(box)img.replaceWith(d);else{img.classList.add('sx-broken');img.after(d)}}
-document.addEventListener('error',e=>{if(e.target.tagName==='IMG')fix(e.target)},true);
-function bars(){app.querySelectorAll('.mb-bar').forEach(bar=>{
- let row=bar.querySelector('.vrow');const loose=[...bar.querySelectorAll('button')].filter(b=>!b.closest('.vrow')&&!b.matches('.eju-open-table-editor,.spk'));
- if(!loose.length)return;
- if(!row){row=document.createElement('div');row.className='vrow';bar.append(row)}
- loose.forEach(b=>{b.classList.add("vbtn");row.append(b)});[...bar.children].forEach(c=>{if(c!==row&&!c.textContent.trim()&&!c.querySelector("button,img,input"))c.style.setProperty("display","none","important")})})}
-function center(){app.querySelectorAll('.chapter-row,.hx-card,.cx-card').forEach(c=>{const p=c.parentElement;if(p&&!p.classList.contains('sx-center'))p.classList.add('sx-center')})}
-const teacher=document.createElement('button');teacher.type='button';teacher.textContent='Tiến độ học sinh';teacher.onclick=()=>window.ejuShowProgressV38&&window.ejuShowProgressV38();
-function link(){
- const on=typeof adminAccess!=='undefined'&&!!adminAccess;
- if(!on){if(teacher.isConnected)teacher.remove();return}
- const nav=document.getElementById('navProgress');
- if(nav&&nav.offsetParent){if(nav.textContent.trim()!=='Tiến độ học sinh'){teacher.className='eju-top-nav-link sx-teacher';if(nav.nextSibling!==teacher)nav.after(teacher)}else if(teacher.isConnected)teacher.remove()}
- else{teacher.className='sx-teacher sx-float';if(teacher.parentElement!==document.body)document.body.append(teacher)}}
-let wait=0;function run(){wait=0;bars();center();link();app.querySelectorAll('img').forEach(i=>{if(i.complete&&!i.naturalWidth&&i.getAttribute('src')!==null)fix(i)})}
-new MutationObserver(()=>{if(!wait)wait=requestAnimationFrame(run)}).observe(app,{childList:true,subtree:true});
-setInterval(link,1500);run()})();
+  if(!img.isConnected||!app.contains(img)||img.dataset.ejuBad)return;img.dataset.ejuBad=1;
+  const host=img.closest('.chapter-row,.hx-card,.eju-student-chapter,.chapter-module-card,.chapter-head,section')||img.parentElement;
+  const names=[img.alt,...[...host.querySelectorAll('.chapter-copy b,.chapter-copy small,.sx-jp,.sx-sub,h1,h2,p,b,small')].map(e=>e.textContent)];
+  const art=names.map(n=>(window.ejuExtraArt||{})[norm(n)]).find(a=>a&&String(a).trim().startsWith('<svg'));
+  const box=document.createElement('span');box.className='eju-fallback-art';box.setAttribute('role','img');box.setAttribute('aria-label',img.alt||'');box.innerHTML=art||'📘';img.replaceWith(box);
+}
+document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG')fix(e.target)},true);
+function chips(){
+  app.querySelectorAll('.chapter-row.sx').forEach(r=>{const c=[...r.children].filter(x=>/eju-inline-(edit|record-delete|copy-lesson)-chip/.test(x.className));if(!c.length)return;
+    let bar=r.querySelector(':scope>.eju-chipbar');if(!bar){bar=document.createElement('span');bar.className='eju-chipbar eju-inline-bar';bar.addEventListener('click',e=>e.stopPropagation());r.append(bar)}
+    c.forEach(x=>{const same=[...bar.children].some(y=>y.className===x.className);if(same)x.remove();else bar.append(x)})});
+}
+const isAdmin=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
+function teacher(){
+  const nav=document.getElementById('navProgress'),label=isAdmin()?'Tiến độ học sinh':'Tiến độ học tập';
+  if(nav&&nav.textContent!==label)nav.textContent=label;
+  const hub=app.querySelector('#ejuSubjectHub'),old=app.querySelector('.eju-teacher-entry');
+  const home=hub&&hub.style.display!=='none'&&!app.classList.contains('eju-physics-subject-open');
+  if(!isAdmin()||!home){old?.remove();return}
+  if(old)return;
+  const d=document.createElement('div');d.className='eju-teacher-entry';d.innerHTML='<button type="button">📊 Tiến độ học sinh (giáo viên xem)</button>';
+  d.firstChild.onclick=()=>window.showProgress();hub.before(d);
+}
+let wait=0;
+function run(){wait=0;chips();teacher();app.querySelectorAll('img').forEach(i=>{if(i.complete&&i.getAttribute('src')&&!i.naturalWidth)fix(i)})}
+const later=()=>{if(!wait)wait=setTimeout(run,60)};
+new MutationObserver(later).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+setInterval(teacher,1500);run();
+})();
 </script>
 </body>
 </html>

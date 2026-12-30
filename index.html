@@ -11707,7 +11707,7 @@ html body #app#app#app#app .eju-v327-card-jp{font-size:clamp(25px,2.6vw,36px)!im
 <script id="eju-v41-art">
 (function(){const app=document.getElementById('app');if(!app)return;const M=[["2024–2025年度", "document"], ["2020–2023年度", "document"], ["気体の内部エネルギー", "piston"], ["物体の運動と加速度", "car"], ["円運動と万有引力", "orbit"], ["エネルギーの利用", "solar"], ["電磁誘導と電磁波", "tower"], ["原子力エネルギー", "fission"], ["気体分子の運動", "gasCylinder"], ["いろいろな波", "wave"], ["エネルギー", "roller"], ["電場と電位", "charge"], ["電流と磁場", "coil"], ["原子の構造", "lattice"], ["力と運動", "inclined"], ["直流回路", "circuit"], ["原子核", "nucleus"], ["音波", "sound"], ["光波", "prism"], ["電子", "electron"], ["熱", "heatBlock"]];
 const clean=t=>t.replace(/\s/g,'').replace(/^\d+章/,'');
-function fill(P){app.querySelectorAll('.chapter-row').forEach(r=>{let box=r.querySelector('.chapter-illustration');if(box&&box.querySelector('svg,img'))return;
+function fill(P){app.querySelectorAll('.chapter-row').forEach(r=>{let box=r.querySelector('.chapter-illustration');if(box&&box.querySelector('svg'))return;
 const texts=[...r.querySelectorAll('.chapter-copy b,.chapter-copy small')].map(e=>clean(e.textContent));
 const hit=M.find(([jp])=>texts.some(t=>t===clean(jp)||(jp.length>3&&t.includes(clean(jp)))));if(!hit||!P[hit[1]])return;
 if(!box){box=document.createElement('div');box.className='chapter-illustration';r.appendChild(box)}box.innerHTML=P[hit[1]]})}
@@ -12277,6 +12277,51 @@ const ja=/[\u3040-\u30ff\u4e00-\u9fff]/;
 function tag(){app.querySelectorAll('.chapter-row .chapter-copy,.cx-card>span').forEach(w=>{const els=[...w.querySelectorAll(':scope>b,:scope>small')];if(els.length<2)return;
 els.forEach(e=>{const c=ja.test(e.textContent)?'v-jp':'v-vi';if(!e.classList.contains(c))e.classList.add(c)})})}
 new MutationObserver(tag).observe(app,{childList:true,subtree:true});tag()})();
+</script>
+<style id="eju-v43-style">
+html body #app#app#app#app .chapter-row.sx{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;padding:0!important;min-height:330px!important;height:auto!important;overflow:hidden!important;border-radius:16px!important;text-align:center}
+html body #app#app#app#app .chapter-row.sx::before{display:none!important}
+html body #app#app#app#app .chapter-row.sx>:not(.sx-card):not([class*=eju-inline]):not([class*=admin]){display:none!important}
+html body #app#app#app#app .chapter-row.sx .sx-card{display:flex;flex-direction:column;flex:1;width:100%;background:transparent!important;padding:0!important;margin:0!important;border-radius:0!important}
+html body #app#app#app#app .chapter-row.sx .sx-head{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;background:#132E28;text-align:left}
+html body #app#app#app#app .chapter-row.sx .sx-no{flex:0 0 32px;height:32px;border-radius:50%;background:#C9A25B;color:#132E28;display:grid;place-items:center;font-size:12px;font-weight:700}
+html body #app#app#app#app .chapter-row.sx .sx-vi{color:#F3ECDC;font-size:16px;font-weight:600;line-height:1.35}
+html body #app#app#app#app .chapter-row.sx .sx-body{display:flex;flex-direction:column;flex:1;align-items:center;padding:24px}
+html body #app#app#app#app .chapter-row.sx .sx-art{width:112px;height:88px;display:grid;place-items:center}
+html body #app#app#app#app .chapter-row.sx .sx-art>*{width:100%;height:100%;object-fit:contain}
+html body #app#app#app#app .chapter-row.sx .sx-jp{margin:16px 0;color:#F3ECDC;font:700 22px/1.35 'Noto Serif JP',serif;text-align:center}
+html body #app#app#app#app .chapter-row.sx .sx-foot{margin-top:auto;width:100%;border-top:1px solid #f3ecdc26;padding-top:12px;color:#F3ECDC;font-size:12px;font-weight:700}
+html body #app#app#app#app .chapter-row.sx .sx-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+html body #app#app#app#app .chapter-row.sx .sx-track{flex:1;height:6px;border-radius:9px;background:#f3ecdc40;overflow:hidden}
+html body #app#app#app#app .chapter-row.sx .sx-track>i{display:block;height:100%;background:#C9A25B}
+html body #app#app#app#app .chapter-row.sx .sx-act{display:flex;justify-content:space-between;align-items:center}
+html body #app#app#app#app .chapter-row.sx .sx-pill{border:1px solid #f3ecdc59;background:#f3ecdc26;border-radius:99px;padding:4px 10px;font-size:11px}
+html body #app#app#app#app .chapter-row.sx .sx-cta{color:#C9A25B}
+</style>
+<script id="eju-v43-cards">
+(function(){const app=document.getElementById('app');if(!app)return;
+const el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t!=null)e.textContent=t;return e};
+const ja=/[\u3040-\u30ff\u4e00-\u9fff]/;
+function build(r){
+const copy=r.querySelector(':scope>.chapter-copy');if(!copy)return;
+const names=[...copy.querySelectorAll(':scope>b,:scope>small')].map(e=>e.textContent.trim()).filter(Boolean);
+const jp=names.find(t=>ja.test(t))||'',vi=names.find(t=>t!==jp)||jp;
+const rest=[...r.children].filter(c=>!c.classList.contains('sx-card')).map(c=>c.textContent).join(' ');
+const m=rest.match(/(\d+)\s*%/),pct=m?Math.min(100,+m[1]):0;
+const lock=/Khóa với tất cả|Cần đăng nhập|Đang khóa/i.test(rest);
+const art=r.querySelector(':scope>.chapter-illustration>svg')||r.querySelector(':scope>.chapter-illustration>*,:scope>img,:scope>.eju-student-chapter-cover');
+const no=(r.querySelector(':scope>.chapter-number')||{}).textContent||'';
+const sig=[no,vi,jp,pct,lock,art?art.outerHTML.length:0].join('|');
+if(r.dataset.sx===sig&&r.querySelector(':scope>.sx-card'))return;
+r.dataset.sx=sig;r.querySelector(':scope>.sx-card')?.remove();r.classList.add('sx');
+const card=el('sx-card'),head=el('sx-head'),body=el('sx-body'),pic=el('sx-art'),foot=el('sx-foot'),bar=el('sx-bar'),track=el('sx-track'),fill=document.createElement('i'),act=el('sx-act');
+head.append(el('sx-no',no.trim()),el('sx-vi',vi));
+if(art)pic.append(art.cloneNode(true));
+fill.style.width=pct+'%';track.append(fill);bar.append(track,el('sx-num',pct+'%'));
+act.append(el('sx-pill',lock?'Khóa với tất cả':'Đã mở khóa'),el('sx-cta',lock?'Khóa':'Vào học →'));
+foot.append(bar,act);body.append(pic,el('sx-jp',jp),foot);card.append(head,body);r.append(card)}
+let wait=0;const run=()=>{wait=0;app.querySelectorAll('.chapter-row').forEach(build)};
+new MutationObserver(()=>{if(!wait)wait=requestAnimationFrame(run)}).observe(app,{childList:true,subtree:true,characterData:true});run()})();
 </script>
 </body>
 </html>

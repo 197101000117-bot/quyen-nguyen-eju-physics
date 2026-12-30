@@ -13246,5 +13246,143 @@ document.addEventListener('click',e=>{
 });
 })();
 </script>
+
+<!-- EJU V51.1: Restore real Admin controls and unify non-Physics subject UI with Physics -->
+<style id="eju-v51-1-admin-controls-visible">
+/* The controls below are created by the existing Supabase-backed Admin handlers.
+   Earlier overrides hid them; restore visibility without replacing their actions. */
+#app .eju-inline-edit-chip,
+#app .eju-inline-record-delete-chip,
+#app .eju-inline-copy-lesson-chip,
+#app .eju-portal-admin-tools,
+#app .eju-portal-chip,
+#app .eju-open-table-editor,
+#app .eju-admin-create-bar,
+#app .eju-inline-admin-bar {
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+#app .eju-inline-admin-bar{
+  display:flex!important;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;padding:9px 13px;margin:8px 0 12px;border:1px solid #c9a45c66;
+  border-radius:12px;background:#f5f1e5;color:#18352d;font-size:12px;font-weight:600;
+}
+#app .eju-admin-create-bar{display:flex!important;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+#app .eju-admin-create-bar button,
+#app .eju-open-table-editor{
+  display:inline-flex!important;align-items:center;justify-content:center;min-height:34px;
+  padding:7px 12px!important;border:1px solid #c9a45c!important;border-radius:999px!important;
+  background:#17372e!important;color:#f8f3e3!important;font-size:12px!important;font-weight:700!important;
+  box-shadow:0 3px 9px #132e2820!important;cursor:pointer!important;
+}
+#app .eju-inline-edit-anchor{position:relative!important}
+#app .eju-inline-edit-chip{
+  position:absolute!important;z-index:30!important;top:8px!important;right:8px!important;
+  align-items:center!important;justify-content:center!important;min-height:30px!important;
+  padding:5px 10px!important;border:1px solid #d8e4e0!important;border-radius:999px!important;
+  background:#fff!important;color:#17372e!important;box-shadow:0 3px 10px #102c2426!important;
+  font-size:11px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;
+  cursor:pointer!important;
+}
+#app .eju-inline-record-delete-chip{
+  position:absolute!important;z-index:31!important;top:43px!important;right:8px!important;
+  align-items:center!important;justify-content:center!important;min-height:28px!important;
+  padding:4px 9px!important;border:1px solid #efc1bd!important;border-radius:999px!important;
+  background:#fff!important;color:#a52822!important;box-shadow:0 3px 9px #102c241c!important;
+  font-size:10px!important;font-weight:700!important;white-space:nowrap!important;cursor:pointer!important;
+}
+#app .eju-inline-copy-lesson-chip{
+  position:absolute!important;z-index:31!important;top:77px!important;right:8px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:28px!important;padding:4px 9px!important;border:1px solid #d6e3dc!important;
+  border-radius:999px!important;background:#fff!important;color:#315d4d!important;
+  box-shadow:0 3px 9px #102c241c!important;font-size:10px!important;font-weight:700!important;
+  white-space:nowrap!important;cursor:pointer!important;
+}
+#app .eju-portal-admin-tools{
+  position:absolute!important;z-index:40!important;top:8px!important;right:8px!important;
+  align-items:center!important;justify-content:flex-end!important;gap:5px!important;flex-wrap:wrap!important;
+  max-width:calc(100% - 16px)!important;pointer-events:auto!important;
+}
+#app .eju-portal-chip{
+  align-items:center!important;justify-content:center!important;min-height:27px!important;
+  padding:4px 9px!important;border:1px solid #d5e4dc!important;border-radius:999px!important;
+  background:#fff!important;color:#17372e!important;font-size:10px!important;font-weight:700!important;
+  line-height:1.2!important;white-space:nowrap!important;cursor:pointer!important;
+  box-shadow:0 2px 8px #102c2420!important;
+}
+#app .eju-portal-chip.danger{color:#a52822!important;border-color:#efc1bd!important}
+#app .eju-portal-chip.restore{color:#17372e!important;border-color:#c9a45c!important}
+#app .eju-student-chapter,#app .chapter-row,#app .chapter-module-card{position:relative!important}
+#app .eju-inline-edit-chip:hover,#app .eju-inline-record-delete-chip:hover,
+#app .eju-inline-copy-lesson-chip:hover,#app .eju-portal-chip:hover{transform:translateY(-1px)!important}
+@media(max-width:760px){
+ #app .eju-inline-edit-chip{top:6px!important;right:6px!important;font-size:9px!important;padding:4px 7px!important}
+ #app .eju-inline-record-delete-chip{top:39px!important;right:6px!important;font-size:9px!important;padding:4px 7px!important}
+ #app .eju-inline-copy-lesson-chip{top:71px!important;right:6px!important;font-size:9px!important;padding:4px 7px!important}
+ #app .eju-portal-admin-tools{top:6px!important;right:6px!important;gap:4px!important}
+ #app .eju-portal-chip{font-size:9px!important;padding:4px 7px!important}
+}
+</style>
+<style id="eju-v51-1-subject-ui-match-physics">
+/* Shared visual language: forest green, warm ivory and muted gold. */
+:root{
+ --eju-v51-green:#17372e;--eju-v51-green-2:#315d4d;--eju-v51-gold:#c9a45c;
+ --eju-v51-ivory:#f8f3e3;--eju-v51-page:#f0f6f2;
+}
+body{background:var(--eju-v51-page)!important}
+#app .hero{
+ border:1px solid #d9e4dc!important;border-radius:18px!important;
+ background:linear-gradient(135deg,#f8faf7,#edf4ef)!important;
+ box-shadow:0 5px 18px #17372e0a!important;
+}
+#app .eju-student-chapter{
+ border:1px solid #315d4d!important;border-radius:17px!important;overflow:hidden!important;
+ background:#315d4d!important;color:var(--eju-v51-ivory)!important;
+ box-shadow:0 7px 18px #17372e18!important;
+}
+#app .eju-student-chapter:before{
+ background-color:#315d4d!important;
+}
+#app .eju-student-chapter b,
+#app .eju-student-chapter strong{color:var(--eju-v51-ivory)!important}
+#app .eju-student-chapter .eju-student-chapter-cover,
+#app .eju-student-chapter .eju-student-chapter-icon{
+ background-color:#315d4d!important;
+}
+#app .chapter-head,
+#app .chapter-head-with-image{
+ background-color:#17372e!important;
+ background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px)!important;
+ background-size:24px 24px!important;border-radius:18px!important;
+ color:var(--eju-v51-ivory)!important;border:0!important;
+}
+#app .chapter-head h1,#app .chapter-head-with-image h1{color:var(--eju-v51-ivory)!important}
+#app .chapter-head p,#app .chapter-head .small,
+#app .chapter-head-with-image p,#app .chapter-head-with-image .small{color:var(--eju-v51-gold)!important}
+#app .chapter-list>.chapter-row,
+#app .eju-student-lesson-list>.chapter-row{
+ background:#315d4d!important;color:var(--eju-v51-ivory)!important;
+ border:1px solid #456f5e!important;border-radius:17px!important;
+ box-shadow:0 6px 16px #17372e16!important;
+}
+#app .chapter-list>.chapter-row .chapter-copy b,
+#app .chapter-list>.chapter-row .chapter-copy small,
+#app .eju-student-lesson-list>.chapter-row .chapter-copy b,
+#app .eju-student-lesson-list>.chapter-row .chapter-copy small{color:var(--eju-v51-ivory)!important}
+#app .chapter-module-card{
+ border:1px solid #dce6df!important;border-radius:17px!important;
+ box-shadow:0 6px 16px #17372e12!important;
+}
+#app .chapter-module-card .module-action,
+#app .primary{background:#17372e!important;color:#f8f3e3!important}
+#app .secondary{color:#17372e!important;border-color:#c9a45c!important}
+#app .eju-student-chapter .eju-inline-edit-chip{top:8px!important;right:8px!important}
+#app .eju-student-chapter .eju-inline-record-delete-chip{top:43px!important;right:8px!important}
+#app .eju-student-chapter .eju-inline-copy-lesson-chip{top:77px!important;right:8px!important}
+</style>
+
 </body>
 </html>

@@ -12250,7 +12250,7 @@ let subjectId,key='chem',rows=[],filter='all',seq=0;const known={};
 const isAdmin=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
 const ver=()=>key==='math2'?'v3':'v2';
 const prefix=i=>`${ver()}-${key}-${i+1}-`;
-const replaced=()=>rows.some(r=>String(r.slug||'').startsWith(`${ver()}-${key}-`));
+const replaced=()=>rows.some(r=>String(r.slug||'').startsWith(`${ver()}-${key}-`)||(key==='math2'&&String(r.slug||'').startsWith('v52-m2-')));
 let prog={};
 function parts(){
   const used=new Set();
@@ -12262,8 +12262,8 @@ function parts(){
 const stateOf=r=>r&&!r.lock_all;
 function cardBase(no,p,data){const open=stateOf(p.row),pct=p.row?prog[p.row.id]??0:0;return `<button class="hx-card" ${data}><span class="hx-head"><i>${no}</i><b>${esc(p.jp)}</b></span><span class="hx-body"><span class="hx-art">${p.icon||''}</span><strong>${esc(p.jp)}</strong><span class="hx-vi">${esc(p.vi)}</span><span class="hx-foot"><span class="hx-bar"><em><u style="width:${pct}%"></u></em>${Math.round(pct)}%</span><span class="hx-act"><span class="hx-pill">${open?'Đã mở khóa':p.row?'Khóa với tất cả':'Đang cập nhật'}</span><span>${open?'Vào học →':p.row?'Khóa':'Xem bài →'}</span></span></span></span></button>`}
 function card(no,p,data){
-  const html=cardBase(no,p,data);if(!isAdmin()||!p.row)return html;
-  const b=(a,t)=>`<button type="button" data-cxa="${a}" data-id="${esc(p.row.id)}">${t}</button>`;
+  const html=cardBase(no,p,data);if(!isAdmin())return html;
+  const b=(a,t)=>`<button type="button" data-cxa="${a}" data-id="${esc(p.row?.id||'')}">${t}</button>`;
   return `<div class="cx-item">${html}<div class="cx-tools">${b('edit','✎ Sửa chương')}${b('del','⌫ Xóa chương')}${b('copy','⧉ Sao chép chương')}</div></div>`;
 }
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -12297,7 +12297,7 @@ async function chapterAction(act,id){
 }
 app.addEventListener('click',async e=>{
   const b=e.target.closest('[data-cxa]');if(!b||!isAdmin()||busy)return;e.stopPropagation();busy=true;
-  try{await chapterAction(b.dataset.cxa,b.dataset.id)}catch(err){console.error(err);alert('Không thực hiện được: '+(err.message||err))}
+  try{if(!b.dataset.id&&b.dataset.cxa!=='add')await seed();else await chapterAction(b.dataset.cxa,b.dataset.id)}catch(err){console.error(err);alert('Không thực hiện được: '+(err.message||err))}
   finally{busy=false;try{if(await load()&&app.querySelector('.hx-wrap'))overview()}catch(err){console.warn(err)}}
 });
 function overview(){
@@ -12349,7 +12349,9 @@ async function seed(){
   }catch(e){console.error(e);alert('Chưa cập nhật được nội dung: '+(e.message||e))}
 }
 async function open(id,k){
-  subjectId=id;key=known[id]=k;filter='all';rows=[];prog={};window.__ejuSelectedSubjectId=id;overview();
+  subjectId=id;key=known[id]=k;filter='all';rows=[];prog={};window.__ejuSelectedSubjectId=id;
+  if(k==='math2'&&window.ejuMath2Parts){D.math2=window.ejuMath2Parts;D.math2.forEach((p,i)=>{window.ejuExtra[norm(p.jp)]={label:META[k][1],no:i+1,vi:p.vi,jp:p.jp,icon:p.icon};p.chapters.forEach(c=>window.ejuExtraArt[norm(c.jp)]=c.icon||p.icon)})}
+  overview();
   try{if(!await load())return;try{const all=await window.ejuGetPublicHomeProgressCards38?.();const me=(all||[]).find(x=>String(x.id)===String(id));(me?.chapters||[]).forEach(c=>{if(c.pct!=null)prog[c.id]=+c.pct})}catch(_){}
     if(app.querySelector('.hx-wrap'))overview()}catch(e){console.warn('EJU '+k+':',e)}
 }
@@ -12363,7 +12365,7 @@ window.ejuOpenStudentSubject=async function(id,...a){
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-cx],[data-filter],[data-part]');if(!b||!b.closest('#app')||!app.querySelector('.hx-wrap,[data-cx="list"]'))return;const d=b.dataset;
   if(d.cx==='home')goHome();else if(d.cx==='list')overview();else if(d.cx==='manage')original(subjectId);else if(d.cx==='seed')seed();
-  else if(d.filter){filter=d.filter;overview()}else if(d.part){const p=parts()[+d.part];if(p?.row)window.ejuStudentOpenChapter(p.row.id);else if(p)preview(p)}
+  else if(d.filter){filter=d.filter;overview()}else if(d.part){const p=parts()[+d.part];if(p?.row)window.ejuStudentOpenChapter(p.row.id);else if(p){if(isAdmin())seed();else preview(p)}}
 });
 })();
 </script>
@@ -13035,6 +13037,7 @@ function wrapSvg(inner) {
                 ];
 
                 
+window.ejuMath2Parts=MATH2_PARTS;
 const PREFIX='v52-m2-';
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
@@ -13240,26 +13243,6 @@ async function open(id,partId){
   window.__ejuSelectedSubjectId=String(id);window.__ejuCurrentDbChapter=window.__ejuCurrentDbLesson=null;
   if(await load()){render();scrollTo(0,0)}
 }
-const prevSubject=window.ejuOpenStudentSubject;S.manage=prevSubject;
-window.ejuOpenStudentSubject=async function(id,...a){
-  try{
-    const s=await subjectOf(id);
-    if(isMath2(s)){
-      if(!sessionUser){showLocked();return}
-      if(!isAdmin()){const r=await sb.rpc('eju_can_view_subject_overview',{p_subject_id:id});if(r.error||!(r.data===true||r.data==='true')||s.lock_all){showLocked();return}window.__ejuSubjectAccessGranted=true}
-      return await open(id);
-    }
-  }catch(e){console.error(e);notice('Không tải được Toán 2: '+(e.message||e));return}
-  return prevSubject?.call(this,id,...a);
-};
-const prevChapter=window.ejuStudentOpenChapter;
-window.ejuStudentOpenChapter=async function(id,...a){
-  try{
-    const r=await sb.from('eju_chapters').select('id,subject_id').eq('id',id).maybeSingle();
-    if(!S.templated&&r.data&&isMath2(await subjectOf(r.data.subject_id))){if(!sessionUser){showLocked();return}return await open(r.data.subject_id,r.data.id)}
-  }catch(e){console.error(e)}
-  return prevChapter?.call(this,id,...a);
-};
 
 /* ---------- bảng công thức / từ vựng: thêm ↑ ↓ và sao chép dòng ---------- */
 function rowTools(){
@@ -13290,6 +13273,15 @@ html body #app#app#app#app#app :is(.cx-grid,.m2-grid){display:grid;grid-template
 html body #app#app#app#app#app .cx-item{position:relative;display:grid}
 html body #app#app#app#app#app .cx-tools{position:absolute;top:92px;right:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
 html body #app .cx-tools button{background:#fff;color:#1d3329;border:1px solid #d5ddd8;border-radius:8px;padding:5px 9px;font:700 12px inherit;cursor:pointer}
+</style>
+<style id="eju-v54-layout">
+html body #app#app#app#app#app .hx-wrap{max-width:1383px;margin:0 auto;width:100%}
+html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f6f5;padding:44px 75px}
+html body #app#app#app#app#app .cx-tools{opacity:0;pointer-events:none;transition:opacity .15s}
+html body #app#app#app#app#app .cx-item:is(:hover,:focus-within) .cx-tools{opacity:1;pointer-events:auto}
+@media(hover:none){html body #app#app#app#app#app .cx-tools{opacity:1;pointer-events:auto}}
+@media(max-width:1100px){html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px}}
+@media(max-width:700px){html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:1fr;padding:12px}}
 </style>
 </body>
 </html>

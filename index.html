@@ -7490,7 +7490,7 @@ main#app {
     }).join('');
   }
   const progressRingColors38=['#2563eb','#ea580c','#059669','#7c3aed','#0891b2','#db2777','#65a30d','#b45309'];
-  function progressSubjectColor38(subject,index){
+  function progressSubjectColor38(subject,index){const _n=String(arguments[0]?.name_vi||'')+String(arguments[0]?.name_jp||'');if(/Toán|数学/i.test(_n))return '#172E28';if(/Lý|物理/i.test(_n))return '#C4A055';if(/Hóa|化学/i.test(_n))return '#3F6250';
     const slug=String(subject.slug||'').toLowerCase();
     if(slug.includes('math')||slug.includes('toan'))return '#2563eb';
     if(slug.includes('physics')||slug.includes('vat-ly')||slug==='ly')return '#ea580c';
@@ -12345,7 +12345,7 @@ html body #app#app#app#app .hx-bar em{flex:1;height:6px;background:#f3ecdc40;bor
 html body #app#app#app#app .hx-bar u{display:block;height:100%;background:#C9A25B}
 html body #app#app#app#app .hx-act{display:flex;justify-content:space-between;align-items:center}
 html body #app#app#app#app .hx-pill{display:inline-block;border:1px solid #f3ecdc59;background:#f3ecdc1f;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700;color:#F3ECDC}
-html body #app#app#app#app .hx-hero,html body #app#app#app#app .chapter-head.sx-hero,html body #app#app#app#app .eju39-hero.sx-hero{display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;min-height:250px;padding:36px 46px!important;border-radius:18px!important;background:#172F28 linear-gradient(#f3ecdc0a 1px,transparent 1px) 0 0/24px 24px!important;color:#F3ECDC!important;margin:16px 0 24px!important}
+html body #app#app#app#app .hx-hero,html body #app#app#app#app .chapter-head.sx-hero{display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;min-height:250px;padding:36px 46px!important;border-radius:18px!important;background:#172F28 linear-gradient(#f3ecdc0a 1px,transparent 1px) 0 0/24px 24px!important;color:#F3ECDC!important;margin:16px 0 24px!important}
 html body #app#app#app#app .hx-hero h1,html body #app#app#app#app .sx-hero h1{font:700 46px/1.3 'Noto Serif JP',serif!important;color:#F3ECDC!important;margin:4px 0!important}
 html body #app#app#app#app .hx-hero p,html body #app#app#app#app .sx-hero p{font-size:18px!important;font-weight:700!important;color:#C9A25B!important;text-transform:uppercase;margin:10px 0 0!important}
 html body #app#app#app#app .hx-hero>.hx-art,html body #app#app#app#app .sx-hero>.sx-hicon{width:200px;height:150px;margin-left:auto;display:block}
@@ -12360,7 +12360,7 @@ const old=window.ejuOpenStudentSubject;
 if(old)window.ejuOpenStudentSubject=function(...a){window.sxSubject='';return old.apply(this,a)};
 function run(){
  const h=app.querySelector('.eju-physics-subject-heading h1');if(h)window.sxSubject=h.textContent.trim();
- const head=app.querySelector('.chapter-head,.eju39-hero');if(!head)return;
+ const head=app.querySelector('.chapter-head');if(!head)return;
  if(!head.classList.contains('sx-hero'))head.classList.add('sx-hero');
  const jp=head.querySelector('h1')?.textContent.trim()||'';
  const key=PARTS[jp]||ICON[jp];
@@ -12373,6 +12373,46 @@ function run(){
  let bar=app.querySelector('.sx-subject');
  if(!bar){bar=document.createElement('div');bar.className='hx-subject sx-subject';bar.innerHTML='<h2></h2>';app.prepend(bar)}
  const t=bar.firstChild;if(t.textContent!==title)t.textContent=title}
+new MutationObserver(run).observe(app,{childList:true,subtree:true});run()})();
+</script>
+<style id="eju-v45-style">
+html body #app#app#app#app .sx-banner{background-color:#172F28!important;background-image:linear-gradient(to right,rgba(243,236,220,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(243,236,220,.055) 1px,transparent 1px),radial-gradient(circle at 96% 0,rgba(201,162,91,.2),transparent 30%),radial-gradient(circle at 4% 100%,rgba(90,140,110,.25),transparent 32%)!important;background-size:24px 24px,24px 24px,100% 100%,100% 100%!important;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:300px;padding:40px 50px;border-radius:20px;margin:16px 0 26px;box-shadow:0 18px 34px -18px #132e2880}
+html body #app#app#app#app .sx-banner h1{font:700 50px/1.3 'Noto Serif JP',serif;color:#F3ECDC!important;margin:0}
+html body #app#app#app#app .sx-banner p{font:700 20px/1.4 sans-serif;color:#C9A25B!important;text-transform:uppercase;letter-spacing:.5px;margin:6px 0 20px}
+html body #app#app#app#app .sx-banner .sx-tag{display:inline-block;border:1px solid #c9a25b80;background:#f3ecdc1a;color:#F3ECDC;border-radius:99px;padding:7px 16px;font-size:13px;font-weight:700}
+html body #app#app#app#app .sx-banner .sx-hicon{width:220px;height:170px;flex:none}
+html body #app#app#app#app .sx-gone{display:none!important}
+html body #app#app#app#app .eju39-hero{background-color:#172F28!important;background-image:linear-gradient(to right,rgba(243,236,220,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(243,236,220,.055) 1px,transparent 1px),radial-gradient(circle at 96% 0,rgba(201,162,91,.2),transparent 30%),radial-gradient(circle at 4% 100%,rgba(90,140,110,.25),transparent 32%)!important;background-size:24px 24px,24px 24px,100% 100%,100% 100%!important;display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:24px;padding:40px!important;border-radius:20px!important}
+html body #app#app#app#app .eju39-hero .eju-v317-page-head{flex:1 1 360px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html body #app#app#app#app .eju39-hero .eju-v317-page-head::before{content:'● THEO DÕI LỘ TRÌNH EJU';display:inline-block;border:1px solid #c9a25b66;background:#f3ecdc14;border-radius:99px;padding:6px 14px;color:#C9A25B;font-size:12px;font-weight:700}
+html body #app#app#app#app .eju39-hero h1,html body #app#app#app#app .eju39-hero h2{font:700 40px/1.3 'Playfair Display','Noto Serif JP',serif!important;color:#F3ECDC!important;margin:10px 0!important}
+html body #app#app#app#app .eju39-hero .eju-v317-overview{flex:0 1 320px;background:#3b6251b0!important;border:1px solid #f3ecdc26!important;padding:22px!important;margin:0!important}
+html body #app#app#app#app .eju-v311-rings-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))!important;gap:30px!important}
+html body #app#app#app#app .eju-v311-subject-card{padding:0!important;overflow:hidden;border-radius:18px!important;background:#fff!important;cursor:pointer}
+html body #app#app#app#app .eju-v311-subject-card .eju39-cardhead{display:flex!important;justify-content:flex-start;align-items:center;gap:12px;width:100%;min-height:80px;background:#172F28!important;padding:14px 24px!important}
+html body #app#app#app#app .eju-v311-subject-card .eju39-cardhead::before{content:'∑';display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#C9A25B;color:#172F28!important}
+html body #app#app#app#app .eju-v311-subject-card[data-k=ly] .eju39-cardhead::before{content:'⚛'}
+html body #app#app#app#app .eju-v311-subject-card[data-k=hoa] .eju39-cardhead::before{content:'⚗'}
+html body #app#app#app#app .eju-v311-subject-card .eju39-cardhead::after{content:attr(data-jp);margin-left:auto;border:1px solid #c9a25b66;border-radius:99px;padding:3px 12px;font-size:12px;color:#C9A25B}
+html body #app#app#app#app .eju-v311-subject-card .eju-v311-ring-wrap{margin:36px auto!important;max-width:240px}
+html body #app#app#app#app .eju-v311-ring-center small{font-size:0!important}
+html body #app#app#app#app .eju-v311-ring-center small::after{content:'HOÀN THÀNH';font-size:13px;font-weight:700;color:#3F6250}
+html body #app#app#app#app .eju-v311-ring-center strong{font:700 46px 'Playfair Display',serif!important;color:#172F28!important}
+</style>
+<script id="eju-v45">
+(function(){const app=document.getElementById('app');if(!app)return;
+const PARTS=['物体の運動','熱とエネルギー','波','電気と磁気','原子と原子核'],K=['pendulum','heat','wave','coil','atom'];
+const ja=/[\u3040-\u30ff\u4e00-\u9fff]/;
+function run(){
+app.querySelectorAll('.eju-v311-subject-card .eju39-cardhead:not([data-jp])').forEach(h=>{const t=h.textContent;const k=/Lý|物理/i.test(t)?['ly','物理']:/Hóa|化学/i.test(t)?['hoa','化学']:/Toán|数学/i.test(t)?['toan','数学']:['',''];h.dataset.jp=k[1]||'EJU';h.parentElement.dataset.k=k[0]});
+const head=app.querySelector('.chapter-head');if(!head||head.classList.contains('sx-gone'))return;
+const all=[...head.querySelectorAll('h1,h2,p')].map(e=>e.textContent.trim());
+const jp=all.find(t=>ja.test(t)&&PARTS.some(p=>t.includes(p)));if(!jp)return;
+const i=PARTS.findIndex(p=>jp.includes(p)),vi=all.find(t=>t&&!ja.test(t))||'';
+const b=document.createElement('section');b.className='sx-banner';
+b.innerHTML='<div><h1></h1><p></p><span class="sx-tag">VẬT LÝ EJU • 第'+(i+1)+'編</span></div><span class="sx-hicon">'+((window.sxP||{})[K[i]]||'')+'</span>';
+b.querySelector('h1').textContent=PARTS[i];b.querySelector('p').textContent=vi;
+head.before(b);if(!head.querySelector('button,input'))head.classList.add('sx-gone')}
 new MutationObserver(run).observe(app,{childList:true,subtree:true});run()})();
 </script>
 </body>

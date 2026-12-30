@@ -2630,6 +2630,7 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
     for(const row of source){
       const p=row.payload||{};
       const term=normalizeTerm(p.japanese||row.title);
+      if(window.ejuIsAuxVocab?.(row)){aux.push(row);continue;}
       const marker=[p.vocab_group,p.group,p.group_name,p.category,p.deck,p.set_name,p.collection,p.section,p.item_group].filter(Boolean).join(' ').toLowerCase();
       if(/aux|supplement|support|problem|question|translation|ho tro|bo tro|補助|問題文|読解|dịch đề/.test(marker)){
         aux.push(row); continue;
@@ -2668,8 +2669,27 @@ body.eju-resizing-column{cursor:col-resize!important;user-select:none!important;
   };
   window.renderCh1CmsVocabGroups=function(){renderCh1CmsVocabGroups(window.__ejuCh1CmsVocabSource||[])};
 
+  const vocabPlain=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+  const isAuxVocab=row=>{const p=row?.payload||{};const mark=vocabPlain([p.notes,p.note,p.vocab_group,p.group,p.category].filter(Boolean).join(' '));return /bo tro|dich de|\baux\b|\u88dc\u52a9|\u554f\u984c\u6587/.test(mark.normalize('NFC'))||/^(tu (vung )?)?bo tro/.test(vocabPlain(p.explanation))};
+  window.ejuIsAuxVocab=isAuxVocab;
+  window.ejuVocabGroups=()=>renderCmsVocabFlashcards(window.__ejuVocabAll||[]);
+  window.ejuOpenVocabSet=(i,focusItemId)=>renderCmsVocabFlashcards(window.__ejuVocabSets?.[i]||[],{single:true,returnAction:'ejuVocabGroups()',returnLabel:'← Hai bộ từ vựng',focusItemId});
+  function showVocabGroups(sets){
+    const lessonId=window.ejuProgressLessonId38?.()||window.__ejuCurrentDbLesson?.id||'lesson';let saved={};try{saved=JSON.parse(localStorage.getItem('eju_vocab_progress_'+lessonId)||'{}')}catch(_){}
+    const n=(list,key)=>{const set=new Set((saved[key]||[]).map(String));return list.filter(x=>set.has(String(x.id))).length};
+    const les=window.__ejuCurrentDbLesson||{},ch=window.__ejuCurrentDbChapter||{};
+    const card=(i,jp,vi,desc,btn)=>`<section class="eju-ch1-cms-vocab-group${i?' is-aux':''}"><div class="eju-ch1-cms-vocab-group-head"><span class="eju-ch1-cms-vocab-number">0${i+1}</span><div><h2>${jp} · ${vi}</h2><p>${desc}</p></div></div><div class="eju-ch1-cms-vocab-stats"><span>${sets[i].length} thẻ</span><span>${n(sets[i],'known')} đã nhớ</span><span>${n(sets[i],'forgot')} cần ôn</span></div><button class="primary" onclick="ejuOpenVocabSet(${i})">${btn} →</button></section>`;
+    el().innerHTML=`<button class="white back" onclick="ejuStudentBackToLesson()">← Quay lại bài</button><div class="chapter-head"><div class="small">${esc(ch.title_jp||ch.title_vi||'')}</div><h1>${esc(les.title_jp||les.title_vi||'Từ vựng')}</h1><p>${esc(les.title_vi||'')}</p></div><div class="eju-ch1-cms-vocab-groups">${card(0,'専門用語','Từ vựng chuyên môn','Thuật ngữ và khái niệm của bài học','Mở bộ từ chuyên môn')}${card(1,'問題文の補助語彙','Từ vựng bổ trợ dịch đề EJU','Động từ, từ nối và cách diễn đạt thường gặp trong đề thi','Mở bộ từ vựng bổ trợ')}</div>`;
+  }
+
   // CMS-backed vocabulary still uses the original Physics flip-card experience.
   function renderCmsVocabFlashcards(items,options={}){
+    if(!options.single&&!options.returnAction){
+      const list=(items||[]).filter(x=>x?.payload?._eju_legacy_clear_marker!==true),sets=[list.filter(x=>!isAuxVocab(x)),list.filter(isAuxVocab)];
+      if(sets[0].length&&sets[1].length){window.__ejuVocabAll=items;window.__ejuVocabSets=sets;
+        const focus=String(options.focusItemId||window.__ejuProgressFocusItem38?.itemKey||''),at=focus?sets.findIndex(g=>g.some(x=>String(x.id)===focus)):-1;
+        if(at>=0)return window.ejuOpenVocabSet(at,focus);return showVocabGroups(sets)}
+    }
     const backAction=typeof options.returnAction==='string'?options.returnAction:'ejuStudentBackToLesson()';
     const backLabel=typeof options.returnLabel==='string'?options.returnLabel:'← Quay lại bài';
     const backButton=`<button class="white back" onclick="${backAction}">${esc(backLabel)}</button>`;
@@ -6025,8 +6045,8 @@ main#app {
       root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><div style="font-size:30px">🎓</div><h2>Đăng nhập để xem nội dung</h2><p class="vn">Bạn cần đăng nhập Google để xem tổng quan môn học, danh sách chương và các bài học được mở.</p><button class="primary" onclick="showAuth()">Đăng nhập Google để tiếp tục</button><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;return;
     }
     if(kind==='all'||kind==='hidden'||kind==='mismatch'){
-      const title=kind==='all'?'Nội dung đang khóa với tất cả':kind==='hidden'?'Nội dung chưa được mở':'Quyền xem chưa đồng bộ';
-      root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><h2>${title}</h2><p class="vn">${e(options.message||'Nội dung này hiện không được phép truy cập.')}</p><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;return;
+      const title=kind==='all'?'Đang cập nhật':kind==='hidden'?'Nội dung chưa được mở':'Quyền xem chưa đồng bộ';
+      root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><h2>${title}</h2><p class="vn">${e(kind==='all'&&!adminAccess?'Nội dung này đang được cập nhật, em quay lại sau nhé.':options.message||'Nội dung này hiện không được phép truy cập.')}</p><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;return;
     }
     const course=await currentSubjectName(sid);
     root.innerHTML=`<div class="card auth eju-v22-access-gate" style="max-width:720px;margin:22px auto;padding:24px"><h2>Đăng ký khóa học để xem đầy đủ</h2><p class="vn">Bạn đã đăng nhập. Bài học này thuộc <b>${e(course)}</b> và đang được khóa. Bạn vẫn xem được tổng quan và danh sách bài; hãy gửi yêu cầu đăng ký để Admin xét duyệt.</p><button class="primary" onclick="ejuV22RequestCourse('${e(sid)}')">Đăng ký khóa học · Gửi yêu cầu Admin</button><div id="ejuV22RequestMessage" class="vn" style="margin-top:10px"></div><button class="white" style="margin-top:12px" onclick="goHome()">Trang chủ</button></div>`;
@@ -6177,7 +6197,7 @@ main#app {
   function makePanel(kind,mode='lesson'){
     const panel=document.createElement('span');panel.className='eju-v23-access-panel';
     if(kind==='free'){
-      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ HỌC MIỄN PHÍ</span>`;
+      panel.innerHTML=`<span class="eju-v23-access-chip free">✓ XEM MIỄN PHÍ</span>`;
     }else if(kind==='granted'){
       panel.innerHTML=`<span class="eju-v23-access-chip free">✓ ĐÃ MỞ KHÓA</span>`;
     }else if(kind==='course'){
@@ -6260,7 +6280,7 @@ main#app {
     const subject=await readSubject(chapter.subject_id);const kind=await accessKind(subject,chapter,lesson);
     head.querySelector('.eju-v23-lesson-detail-label')?.remove();
     if(kind==='free'||kind==='granted'){
-      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent=kind==='granted'?'✓ ĐÃ MỞ KHÓA':'✓ HỌC MIỄN PHÍ';head.prepend(label);
+      const label=document.createElement('span');label.className='eju-v23-lesson-detail-label';label.textContent=kind==='granted'?'✓ ĐÃ MỞ KHÓA':'✓ XEM MIỄN PHÍ';head.prepend(label);
     }
   }
   let lastV23AccessError='',lastV23AccessErrorAt=0;
@@ -13963,7 +13983,7 @@ document.addEventListener('click',function(e){
 /* Nhãn trạng thái bài: miễn phí / đã mở khóa / đăng ký học / tạm khóa */
 (function(){
   const app=document.getElementById('app');if(!app)return;
-  const LABEL={free:['✓ Học miễn phí','Vào học →'],open:['✓ Đã mở khóa','Vào học →'],buy:['🔒 Đăng ký học','Mở bài →'],closed:['⏸ Đang tạm khóa','Tạm khóa'],guest:['🔒 Khóa khách','Vào học →']};
+  const LABEL={free:['✓ Xem miễn phí','Vào học →'],open:['✓ Đã mở khóa','Vào học →'],buy:['🔒 Đăng ký học','Mở bài →'],closed:['⏳ Đang cập nhật','Chưa mở'],guest:['🔒 Khóa khách','Vào học →']};
   const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
   const adm=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
   let data=null,at=0,who='';const can=new Map();
@@ -13998,11 +14018,12 @@ document.addEventListener('click',function(e){
   }
   async function paint(){
     if(typeof sb==='undefined'||!sb)return;
-    const tiles=[...app.querySelectorAll('.eju-physics-reference-tile,.hx-card[data-row],.chapter-row')];
+    const tiles=[...app.querySelectorAll('.eju-physics-reference-tile,.hx-card[data-row],.chapter-row,.m2-card[data-lesson],.m2-card[data-part]')];
     if(!tiles.length||!await load())return;
     for(const t of tiles){
       let st=null,pill,cta;
-      if(t.classList.contains('chapter-row')){const id=lessonOf(t);if(id)st=await status(null,id);pill=t.querySelector('.sx-pill');cta=t.querySelector('.sx-cta')}
+      if(t.classList.contains('m2-card')){st=t.dataset.lesson?(data.l.has(t.dataset.lesson)?await status(null,t.dataset.lesson):null):await status(t.dataset.part);pill=t.querySelector('.m2-pill');cta=t.querySelector('.m2-cta')}
+      else if(t.classList.contains('chapter-row')){const id=lessonOf(t);if(id)st=await status(null,id);pill=t.querySelector('.sx-pill');cta=t.querySelector('.sx-cta')}
       else if(t.classList.contains('hx-card')){if(t.dataset.row)st=await status(t.dataset.row);pill=t.querySelector('.hx-pill');cta=pill?.nextElementSibling}
       else{pill=t.querySelector('.eju-physics-status-chip');cta=t.querySelector('.eju-physics-card-cta');
         st=t.dataset.ejuPhysicsPast==='true'?(t.dataset.ejuLockFilter==='locked'?'closed':'free'):await status(t.dataset.ejuChapterId)}
@@ -14074,5 +14095,39 @@ html body #app .eju-item-image{max-height:260px;max-width:100%;display:block;mar
 .eju-img-bad{display:block;font-size:12px;color:#a3362d;margin-bottom:8px}
 .eju-extra-lesson-icon:empty,.eju-student-chapter-icon:empty{display:none!important}
 </style>
+<style id="eju-v69">
+html body #app#app#app#app#app#app#app#app .eju-student-items,html body #app#app#app#app#app#app#app#app:has(>.eju-student-items)>*:not(.back){max-width:1100px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box;width:100%}
+html body #app#app#app#app#app#app#app#app:has(>.eju-student-items)>.back{display:table;width:auto;margin-left:max(0px,calc(50% - 550px))!important}
+html body #app .eju-student-items{display:flex;flex-direction:column;gap:12px}
+html body #app .eju-translation-state-card{padding:14px 20px!important;gap:6px!important;border-radius:14px!important;margin:0!important}
+html body #app .eju-translation-state-card>.small{font-size:12.5px!important}
+html body #app .eju-translation-state-card>p.jp,html body #app .eju-translation-state-card>.jp{font-size:17px!important;line-height:1.6!important;margin:0!important}
+html body #app .eju-translation-state-card>button,html body #app .eju-translation-state-card .eju-v38-translation-actions button{font-size:13.5px!important;padding:8px 14px!important;border-radius:10px!important;margin-top:4px}
+html body #app .eju-translation-state-card>.eju-translation-answer .vn{font-size:15px!important;margin:4px 0}
+html body #app#app#app#app#app#app#app#app .hero.mb-bar:not(:has(button,a,input,select)),html body #app#app#app#app#app#app#app#app .hero.mb-bar:empty{display:none!important}
+[data-eju-state=closed]{opacity:.7}
+</style>
+<script id="eju-v69-js">
+/* chưa đăng nhập: bấm vào bài nào cũng phải đăng nhập · bài đang cập nhật: không vào được */
+(function(){
+  const ENTRY='.chapter-row,.eju-physics-reference-tile,.hx-card,.m2-card,.eju-student-chapter,.chapter-module-card,.chapter-module,.ch1-module';
+  const adm=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
+  const logged=()=>typeof sessionUser!=='undefined'&&!!sessionUser;
+  const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
+  function toast(msg){let t=document.getElementById('ejuRegToast');if(!t){t=document.createElement('div');t.id='ejuRegToast';document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3000)}
+  async function gate(card){
+    try{const q=await sb.auth.getSession();if(q.data?.session?.user){sessionUser=q.data.session.user;card.click();return}}catch(_){}
+    window.showLocked?.({kind:'login'});window.scrollTo({top:0});
+  }
+  function check(e){
+    if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;
+    const card=e.target.closest?.('#app '+ENTRY.split(',').join(',#app '));
+    if(!card)return;
+    if(!logged()){stop(e);gate(card);return}
+    if(!adm()&&card.dataset.ejuState==='closed'&&!e.target.closest('input,select,textarea')){stop(e);toast('Bài này đang cập nhật, em quay lại sau nhé.')}
+  }
+  window.addEventListener('click',check,true);window.addEventListener('keydown',check,true);
+})();
+</script>
 </body>
 </html>

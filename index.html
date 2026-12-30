@@ -13297,8 +13297,48 @@ html body #app#app#app#app#app .cx-item:is(:hover,:focus-within) .cx-tools{opaci
 @media(max-width:1100px){html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px}}
 @media(max-width:700px){html body #app#app#app#app#app .hx-wrap .cx-grid{grid-template-columns:1fr;padding:12px}}
 </style>
-<style id="eju-v55-contained">
-html body main#app#app#app#app#app:has(.chapter-head,.chapter-module-grid){padding-left:max(18px,calc((100% - 1383px)/2))!important;padding-right:max(18px,calc((100% - 1383px)/2))!important}
+
+<style id="eju-v56">
+html body main#app#app#app#app#app:has(.chapter-head){width:100%!important;max-width:1396px!important;margin-left:auto!important;margin-right:auto!important;padding-left:18px!important;padding-right:18px!important;box-sizing:border-box!important}
+html body #app#app#app#app#app#app .hx-wrap{width:100%!important;max-width:1415px!important}
+html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid{width:100%!important;max-width:1383px!important;margin:16px auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:22px!important;padding:46px 23px!important;background:#f4f6f5;box-sizing:border-box}
+html body #app#app#app#app#app#app .hx-wrap .hx-card{min-height:412px;width:100%}
+@media(max-width:1000px){html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:16px!important}}
+@media(max-width:650px){html body #app#app#app#app#app#app .hx-wrap .cx-grid.cx-grid{grid-template-columns:1fr!important}}
+html body #app .mb{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;background:#172F28 linear-gradient(to right,rgba(243,236,220,.055) 1px,transparent 1px) 0 0/26px 26px;border-radius:26px;padding:30px 50px;margin:8px 0 14px;text-align:left}
+html body #app .mb small{display:block;color:#c9d3cc;font:700 14px sans-serif;margin-bottom:6px}
+html body #app .mb b{display:block;color:#F3ECDC;font:700 46px/1.3 'Noto Serif JP',serif}
+html body #app .mb em{display:block;color:#C9A25B;font:800 19px/1.5 sans-serif;font-style:normal}
+html body #app .mb span{display:inline-block;margin-top:8px;color:#F3ECDC;font:600 14px sans-serif}
+html body #app .mb strong{color:#C9A25B;font:700 44px 'Noto Serif JP',serif}
+html body #app:has(>.mb)>.sx-subject,html body #app .chapter-head.mb-bar>:is(.small,h1,p,.sx-hicon){display:none!important}
+html body #app#app#app#app#app .chapter-head.chapter-head.mb-bar{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px;background:#fff!important;border:1px solid #dfe4e0!important;border-radius:18px!important;padding:14px 20px!important;min-height:0!important;box-shadow:none!important;color:#172F28!important;margin:0 0 18px!important}
+html body #app#app#app#app#app .chapter-head.mb-bar :not(button):not(button *){color:#172F28!important}
+html body #app .chapter-head.mb-bar>*{margin:0!important}
+html body #app .chapter-head.mb-bar:not(:has(button)){display:none!important}
+@media(max-width:700px){html body #app .mb{padding:22px}html body #app .mb b{font-size:30px}html body #app .mb strong{font-size:28px}}
 </style>
+<script>
+(function(){const app=document.getElementById('app');if(!app)return;let ctx=null;
+const M=[['公式',/公式|công thức/i,'formula'],['用語',/用語|từ vựng/i,'vocab'],['翻訳練習',/翻訳|dịch/i,'translation'],['演習',/演習|bài tập/i,'exercise'],['シミュレーション',/シミュレ|mô phỏng/i,'simulation']];
+const t=(r,q)=>r.querySelector(q)?.textContent.trim()||'';
+const h=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function run(){
+  const head=app.querySelector('.chapter-head');
+  if(head&&app.querySelector('.chapter-module-grid')){ctx={subject:window.sxSubject||t(app,'.sx-subject h2'),chap:t(head,'.small').split('·')[0].trim(),jp:t(head,'h1'),vi:t(head,'p')};return}
+  if(!head||head.classList.contains('chapter-head-with-image')||app.querySelector('.chapter-row'))return;
+  const text=[t(head,'.small'),t(head,'h1')].join(' ');
+  const mod=M.find(m=>m[1].test(text))||M.find(m=>m[2]===window.__ejuStudentType);if(!mod)return;
+  const ch=window.__ejuCurrentDbChapter||{},le=window.__ejuCurrentDbLesson||{};
+  const c=ctx||{subject:window.sxSubject||t(app,'.sx-subject h2'),chap:ch.title_jp,jp:le.title_jp,vi:le.title_vi};
+  const count=/^\d+\s*\/\s*\d+/.test(t(head,'h1'))?t(head,'h1')+' • ':'';
+  const html=`<div><small>${h(c.subject)}</small><b>${h(c.chap||c.jp||mod[0])}</b><em>${h([c.jp,c.vi].filter(Boolean).join(' - '))}</em><span>${h(count+t(head,'p'))}</span></div><strong>${mod[0]}</strong>`;
+  let b=app.querySelector(':scope .mb');
+  if(!b){b=document.createElement('section');b.className='mb';head.before(b)}
+  if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html}
+  head.classList.add('mb-bar');
+}
+new MutationObserver(run).observe(app,{childList:true,subtree:true});run()})();
+</script>
 </body>
 </html>

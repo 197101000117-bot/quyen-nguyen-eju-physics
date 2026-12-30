@@ -7031,6 +7031,11 @@ main#app {
     }
     return subjectRows;
   }
+  function lessonAverage38(lessons){
+    const list=lessons.filter(l=>!l.lock_all);if(!list.length)return 0;
+    const sum=list.reduce((n,l)=>n+(Number(l.metrics?.pct)||0),0),v=Math.round(sum/list.length);
+    return v===100&&sum<100*list.length?99:v;
+  }
   function calculate38(subjects,progressRows){
     const pmap=new Map((progressRows||[]).map(r=>[String(r.lesson_id)+'|'+String(r.content_type)+'|'+String(r.item_key),r]));
     const lessons=[],chapters=[];
@@ -7060,7 +7065,7 @@ main#app {
         const complete=assessable.filter(l=>l.metrics.pct===100).length;
         const lessonPercents=assessable.map(l=>l.metrics.pct).filter(v=>v!==null&&v!==undefined);
         c.metrics={
-          pct:average38(lessonPercents),
+          pct:assessable.length?lessonAverage38(c.lessons):null,
           complete,
           total:assessable.length,
           assessable:assessable.length>0,
@@ -7072,7 +7077,7 @@ main#app {
       const assessable=s.chapters.filter(c=>c.metrics?.assessable);
       const complete=assessable.filter(c=>c.metrics.pct===100).length;
       s.metrics={
-        pct:average38(assessable.map(c=>c.metrics.pct).filter(v=>v!==null&&v!==undefined)),
+        pct:assessable.length?lessonAverage38(s.chapters.flatMap(c=>c.lock_all?[]:c.lessons)):null,
         complete,
         total:assessable.length,
         assessable:assessable.length>0,
@@ -7561,7 +7566,7 @@ main#app {
     const complete=units.filter(u=>u.metrics?.assessable&&Number(u.metrics.pct)===100).length;
     // Use completed assessable items / total assessable items.
     // This keeps the subject ring percentage consistent with the total progress bar.
-    const pct=totalItems?Math.round(doneItems/totalItems*100):0;
+    const pct=lessonAverage38(units.flatMap(u=>u.lessons||[]));
     return {pct,doneItems,totalItems,complete,total:units.length,assessable:actual.length>0};
   }
   function progressChapterRingSegments38(subject,units,selectedId,color){
@@ -7907,7 +7912,7 @@ main#app {
       const lessonList=(data.lessons||[]).filter(l=>l.metrics?.assessable);
       const totalDone=lessonList.reduce((sum,l)=>sum+(l.metrics.doneItems||0),0);
       const totalItems=lessonList.reduce((sum,l)=>sum+(l.metrics.totalItems||0),0);
-      const overallPct=totalItems?Math.round(totalDone/totalItems*100):0;
+      const overallPct=lessonAverage38(approvedSubjects.flatMap(x=>progressUnitsForSubject38(x).flatMap(u=>u.lessons||[])));
       const displayChapterCount=displayUnits.filter(u=>!u.lock_all).length;
       const completedChapters=displayUnits.filter(u=>!u.virtual&&u.metrics?.assessable&&u.metrics.pct===100).length;
       const pxUnits=x=>getProgressUnits38(data)[String(x.id)]||[];
@@ -12714,6 +12719,531 @@ if(prev)window.ejuOpenStudentSubject=function(id,...a){
   if(el&&/past|mock|luyện đề|luyen.?de|quá khứ|過去|模擬/.test(tag)){if(!sessionUser){showLocked();return}sub=null;filter='all';q='';mock();scrollTo(0,0);return}
   return prev.call(this,id,...a);
 };
+})();
+</script>
+<style id="eju-v52-math2-style">
+html body #app#app#app#app#app .m2-root{max-width:1152px;margin:0 auto;padding:16px;box-sizing:border-box;color:#132E28;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+html body #app#app#app#app#app .m2-root *{box-sizing:border-box}
+html body #app#app#app#app#app .m2-root button{margin:0;width:auto;height:auto;min-height:0;box-shadow:none;font-family:inherit;cursor:pointer}
+html body #app#app#app#app#app .m2-root button:disabled{opacity:.4;cursor:default}
+html body #app#app#app#app#app .m2-top,html body #app#app#app#app#app .m2-sub,html body #app#app#app#app#app .m2-row,html body #app#app#app#app#app .m2-filters,html body #app#app#app#app#app .m2-admin,html body #app#app#app#app#app .m2-listhead,html body #app#app#app#app#app .m2-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html body #app#app#app#app#app .m2-top{padding-bottom:12px;border-bottom:1px solid #132e281a;margin-bottom:14px}
+html body #app#app#app#app#app .m2-btn,html body #app#app#app#app#app .m2-filter{border:1px solid #132e2826;background:#F7F6F2;color:#132E28;border-radius:99px;padding:8px 16px;font-size:12px;font-weight:600}
+html body #app#app#app#app#app .m2-filter[aria-pressed="true"]{background:#132E28;color:#F3ECDC}
+html body #app#app#app#app#app .m2-badge{background:#132E28;color:#C9A25B;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700}
+html body #app#app#app#app#app .m2-name{font:700 18px 'Noto Serif JP',serif}
+html body #app#app#app#app#app .m2-search{margin:0 0 0 auto;width:240px;max-width:100%;border:1px solid #132e2826;border-radius:99px;background:#F7F6F2;padding:8px 14px;font-size:12px}
+html body #app#app#app#app#app .m2-admin{justify-content:space-between;background:#c9a25b1f;border:1px solid #C9A25B;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13px;font-weight:600}
+html body #app#app#app#app#app .m2-admin button,html body #app#app#app#app#app .m2-add{border:1px dashed #C9A25B;background:#132E28;color:#F3ECDC;border-radius:10px;padding:9px 16px;font-size:12px;font-weight:700}
+html body #app#app#app#app#app .m2-title{justify-content:space-between;align-items:flex-end;padding:8px 0 24px}
+html body #app#app#app#app#app .m2-title h1{margin:0 0 6px;font:700 34px/1.3 'Noto Serif JP',serif;color:#132E28}
+html body #app#app#app#app#app .m2-title h1 span{font-family:'Be Vietnam Pro',sans-serif}
+html body #app#app#app#app#app .m2-title p{margin:0;color:#475569;font-size:15px}
+html body #app#app#app#app#app .m2-title p b{color:#3B6251;font-family:'Noto Serif JP',serif}
+html body #app#app#app#app#app .m2-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:24px}
+html body #app#app#app#app#app .m2-card{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid #132e2826;box-shadow:0 10px 26px -14px #132e2866;cursor:pointer;transition:transform .2s;margin:0;padding:0;background:#3B6251}
+html body #app#app#app#app#app .m2-card:hover{transform:translateY(-4px)}
+html body #app#app#app#app#app .m2-card.hidden-row{opacity:.6;border:2px dashed #C9A25B}
+html body #app#app#app#app#app .m2-head{display:flex;align-items:center;gap:12px;background:#132E28;padding:12px 16px;min-height:60px}
+html body #app#app#app#app#app .m2-head i{flex:0 0 32px;height:32px;border-radius:50%;background:#C9A25B;color:#132E28;display:grid;place-items:center;font:700 11px 'Noto Serif JP',serif}
+html body #app#app#app#app#app .m2-head p{margin:0;flex:1;color:#F3ECDC;font-size:14px;font-weight:600;line-height:1.35}
+html body #app#app#app#app#app .m2-head small{color:#C9A25B;font-size:11px;font-weight:600}
+html body #app#app#app#app#app .m2-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:8px;background:#F3ECDC}
+html body #app#app#app#app#app .m2-tools button{border:1px solid #132e2833;background:#fff;color:#132E28;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700}
+html body #app#app#app#app#app .m2-tools button[data-act="delete"]{color:#a3362d;border-color:#e3b1ab}
+html body #app#app#app#app#app .m2-body{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px;background:linear-gradient(to right,#f3ecdc1a 1px,transparent 1px) 0 0/20px 20px,linear-gradient(#f3ecdc1a 1px,transparent 1px) 0 0/20px 20px,#3B6251}
+html body #app#app#app#app#app .m2-art{width:120px;height:72px;flex:none}
+html body #app#app#app#app#app .m2-art svg{width:100%;height:100%}
+html body #app#app#app#app#app .m2-code{margin-top:10px;color:#C9A25B;font-size:11px;font-weight:700}
+html body #app#app#app#app#app .m2-body h2{margin:16px 0;color:#F3ECDC;font:700 30px/1.35 'Noto Serif JP',serif}
+html body #app#app#app#app#app .m2-body h4{margin:6px 0 14px;color:#F3ECDC;font:700 20px/1.4 'Noto Serif JP',serif}
+html body #app#app#app#app#app .m2-foot{width:100%;margin-top:auto;border-top:1px solid #f3ecdc26;padding-top:12px}
+html body #app#app#app#app#app .m2-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#F3ECDC;font-size:12px}
+html body #app#app#app#app#app .m2-bar em{flex:1;height:6px;border-radius:9px;background:#f3ecdc40;overflow:hidden}
+html body #app#app#app#app#app .m2-bar u{display:block;height:100%;background:#C9A25B}
+html body #app#app#app#app#app .m2-row{justify-content:space-between}
+html body #app#app#app#app#app .m2-pill{border:1px solid #f3ecdc59;background:#f3ecdc26;color:#F3ECDC;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:600}
+html body #app#app#app#app#app .m2-pill.done{background:#C9A25B;color:#132E28}
+html body #app#app#app#app#app .m2-cta{color:#C9A25B;font-size:12px;font-weight:700}
+html body #app#app#app#app#app .m2-empty{grid-column:1/-1;text-align:center;padding:40px;background:#fff;border-radius:16px;color:#64748b}
+html body #app#app#app#app#app .m2-add{min-height:120px!important;background:#fff;color:#132E28;border-width:2px}
+html body #app#app#app#app#app .m2-sub{justify-content:space-between;margin-bottom:20px}
+html body #app#app#app#app#app .m2-count{font-size:12px;font-weight:600;color:#3B6251;background:#fff;border:1px solid #132e281a;border-radius:99px;padding:6px 12px}
+html body #app#app#app#app#app .m2-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:36px 40px;border-radius:16px;border:1px solid #c9a25b59;background:linear-gradient(to right,#f3ecdc12 1px,transparent 1px) 0 0/20px 20px,linear-gradient(#f3ecdc12 1px,transparent 1px) 0 0/20px 20px,#132E28;margin-bottom:28px}
+html body #app#app#app#app#app .m2-hero p{margin:0 0 8px;color:#C9A25B;font-weight:600;font-size:14px}
+html body #app#app#app#app#app .m2-hero h2{margin:0 0 14px;color:#F3ECDC;font:700 40px/1.3 'Noto Serif JP',serif}
+html body #app#app#app#app#app .m2-hero .m2-art{width:176px;height:112px}
+html body #app#app#app#app#app .m2-tag{display:inline-block;margin-right:10px;border:1px solid #c9a25b73;background:#ffffff1a;color:#F3ECDC;border-radius:99px;padding:4px 12px;font-size:11px;font-weight:700}
+html body #app#app#app#app#app .m2-tag.gold{color:#C9A25B}
+html body #app#app#app#app#app .m2-listhead{justify-content:space-between;margin-bottom:16px}
+html body #app#app#app#app#app .m2-listhead h3{margin:0;font:700 22px 'Noto Serif JP',serif;color:#132E28}
+html body #app#app#app#app#app .m2-listhead h3 span{color:#3B6251}
+@media(max-width:600px){html body #app#app#app#app#app .m2-hero .m2-art{display:none}html body #app#app#app#app#app .m2-hero{padding:22px}html body #app#app#app#app#app .m2-search{width:100%}}
+#m2Toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100010;background:#132E28;color:#F3ECDC;border:1px solid #C9A25B;border-radius:12px;padding:10px 16px;font-size:13px;max-width:92vw}
+#m2Modal{position:fixed;inset:0;z-index:100005;background:#081d2eaa;display:grid;place-items:center;padding:16px}
+#m2Modal form{width:min(440px,100%);background:#fff;border-radius:16px;padding:20px;color:#132E28}
+#m2Modal h3{margin:0 0 12px}
+#m2Modal label{display:block;font-size:13px;font-weight:600;margin:10px 0}
+#m2Modal input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid #cbd5d1;border-radius:9px}
+#m2Modal form>div{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#m2Modal button{padding:8px 16px;border-radius:9px;border:1px solid #132E28;background:#fff;color:#132E28;cursor:pointer}
+#m2Modal button:not([data-x]){background:#132E28;color:#F3ECDC}
+.m2-rowtools{display:flex;gap:4px;margin-bottom:6px}
+.m2-rowtools button{border:1px solid #cbd9e2;background:#fff;border-radius:7px;padding:4px 8px;cursor:pointer}
+/* Nút Admin môn học luôn hiện (trước đây chỉ hiện khi rê chuột) */
+html body #app#app #ejuSubjectHub .eju-v327-course-card .eju-v327-admin-tools{opacity:1!important;pointer-events:auto!important}
+html body #app#app #ejuSubjectHub .eju-v327-course-card .eju-inline-edit-chip{display:none!important}
+/* Mỗi ô học phần chỉ giữ một thanh tiến độ, đúng mẫu */
+html body #app#app .chapter-module-grid.eju50-grid :is(.eju-v38-module-meter,.eju-v38-module-empty){display:none!important}
+</style>
+<script id="eju-v52-math2">
+(function(){
+const app=document.getElementById('app');if(!app)return;
+function wrapSvg(inner) {
+                    return '<svg viewBox="0 0 120 72" class="w-full h-full" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        '<rect x="6" y="6" width="108" height="60" rx="8" stroke="#C9A25B" stroke-width="1.6" fill="#132E28" fill-opacity="0.3"/>' +
+                        inner +
+                        '</svg>';
+                }
+
+                // Unique minimalist geometric/mathematical inline SVG illustrations
+                // (No Part names/titles used as illustrations)
+                var ICONS = {
+                    // --- 3 PART ILLUSTRATIONS ---
+                    // 数学I: Sine wave over coordinate axes
+                    part1: wrapSvg(
+                        '<line x1="20" y1="36" x2="100" y2="36" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.45"/>' +
+                        '<line x1="60" y1="16" x2="60" y2="56" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.45"/>' +
+                        '<path d="M22 36 C31 16, 49 16, 60 36 C71 56, 89 56, 98 36" stroke="#C9A25B" stroke-width="2.2"/>' +
+                        '<circle cx="60" cy="36" r="2.6" fill="#F3ECDC"/>'
+                    ),
+                    // 数学II: 3D vector axes + directional arrow
+                    part2: wrapSvg(
+                        '<line x1="38" y1="48" x2="38" y2="18" stroke="#F3ECDC" stroke-width="1.3" stroke-opacity="0.5"/>' +
+                        '<line x1="38" y1="48" x2="94" y2="48" stroke="#F3ECDC" stroke-width="1.3" stroke-opacity="0.5"/>' +
+                        '<line x1="38" y1="48" x2="22" y2="56" stroke="#F3ECDC" stroke-width="1.3" stroke-opacity="0.5"/>' +
+                        '<line x1="38" y1="48" x2="84" y2="23" stroke="#C9A25B" stroke-width="2.3"/>' +
+                        '<polyline points="76,22 84,23 80,30" stroke="#C9A25B" stroke-width="2.1"/>' +
+                        '<circle cx="38" cy="48" r="2.5" fill="#F3ECDC"/>'
+                    ),
+                    // 数学III: Integral area under curve
+                    part3: wrapSvg(
+                        '<path d="M32 52 L32 34 C46 18, 68 18, 86 38 L86 52 Z" fill="#C9A25B" fill-opacity="0.24"/>' +
+                        '<path d="M22 46 C38 14, 70 14, 98 46" stroke="#C9A25B" stroke-width="2.1"/>' +
+                        '<line x1="20" y1="52" x2="100" y2="52" stroke="#F3ECDC" stroke-width="1.4" stroke-opacity="0.65"/>' +
+                        '<line x1="32" y1="34" x2="32" y2="52" stroke="#F3ECDC" stroke-width="1.2" stroke-dasharray="3 2"/>' +
+                        '<line x1="86" y1="38" x2="86" y2="52" stroke="#F3ECDC" stroke-width="1.2" stroke-dasharray="3 2"/>'
+                    ),
+
+                    // --- 数学I CHAPTERS (5) ---
+                    // 第1章 式と証明・方程式と複素数: Complex number z = a + bi
+                    m1_c1: wrapSvg(
+                        '<text x="60" y="41" text-anchor="middle" fill="#F3ECDC" font-family="\'Noto Serif JP\', serif" font-size="14" font-weight="600">a + bi</text>'
+                    ),
+                    // 第2章 図形と方程式: Circle on coordinate axes
+                    m1_c2: wrapSvg(
+                        '<line x1="22" y1="36" x2="98" y2="36" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.45"/>' +
+                        '<line x1="60" y1="15" x2="60" y2="57" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.45"/>' +
+                        '<circle cx="60" cy="36" r="16" stroke="#C9A25B" stroke-width="2" fill="#C9A25B" fill-opacity="0.14"/>' +
+                        '<line x1="60" y1="36" x2="72" y2="26" stroke="#F3ECDC" stroke-width="1.5"/>' +
+                        '<circle cx="60" cy="36" r="2.2" fill="#F3ECDC"/>'
+                    ),
+                    // 第3章 三角関数: Unit circle & angle arc
+                    m1_c3: wrapSvg(
+                        '<circle cx="48" cy="36" r="17" stroke="#F3ECDC" stroke-width="1.6" stroke-opacity="0.75"/>' +
+                        '<line x1="48" y1="36" x2="62" y2="25" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<line x1="62" y1="25" x2="62" y2="36" stroke="#C9A25B" stroke-width="1.4" stroke-dasharray="2.5 2"/>' +
+                        '<line x1="26" y1="36" x2="96" y2="36" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.45"/>' +
+                        '<text x="82" y="30" text-anchor="middle" fill="#F3ECDC" font-family="\'Noto Serif JP\', serif" font-size="14" font-weight="600">θ</text>'
+                    ),
+                    // 第4章 指数関数・対数関数: Exponential growth curve
+                    m1_c4: wrapSvg(
+                        '<line x1="22" y1="52" x2="98" y2="52" stroke="#F3ECDC" stroke-width="1.3" stroke-opacity="0.5"/>' +
+                        '<line x1="34" y1="16" x2="34" y2="56" stroke="#F3ECDC" stroke-width="1.3" stroke-opacity="0.5"/>' +
+                        '<path d="M24 49 C48 48, 66 42, 88 18" stroke="#C9A25B" stroke-width="2.2"/>' +
+                        '<circle cx="34" cy="48" r="2.5" fill="#F3ECDC"/>'
+                    ),
+                    // 第5章 微分と積分: Parabola with tangent line
+                    m1_c5: wrapSvg(
+                        '<path d="M26 22 Q60 66 94 22" stroke="#F3ECDC" stroke-width="1.8" stroke-opacity="0.8"/>' +
+                        '<line x1="42" y1="50" x2="90" y2="28" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<circle cx="70" cy="37" r="2.8" fill="#C9A25B" stroke="#F3ECDC" stroke-width="1"/>'
+                    ),
+
+                    // --- 数学II CHAPTERS (3) ---
+                    // 第6章 平面と空間のベクトル: Two vectors from origin
+                    m2_c6: wrapSvg(
+                        '<line x1="26" y1="50" x2="86" y2="44" stroke="#F3ECDC" stroke-width="1.9"/>' +
+                        '<polyline points="79,40 86,44 80,49" stroke="#F3ECDC" stroke-width="1.8"/>' +
+                        '<line x1="26" y1="50" x2="72" y2="20" stroke="#C9A25B" stroke-width="2.1"/>' +
+                        '<polyline points="64,20 72,20 69,27" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<circle cx="26" cy="50" r="2.6" fill="#F3ECDC"/>'
+                    ),
+                    // 第7章 数列: Sequence step bars + Sigma symbol
+                    m2_c7: wrapSvg(
+                        '<rect x="26" y="44" width="11" height="10" rx="2" fill="#F3ECDC" fill-opacity="0.25" stroke="#F3ECDC" stroke-width="1.3"/>' +
+                        '<rect x="43" y="34" width="11" height="20" rx="2" fill="#C9A25B" fill-opacity="0.3" stroke="#C9A25B" stroke-width="1.5"/>' +
+                        '<rect x="60" y="24" width="11" height="30" rx="2" fill="#F3ECDC" fill-opacity="0.25" stroke="#F3ECDC" stroke-width="1.3"/>' +
+                        '<text x="88" y="42" text-anchor="middle" fill="#C9A25B" font-family="\'Noto Serif JP\', serif" font-size="14" font-weight="600">Σ</text>'
+                    ),
+                    // 第8章 確率分布と統計的な推測: Bell curve (normal distribution)
+                    m2_c8: wrapSvg(
+                        '<line x1="20" y1="52" x2="100" y2="52" stroke="#F3ECDC" stroke-width="1.4" stroke-opacity="0.6"/>' +
+                        '<path d="M22 51 C38 51, 44 18, 60 18 C76 18, 82 51, 98 51" fill="#C9A25B" fill-opacity="0.2" stroke="#C9A25B" stroke-width="2.1"/>' +
+                        '<line x1="60" y1="18" x2="60" y2="52" stroke="#F3ECDC" stroke-width="1.2" stroke-dasharray="3 2"/>'
+                    ),
+
+                    // --- 数学III CHAPTERS (7) ---
+                    // 第1章 複素数平面: Argand plane with point P
+                    m3_c1: wrapSvg(
+                        '<line x1="24" y1="44" x2="96" y2="44" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.5"/>' +
+                        '<line x1="38" y1="16" x2="38" y2="56" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.5"/>' +
+                        '<line x1="38" y1="44" x2="78" y2="22" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<line x1="78" y1="22" x2="78" y2="44" stroke="#F3ECDC" stroke-width="1.2" stroke-dasharray="2.5 2"/>' +
+                        '<circle cx="78" cy="22" r="3" fill="#C9A25B" stroke="#F3ECDC" stroke-width="1.1"/>'
+                    ),
+                    // 第2章 式と曲線: Ellipse with foci
+                    m3_c2: wrapSvg(
+                        '<ellipse cx="60" cy="36" rx="30" ry="17" fill="#C9A25B" fill-opacity="0.14" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<line x1="22" y1="36" x2="98" y2="36" stroke="#F3ECDC" stroke-width="1.1" stroke-opacity="0.4"/>' +
+                        '<circle cx="44" cy="36" r="2.4" fill="#F3ECDC"/>' +
+                        '<circle cx="76" cy="36" r="2.4" fill="#F3ECDC"/>'
+                    ),
+                    // 第3章 関数と極限: Limit arrow approaching asymptote
+                    m3_c3: wrapSvg(
+                        '<text x="48" y="41" text-anchor="middle" fill="#F3ECDC" font-family="\'Noto Serif JP\', serif" font-size="14" font-weight="600">lim</text>' +
+                        '<line x1="68" y1="36" x2="92" y2="36" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<polyline points="86,31 92,36 86,41" stroke="#C9A25B" stroke-width="2"/>'
+                    ),
+                    // 第4章 微分法: Derivative operator f'(x)
+                    m3_c4: wrapSvg(
+                        '<line x1="22" y1="50" x2="98" y2="50" stroke="#F3ECDC" stroke-width="1.2" stroke-opacity="0.45"/>' +
+                        '<path d="M26 46 C44 18, 72 52, 92 22" stroke="#F3ECDC" stroke-width="1.7" stroke-opacity="0.8"/>' +
+                        '<text x="60" y="39" text-anchor="middle" fill="#C9A25B" font-family="\'Noto Serif JP\', serif" font-size="14" font-weight="600">f\'(x)</text>'
+                    ),
+                    // 第5章 微分法の応用: Local extremum horizontal tangent
+                    m3_c5: wrapSvg(
+                        '<path d="M24 46 C38 14, 58 14, 70 36 C80 54, 92 48, 98 32" stroke="#F3ECDC" stroke-width="1.9"/>' +
+                        '<line x1="28" y1="22" x2="68" y2="22" stroke="#C9A25B" stroke-width="2"/>' +
+                        '<circle cx="48" cy="22" r="2.8" fill="#C9A25B" stroke="#F3ECDC" stroke-width="1.1"/>'
+                    ),
+                    // 第6章 積分法: Integral symbol with curve
+                    m3_c6: wrapSvg(
+                        '<text x="60" y="41" text-anchor="middle" fill="#C9A25B" font-family="\'Noto Serif JP\', serif" font-size="14" font-weight="600">∫ f dx</text>'
+                    ),
+                    // 第7章 積分法の応用: Solid of revolution (cylinder ring)
+                    m3_c7: wrapSvg(
+                        '<ellipse cx="38" cy="36" rx="9" ry="16" stroke="#C9A25B" stroke-width="1.8" fill="#C9A25B" fill-opacity="0.16"/>' +
+                        '<ellipse cx="82" cy="36" rx="9" ry="16" stroke="#C9A25B" stroke-width="1.8" fill="#C9A25B" fill-opacity="0.16"/>' +
+                        '<line x1="38" y1="20" x2="82" y2="20" stroke="#F3ECDC" stroke-width="1.7"/>' +
+                        '<line x1="38" y1="52" x2="82" y2="52" stroke="#F3ECDC" stroke-width="1.7"/>' +
+                        '<line x1="22" y1="36" x2="98" y2="36" stroke="#F3ECDC" stroke-width="1.1" stroke-dasharray="3 2" stroke-opacity="0.55"/>'
+                    )
+                };
+
+                // =====================================================
+                // DATA: 2 LEVELS ONLY (3 PARTS -> CHAPTERS, ALL UNLOCKED)
+                // =====================================================
+                var MATH2_PARTS = [
+                    {
+                        id: 'part1',
+                        badge: '1',
+                        partLabel: 'PHẦN 1 • 5 CHƯƠNG',
+                        vi: '数学I',
+                        jp: '数学I',
+                        subtitle: '5 chương',
+                        icon: ICONS.part1,
+                        chapters: [
+                            { id: 'm1_c1', badge: '1章', code: '第1章', vi: 'Biểu thức, chứng minh, PT & số phức', jp: '式と証明・方程式と複素数', icon: ICONS.m1_c1, defaultProgress: 0 },
+                            { id: 'm1_c2', badge: '2章', code: '第2章', vi: 'Hình học và phương trình', jp: '図形と方程式', icon: ICONS.m1_c2, defaultProgress: 0 },
+                            { id: 'm1_c3', badge: '3章', code: '第3章', vi: 'Hàm số lượng giác', jp: '三角関数', icon: ICONS.m1_c3, defaultProgress: 0 },
+                            { id: 'm1_c4', badge: '4章', code: '第4章', vi: 'Hàm số mũ và hàm số logarit', jp: '指数関数・対数関数', icon: ICONS.m1_c4, defaultProgress: 0 },
+                            { id: 'm1_c5', badge: '5章', code: '第5章', vi: 'Vi phân và tích phân', jp: '微分と積分', icon: ICONS.m1_c5, defaultProgress: 0 }
+                        ]
+                    },
+                    {
+                        id: 'part2',
+                        badge: '2',
+                        partLabel: 'PHẦN 2 • 3 CHƯƠNG',
+                        vi: '数学II',
+                        jp: '数学II',
+                        subtitle: '3 chương',
+                        icon: ICONS.part2,
+                        chapters: [
+                            { id: 'm2_c6', badge: '6章', code: '第6章', vi: 'Vectơ trên mặt phẳng và không gian', jp: '平面と空間のベクトル', icon: ICONS.m2_c6, defaultProgress: 0 },
+                            { id: 'm2_c7', badge: '7章', code: '第7章', vi: 'Dãy số', jp: '数列', icon: ICONS.m2_c7, defaultProgress: 0 },
+                            { id: 'm2_c8', badge: '8章', code: '第8章', vi: 'Phân phối xác suất & thống kê', jp: '確率分布と統計的な推測', icon: ICONS.m2_c8, defaultProgress: 0 }
+                        ]
+                    },
+                    {
+                        id: 'part3',
+                        badge: '3',
+                        partLabel: 'PHẦN 3 • 7 CHƯƠNG',
+                        vi: '数学III',
+                        jp: '数学III',
+                        subtitle: '7 chương',
+                        icon: ICONS.part3,
+                        chapters: [
+                            { id: 'm3_c1', badge: '1章', code: '第1章', vi: 'Mặt phẳng số phức', jp: '複素数平面', icon: ICONS.m3_c1, defaultProgress: 0 },
+                            { id: 'm3_c2', badge: '2章', code: '第2章', vi: 'Biểu thức và đường cong', jp: '式と曲線', icon: ICONS.m3_c2, defaultProgress: 0 },
+                            { id: 'm3_c3', badge: '3章', code: '第3章', vi: 'Hàm số và giới hạn', jp: '関数と極限', icon: ICONS.m3_c3, defaultProgress: 0 },
+                            { id: 'm3_c4', badge: '4章', code: '第4章', vi: 'Phép vi phân', jp: '微分法', icon: ICONS.m3_c4, defaultProgress: 0 },
+                            { id: 'm3_c5', badge: '5章', code: '第5章', vi: 'Ứng dụng phép vi phân', jp: '微分法の応用', icon: ICONS.m3_c5, defaultProgress: 0 },
+                            { id: 'm3_c6', badge: '6章', code: '第6章', vi: 'Phép tích phân', jp: '積分法', icon: ICONS.m3_c6, defaultProgress: 0 },
+                            { id: 'm3_c7', badge: '7章', code: '第7章', vi: 'Ứng dụng phép tích phân', jp: '積分法の応用', icon: ICONS.m3_c7, defaultProgress: 0 }
+                        ]
+                    }
+                ];
+
+                
+const PREFIX='v52-m2-';
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v||'').replace(/[\s・·、]/g,'');
+const isAdmin=()=>typeof adminAccess!=='undefined'&&!!adminAccess;
+const isMath2=s=>!!s&&/(math|toán|toan|数学(コース)?)[\s_-]*(2|２)/i.test([s.slug,s.name_vi,s.name_jp].join(' '));
+const must=r=>{if(r.error)throw r.error;return r.data};
+const S={id:null,parts:[],templated:false,part:null,filter:'all',cfilter:'all',q:'',busy:false,seq:0};
+const known={};
+async function subjectOf(id){if(!known[id]){const r=await sb.from('eju_subjects').select('id,slug,name_vi,name_jp,lock_all').eq('id',id).maybeSingle();if(r.data)known[id]=r.data}return known[id]}
+
+/* ---------- dữ liệu ---------- */
+const tplChapter={},tplPart={};
+MATH2_PARTS.forEach(p=>{tplPart[norm(p.jp)]=p;p.chapters.forEach(c=>tplChapter[norm(c.jp)]=c)});
+async function lessonsOf(chapterIds){if(!chapterIds.length)return[];return must(await sb.from('eju_lessons').select('*').in('chapter_id',chapterIds).order('sort_order'))||[]}
+async function load(){
+  const ticket=++S.seq,id=S.id;
+  const chapters=must(await sb.from('eju_chapters').select('*').eq('subject_id',id).order('sort_order'))||[];
+  const lessons=await lessonsOf(chapters.map(c=>c.id));
+  let pct={};
+  try{const d=await window.ejuV50Progress?.();(d?.lessons||[]).forEach(l=>pct[l.id]=Number(l.metrics?.pct)||0)}catch(_){}
+  if(ticket!==S.seq||id!==S.id)return false;
+  S.templated=chapters.some(c=>String(c.slug||'').startsWith(PREFIX));
+  const seen=r=>isAdmin()||r.visible!==false;
+  S.parts=S.templated
+    ?chapters.filter(seen).map(c=>({row:c,id:c.id,jp:c.title_jp||'',vi:c.title_vi||'',icon:(tplPart[norm(c.title_jp)]||MATH2_PARTS[0]).icon,
+        lessons:lessons.filter(l=>l.chapter_id===c.id&&seen(l)).map(l=>({row:l,id:l.id,jp:l.title_jp||'',vi:l.title_vi||'',icon:tplChapter[norm(l.title_jp)]?.icon,pct:l.lock_all?0:(pct[l.id]||0)}))}))
+    :MATH2_PARTS.map(p=>({id:p.id,jp:p.jp,vi:p.vi,icon:p.icon,lessons:p.chapters.map(c=>({id:c.id,jp:c.jp,vi:c.vi,icon:c.icon,pct:0}))}));
+  S.parts.forEach(p=>p.icon=p.icon||MATH2_PARTS[0].icon);
+  return true;
+}
+/* % = tổng % các bài / số bài */
+function average(lessons){const l=lessons.filter(x=>!x.row||(x.row.visible!==false&&!x.row.lock_all));if(!l.length)return 0;const sum=l.reduce((n,x)=>n+x.pct,0),v=Math.round(sum/l.length);return v===100&&sum<100*l.length?99:v}
+const match=(done,f)=>f==='all'||(f==='completed')===done;
+const hit=(...t)=>!S.q||t.some(v=>String(v).toLowerCase().includes(S.q));
+
+/* ---------- giao diện ---------- */
+function tools(kind,id,i,n,row){
+  if(!isAdmin()||!row)return'';
+  const b=(a,label,title,off)=>`<button type="button" data-act="${a}" data-kind="${kind}" data-id="${h(id)}" title="${title}" ${off?'disabled':''}>${label}</button>`;
+  return `<div class="m2-tools">${b('edit','✎ Sửa','Sửa tên')}${b('up','↑','Đưa lên trước',i===0)}${b('down','↓','Đưa xuống sau',i===n-1)}${b('copy','⧉ Chép','Sao chép')}${b('toggle',row.visible===false?'Hiện':'Ẩn','Ẩn hoặc hiện với học viên')}${b('delete','✕ Xóa','Xóa')}</div>`;
+}
+function foot(pct,pill,done,cta){return `<div class="m2-foot"><div class="m2-bar"><em><u style="width:${pct}%"></u></em><b>${pct}%</b></div><div class="m2-row"><span class="m2-pill${done?' done':''}">${pill}</span><span class="m2-cta">${cta}</span></div></div>`}
+const addCard=(kind,label)=>isAdmin()&&S.templated&&!S.q?`<button type="button" class="m2-add" data-act="add" data-kind="${kind}">＋ ${label}</button>`:'';
+const empty=t=>`<div class="m2-empty">${t}</div>`;
+const pills=(cur,attr,counts)=>[['all','Tất cả'],['completed','Đã hoàn thành'],['incomplete','Chưa hoàn thành']].map(([k,n],i)=>`<button type="button" class="m2-filter" data-${attr}="${k}" aria-pressed="${k===cur}">${n}${counts?` (${counts[i]})`:''}</button>`).join('');
+const searchBox=()=>`<input type="search" class="m2-search" placeholder="Tìm phần, chương..." value="${h(S.q)}">`;
+function banner(){
+  if(!isAdmin())return'';
+  if(!S.templated)return `<div class="m2-admin"><span>Đang xem trước mẫu mới. Nội dung Toán 2 cũ vẫn còn trong hệ thống.</span><button type="button" data-act="apply">Xóa nội dung cũ &amp; nạp theo mẫu</button></div>`;
+  return `<div class="m2-admin"><span>Quyền Admin: thêm, sửa, sao chép, di chuyển, ẩn và xóa ngay trên thẻ.</span><button type="button" data-act="manage">Khóa / phân quyền</button></div>`;
+}
+function overviewCards(){
+  const n=S.parts.length;
+  const list=S.parts.map((p,i)=>[p,i]).filter(([p])=>match(average(p.lessons)===100,S.filter)&&(hit(p.jp,p.vi)||p.lessons.some(l=>hit(l.jp,l.vi))));
+  return (list.map(([p,i])=>{const v=average(p.lessons),done=v===100;return `<article class="m2-card part${p.row?.visible===false?' hidden-row':''}" data-part="${h(p.id)}" tabindex="0" role="button">
+    <div class="m2-head"><i>${i+1}</i><p>${h(p.vi||p.jp)}</p><small>${p.lessons.length} chương</small></div>${tools('part',p.id,i,n,p.row)}
+    <div class="m2-body"><div class="m2-art">${p.icon}</div><h2>${h(p.jp)}</h2>${foot(v,done?'Đã hoàn thành ✓':p.row?.lock_all?'Khóa':'Mở khóa',done,'Vào học →')}</div></article>`}).join('')||empty('Không tìm thấy phần hoặc chương phù hợp.'))+addCard('part','Thêm phần');
+}
+function chapterCards(p){
+  const pi=S.parts.indexOf(p),base=pi===1?S.parts[0].lessons.length:0,n=p.lessons.length;
+  const list=p.lessons.map((l,i)=>[l,i]).filter(([l])=>match(l.pct===100,S.cfilter)&&hit(l.jp,l.vi,`第${base+p.lessons.indexOf(l)+1}章`));
+  return (list.map(([l,i])=>{const no=base+i+1,done=l.pct===100;return `<article class="m2-card${l.row?.visible===false?' hidden-row':''}" data-lesson="${h(l.id)}" tabindex="0" role="button">
+    <div class="m2-head"><i>${no}章</i><p>${h(l.vi||l.jp)}</p></div>${tools('lesson',l.id,i,n,l.row)}
+    <div class="m2-body"><div class="m2-art">${l.icon||p.icon}</div><span class="m2-code">第${no}章</span><h4>${h(l.jp)}</h4>${foot(l.pct,done?'Đã hoàn thành ✓':l.row?.lock_all?'Khóa':'Chưa hoàn thành',done,'Vào học →')}</div></article>`}).join('')||empty('Không tìm thấy chương phù hợp.'))+addCard('lesson','Thêm chương');
+}
+function render(){
+  app.classList.remove('eju-physics-subject-open','eju-physics-reference-page','eju-subject-selector-home','eju50-mod');
+  window.__ejuPhysicsLandingOpen=false;window.sxSubject='数学コース2 — TOÁN 2';
+  const p=S.parts.find(x=>String(x.id)===String(S.part));
+  const done=S.parts.filter(x=>average(x.lessons)===100).length;
+  app.innerHTML=`<div class="m2-root" data-view="${p?'part':'overview'}">
+    <div class="m2-top"><button type="button" class="m2-btn" data-act="back">← Quay lại</button><span class="m2-badge">TOÁN 2</span><span class="m2-name">数学コース2</span>${searchBox()}</div>${banner()}
+    ${p?`
+    <div class="m2-sub"><button type="button" class="m2-btn" data-act="overview">← Quay lại tổng quan Toán 2</button><span class="m2-count">${p.lessons.length} chương</span></div>
+    <div class="m2-hero"><div><p>TOÁN 2 • ${h(p.vi)}</p><h2>${h(p.jp)}</h2><span class="m2-tag">PHẦN ${S.parts.indexOf(p)+1} • ${p.lessons.length} CHƯƠNG</span><span class="m2-tag gold">Tiến độ: ${average(p.lessons)}%</span></div><div class="m2-art">${p.icon}</div></div>
+    <div class="m2-listhead"><h3>Danh sách chương (<span>章</span>)</h3><div class="m2-filters">${pills(S.cfilter,'cfilter')}</div></div>
+    <div class="m2-grid">${chapterCards(p)}</div>`
+    :`
+    <div class="m2-title"><div><h1>数学コース2 — <span>TOÁN 2</span></h1><p>${S.parts.length} phần theo sách (<b>${S.parts.map(x=>h(x.jp)).join('・')}</b>) • ${S.parts.reduce((n,x)=>n+x.lessons.length,0)} chương chuẩn EJU</p></div><div class="m2-filters">${pills(S.filter,'filter',[S.parts.length,done,S.parts.length-done])}</div></div>
+    <div class="m2-grid">${overviewCards()}</div>`}
+  </div>`;
+}
+function notice(msg){let t=document.getElementById('m2Toast');if(!t){t=document.createElement('div');t.id='m2Toast';document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,3500)}
+async function reload(){if(await load()&&app.querySelector('.m2-root'))render()}
+
+/* ---------- thao tác Admin ---------- */
+const TABLE={part:'eju_chapters',lesson:'eju_lessons'};
+const rows=kind=>kind==='part'?S.parts.map(p=>p.row):(S.parts.find(p=>String(p.id)===String(S.part))?.lessons.map(l=>l.row)||[]);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const strip=r=>{const x={...r};delete x.id;delete x.created_at;delete x.updated_at;return x};
+const now=()=>new Date().toISOString();
+async function update(table,id,body){const d=must(await sb.from(table).update({...body,updated_at:now()}).eq('id',id).select('id'));if(!d?.length)throw new Error('Supabase không lưu thay đổi. Kiểm tra quyền Admin (RLS).')}
+async function renumber(table,list){for(let i=0;i<list.length;i++)await update(table,list[i].id,{sort_order:1000000+i});for(let i=0;i<list.length;i++)await update(table,list[i].id,{sort_order:i+1})}
+function form(title,values){
+  return new Promise(resolve=>{
+    const m=document.createElement('div');m.id='m2Modal';
+    m.innerHTML=`<form><h3>${h(title)}</h3><label>Tên tiếng Nhật<input name="title_jp" value="${h(values.title_jp)}"></label><label>Tên tiếng Việt<input name="title_vi" value="${h(values.title_vi)}" required></label><div><button type="button" data-x>Hủy</button><button>Lưu</button></div></form>`;
+    const end=v=>{m.remove();resolve(v)};
+    m.querySelector('[data-x]').onclick=()=>end(null);
+    m.querySelector('form').onsubmit=e=>{e.preventDefault();const f=e.target.elements;end({title_jp:f.title_jp.value.trim(),title_vi:f.title_vi.value.trim()})};
+    document.body.appendChild(m);
+  });
+}
+async function itemsOf(lessonIds){if(!lessonIds.length)return[];return must(await sb.from('eju_learning_items').select('*').in('lesson_id',lessonIds))||[]}
+async function copyLesson(src,chapterId,sort,suffix){
+  const made=must(await sb.from('eju_lessons').insert({...strip(src),chapter_id:chapterId,slug:PREFIX+uid(),sort_order:sort,title_vi:(src.title_vi||'')+suffix}).select('*').single());
+  const items=await itemsOf([src.id]);
+  if(items.length)must(await sb.from('eju_learning_items').insert(items.map(i=>{const x={...strip(i),lesson_id:made.id};if('chapter_id' in i)x.chapter_id=chapterId;return x})));
+  return made;
+}
+async function removeLessons(ids){
+  if(!ids.length)return;
+  must(await sb.from('eju_learning_items').delete().in('lesson_id',ids));
+  must(await sb.from('eju_lessons').delete().in('id',ids));
+  if((must(await sb.from('eju_lessons').select('id').in('id',ids))||[]).length)throw new Error('Supabase chưa cho xóa. Kiểm tra quyền DELETE (RLS).');
+}
+async function removeChapter(id){
+  await removeLessons((await lessonsOf([id])).map(l=>l.id));
+  must(await sb.from('eju_chapters').delete().eq('id',id));
+  if((must(await sb.from('eju_chapters').select('id').eq('id',id))||[]).length)throw new Error('Supabase chưa cho xóa. Kiểm tra quyền DELETE (RLS).');
+}
+async function applyTemplate(){
+  const old=must(await sb.from('eju_chapters').select('*').eq('subject_id',S.id))||[];
+  const oldLessons=await lessonsOf(old.map(c=>c.id));
+  const items=await itemsOf(oldLessons.map(l=>l.id));
+  if(!confirm(`XÓA VĨNH VIỄN nội dung Toán 2 hiện tại (${old.length} phần, ${oldLessons.length} bài, ${items.length} mục công thức/từ vựng/bài tập) và nạp 3 phần, 15 chương theo mẫu?`))return;
+  if(prompt('Không thể hoàn tác. Nhập XOA để xác nhận:')!=='XOA'){notice('Đã hủy, chưa xóa gì.');return}
+  const made=[];
+  try{
+    for(const [i,p] of MATH2_PARTS.entries()){
+      const c=must(await sb.from('eju_chapters').insert({subject_id:S.id,slug:PREFIX+uid(),title_jp:p.jp,title_vi:p.vi,sort_order:1001+i,visible:true}).select('*').single());made.push(c);
+      must(await sb.from('eju_lessons').insert(p.chapters.map((x,j)=>({chapter_id:c.id,slug:PREFIX+uid(),title_jp:x.jp,title_vi:x.vi,sort_order:j+1,visible:true}))));
+    }
+  }catch(e){for(const c of made)await removeChapter(c.id).catch(()=>{});throw e}
+  let kept=0;
+  for(const c of old){try{await removeChapter(c.id)}catch(e){console.warn(e);await update('eju_chapters',c.id,{visible:false,slug:'an-'+uid()});kept++}}
+  await renumber('eju_chapters',made);
+  notice(kept?`Đã nạp mẫu. ${kept} phần cũ không xóa được nên đã ẩn.`:'Đã xóa nội dung cũ và nạp theo mẫu.');
+}
+async function act(a,kind,id){
+  if(a==='apply')return applyTemplate();
+  const table=TABLE[kind],list=rows(kind),i=list.findIndex(r=>String(r.id)===String(id)),row=list[i],what=kind==='part'?'phần':'chương';
+  const parent=kind==='part'?{subject_id:S.id}:{chapter_id:S.part};
+  const all=async()=>must(await sb.from(table).select('*').eq(Object.keys(parent)[0],Object.values(parent)[0]).order('sort_order'))||[];
+  if(a==='add'){
+    const v=await form('Thêm '+what,{title_jp:'',title_vi:''});if(!v)return;
+    const sib=await all();
+    must(await sb.from(table).insert({...parent,...v,slug:PREFIX+uid(),sort_order:Math.max(0,...sib.map(r=>+r.sort_order||0))+1,visible:true}));
+    return notice('Đã thêm '+what+'.');
+  }
+  if(!row)return;
+  if(a==='edit'){const v=await form('Sửa '+what,row);if(!v)return;await update(table,row.id,v);return notice('Đã lưu.')}
+  if(a==='toggle'){await update(table,row.id,{visible:row.visible===false});return notice(row.visible===false?'Đã hiện với học viên.':'Đã ẩn với học viên.')}
+  if(a==='up'||a==='down'){const sib=await all(),f=sib.findIndex(r=>r.id===row.id),t=f+(a==='up'?-1:1);if(t<0||t>=sib.length)return;[sib[f],sib[t]]=[sib[t],sib[f]];await renumber(table,sib);return notice('Đã đổi thứ tự.')}
+  if(a==='copy'){
+    const sib=await all(),f=sib.findIndex(r=>r.id===row.id);let made;
+    if(kind==='lesson')made=await copyLesson(row,row.chapter_id,100000,' (Bản sao)');
+    else{
+      made=must(await sb.from(table).insert({...strip(row),slug:PREFIX+uid(),sort_order:100000,title_vi:(row.title_vi||'')+' (Bản sao)'}).select('*').single());
+      for(const l of await lessonsOf([row.id]))await copyLesson(l,made.id,l.sort_order,'');
+    }
+    sib.splice(f+1,0,made);await renumber(table,sib);return notice('Đã sao chép '+what+'.');
+  }
+  if(a==='delete'){
+    if(!confirm(`Xóa vĩnh viễn ${what} “${row.title_jp||row.title_vi}” và toàn bộ nội dung bên trong?`))return;
+    if(kind==='lesson')await removeLessons([row.id]);else await removeChapter(row.id);
+    return notice('Đã xóa '+what+'.');
+  }
+}
+
+/* ---------- sự kiện ---------- */
+app.addEventListener('click',async e=>{
+  if(!app.querySelector('.m2-root'))return;
+  const b=e.target.closest('[data-act],[data-filter],[data-cfilter],[data-part],[data-lesson]');if(!b)return;
+  const d=b.dataset;e.stopPropagation();
+  if(d.act==='back'){if(S.part){S.part=null;S.q='';render()}else goHome();return}
+  if(d.act==='overview'){S.part=null;S.q='';render();return}
+  if(d.act==='manage'){S.manage?.(S.id);return}
+  if(d.act){
+    if(!isAdmin()||S.busy)return;S.busy=true;
+    try{await act(d.act,d.kind,d.id)}catch(err){console.error(err);notice('Không thực hiện được: '+(err.message||err))}
+    finally{S.busy=false;await reload().catch(()=>{})}
+    return;
+  }
+  if(b.closest('.m2-tools'))return;
+  if(d.filter){S.filter=d.filter;render()}
+  else if(d.cfilter){S.cfilter=d.cfilter;render()}
+  else if(d.part){S.part=d.part;S.cfilter='all';S.q='';render();scrollTo(0,0)}
+  else if(d.lesson){
+    if(!S.templated){notice(isAdmin()?'Hãy bấm “Xóa nội dung cũ & nạp theo mẫu” trước.':'Nội dung đang được cập nhật.');return}
+    window.ejuStudentOpenLesson(d.lesson);
+  }
+},true);
+app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.m2-card')){e.preventDefault();e.target.click()}});
+app.addEventListener('input',e=>{
+  if(!e.target.matches('.m2-search'))return;S.q=e.target.value.trim().toLowerCase();
+  const p=S.parts.find(x=>String(x.id)===String(S.part));
+  app.querySelector('.m2-grid').innerHTML=p?chapterCards(p):overviewCards();
+});
+
+async function open(id,partId){
+  S.id=id;S.part=partId||null;S.filter=S.cfilter='all';S.q='';
+  window.__ejuSelectedSubjectId=String(id);window.__ejuCurrentDbChapter=window.__ejuCurrentDbLesson=null;
+  if(await load()){render();scrollTo(0,0)}
+}
+const prevSubject=window.ejuOpenStudentSubject;S.manage=prevSubject;
+window.ejuOpenStudentSubject=async function(id,...a){
+  try{
+    const s=await subjectOf(id);
+    if(isMath2(s)){
+      if(!sessionUser){showLocked();return}
+      if(!isAdmin()){const r=await sb.rpc('eju_can_view_subject_overview',{p_subject_id:id});if(r.error||!(r.data===true||r.data==='true')||s.lock_all){showLocked();return}window.__ejuSubjectAccessGranted=true}
+      return await open(id);
+    }
+  }catch(e){console.error(e);notice('Không tải được Toán 2: '+(e.message||e));return}
+  return prevSubject?.call(this,id,...a);
+};
+const prevChapter=window.ejuStudentOpenChapter;
+window.ejuStudentOpenChapter=async function(id,...a){
+  try{
+    const r=await sb.from('eju_chapters').select('id,subject_id').eq('id',id).maybeSingle();
+    if(r.data&&isMath2(await subjectOf(r.data.subject_id))){if(!sessionUser){showLocked();return}return await open(r.data.subject_id,r.data.id)}
+  }catch(e){console.error(e)}
+  return prevChapter?.call(this,id,...a);
+};
+
+/* ---------- bảng công thức / từ vựng: thêm ↑ ↓ và sao chép dòng ---------- */
+function rowTools(){
+  document.querySelectorAll('.eju-inline-table-modal tbody tr').forEach(tr=>{
+    const del=tr.querySelector('.eju-row-delete');if(!del||tr.querySelector('.m2-rowtools'))return;
+    const box=document.createElement('div');box.className='m2-rowtools';
+    box.innerHTML='<button type="button" data-row="up" title="Đưa lên">↑</button><button type="button" data-row="down" title="Đưa xuống">↓</button><button type="button" data-row="copy" title="Sao chép dòng">⧉</button>';
+    del.before(box);
+  });
+}
+new MutationObserver(rowTools).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.m2-rowtools button');if(!b)return;
+  const tr=b.closest('tr'),body=tr.parentElement,a=b.dataset.row;
+  if(a==='up'&&tr.previousElementSibling)tr.previousElementSibling.before(tr);
+  else if(a==='down'&&tr.nextElementSibling)tr.nextElementSibling.after(tr);
+  else if(a==='copy'){
+    const c=tr.cloneNode(true),from=tr.querySelectorAll('input,textarea,select'),to=c.querySelectorAll('input,textarea,select');
+    from.forEach((f,i)=>{to[i].value=f.value;to[i].checked=f.checked});
+    delete c.dataset.id;delete c.dataset.deleted;c.classList.remove('eju-row-deleted');c.querySelector('.eju-row-delete').textContent='🗑 Xóa dòng';tr.after(c);
+  }else return;
+  [...body.children].forEach((r,i)=>{const s=r.querySelector('[data-key="sort_order"]');if(s)s.value=i+1;const n=r.cells[0];if(n&&!n.querySelector('input,textarea'))n.textContent=i+1});
+});
 })();
 </script>
 </body>

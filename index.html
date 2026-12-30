@@ -13427,13 +13427,75 @@ function layout(){
   if(title){const y=Math.round(title.getBoundingClientRect().bottom-root.getBoundingClientRect().top)+'px';if(root.style.getPropertyValue('--ejy')!==y)root.style.setProperty('--ejy',y)}
   const b=app.querySelector('.mb');
   if(b){const em=b.querySelector('em'),b1=b.querySelector('b');[em,b1].forEach(e=>{if(e&&e.textContent!==e.textContent.normalize('NFC'))e.textContent=e.textContent.normalize('NFC')});
-    if(typeof adminAccess!=='undefined'&&adminAccess&&!app.querySelector('.mbz')){const z=document.createElement('div');z.className='mbz';z.innerHTML='<button type="button" data-z="-0.1">A−</button><button type="button" data-z="0.1">A+</button>';b.after(z);
-      z.onclick=e=>{const d=+e.target.dataset.z;if(!d)return;size(Math.min(1.6,Math.max(.6,k+d)))}}}
+  }
   app.querySelectorAll('.card .answer-area').forEach(a=>{const c=a.closest('.card');if(!c.classList.contains('eju-ex'))c.classList.add('eju-ex')});
 }
 let k=1;function size(v){k=v;root.style.setProperty('--mbk',v);try{localStorage.setItem('eju_banner_size',v)}catch(_){}layout()}
 try{size(+localStorage.getItem('eju_banner_size')||1)}catch(_){layout()}
 new MutationObserver(layout).observe(app,{childList:true,subtree:true});addEventListener('resize',layout);addEventListener('load',layout);if(document.fonts)document.fonts.ready.then(layout)})();
+</script>
+<style id="eju-v59">
+/* thanh nút: cùng cỡ, thẳng hàng */
+html body #app#app#app#app#app .mb,html body #app#app#app#app#app .mb-bar{width:100%!important;max-width:none!important;box-sizing:border-box}
+html body #app#app#app#app#app .mb-bar.mb-bar{display:flex!important;flex-wrap:wrap;align-items:stretch;gap:12px!important;padding:18px 20px!important}
+html body #app#app#app#app#app .mb-bar div:not(.hidden){display:contents!important}
+html body #app#app#app#app#app .mb-bar :is(b,small,.eju-study-status>span){order:-1;width:100%;color:#172F28!important;font:700 15px 'Be Vietnam Pro',sans-serif!important}
+html body #app#app#app#app#app .mb-bar button{flex:1 1 210px!important;height:54px!important;margin:0!important;display:flex!important;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+html body #app#app#app#app#app .mb-bar button.hidden{display:none!important}
+/* loa và bảng từ */
+html body #app .ch1fc-card{position:relative}
+html body #app .spk{width:46px;height:46px;min-height:0;padding:0;margin:0;border-radius:50%;border:1px solid #c9a25b;background:#f3ecdc;color:#172F28;font-size:20px;cursor:pointer;flex:none}
+html body #app .ch1fc-card>.spk{position:absolute;top:14px;right:14px;z-index:5;backface-visibility:visible}
+html body #app .ch1fc-card.flipped>.spk{transform:rotateY(180deg)}
+.vl{position:fixed;inset:0;z-index:99999;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px}
+.vl>div{background:#fff;color:#172F28;border-radius:20px;width:min(760px,100%);max-height:85vh;overflow:auto;padding:0 22px 16px;font-family:'Be Vietnam Pro','Noto Sans JP',sans-serif}
+.vl header{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:16px 0;font-weight:800;font-size:18px}
+.vl button{cursor:pointer}
+.vl li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #e6e8e4;list-style:none}
+.vl ul{margin:0;padding:0}.vl li b{font:700 22px 'Noto Serif JP',serif}.vl li small{display:block;color:#6b756f;font-size:13px}.vl li span{flex:1}
+.vl .spk{width:42px;height:42px;border-radius:50%;border:1px solid #c9a25b;background:#f3ecdc;flex:none}
+/* A− A+ */
+html body #app :is(.hx-title h1,.hx-title p,.hx-head b,.hx-body>strong,.hx-vi,.eju-physics-subject-heading h1,.eju-physics-subject-heading p,.tile-label>*,.chapter-head:not(.mb-bar) h1,.chapter-head:not(.mb-bar) p,.chapter-copy>*,.chapter-module-card b,.chapter-module-card small,.mb b,.mb em){zoom:var(--tk,1)}
+.tkz{position:fixed;left:14px;bottom:14px;z-index:9999;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #d9ddd8;border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px #0002;font:700 13px sans-serif;color:#172F28}
+.tkz button{width:auto;margin:0;padding:7px 13px;border:1px solid #d9ddd8;border-radius:9px;background:#f7f6f2;color:#172F28;font-weight:800;cursor:pointer}
+</style>
+<script>
+(function(){const app=document.getElementById('app');if(!app)return;
+const E=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const canSpeak='speechSynthesis'in window;
+function say(text){if(!canSpeak||!text)return;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function speaker(text){const b=document.createElement('button');b.type='button';b.className='spk';b.textContent='🔊';b.title='Nghe phát âm';b.setAttribute('aria-label','Nghe phát âm');b.onclick=e=>{e.stopPropagation();e.preventDefault();say(text)};return b}
+async function words(){
+  const id=window.__ejuCurrentDbLesson?.id||window.__ejuStudentBackContext?.lessonId;
+  if(id){try{const r=await sb.from('eju_learning_items').select('*').eq('lesson_id',id).eq('item_type','vocab').order('sort_order');
+    const l=(r.data||[]).filter(x=>x.visible!==false&&!x.payload?._eju_legacy_clear_marker).map(x=>{const p=x.payload||{};return[p.japanese||x.title,p.kana,p.meaning,p.hanviet]});if(l.length)return l}catch(e){console.warn(e)}}
+  try{if(pIndex===0){const g=[()=>[...ch1PhysicsVocab.map(x=>[x[0],x[1],x[3],x[2]]),...ch1AuxVocab.map(x=>[x[0],x[1],x[2]])],()=>ch2PhysicsVocab.map(x=>[x[0],x[1],x[3],x[2]]),()=>ch3Vocab.map(x=>[x[0],x[1],x[3],x[2]]),()=>ch4Vocab.map(x=>[x[0],x[1],x[3],x[2]])][cIndex];if(g)return g()}}catch(_){}
+  return[];
+}
+async function openList(){
+  const list=await words(),m=document.createElement('div');m.className='vl';
+  m.innerHTML=`<div role="dialog" aria-label="Danh sách từ vựng"><header>Danh sách từ vựng (${list.length})<button type="button" data-x>Đóng ✕</button></header><ul>${list.map(w=>`<li><span><small>${E(w[1])}</small><b>${E(w[0])}</b><small>${E([w[3],w[2]].filter((x,i,a)=>x&&x!=='—'&&a.indexOf(x)===i).join(' · '))}</small></span></li>`).join('')||'<li>Bài này chưa có từ vựng.</li>'}</ul></div>`;
+  if(canSpeak&&list.length)m.querySelectorAll('li').forEach((li,i)=>li.append(speaker(list[i][1]||list[i][0])));
+  m.onclick=e=>{if(e.target===m||e.target.closest('[data-x]'))m.remove()};document.body.append(m);
+}
+let kind='subject';
+const read=k=>{try{return +localStorage.getItem('eju_text_'+k)||1}catch(_){return 1}};
+const mem={};
+const NAMES={subject:'môn',chapter:'chương',lesson:'bài',module:'mục học'};
+const z=document.createElement('div');z.className='tkz';z.hidden=true;z.innerHTML='<span></span><button type="button" data-d="-0.1">A−</button><button type="button" data-d="0.1">A+</button>';document.body.append(z);
+z.onclick=e=>{const d=+e.target.dataset.d;if(!d)return;const v=Math.round(Math.min(1.6,Math.max(.7,(mem[kind]??read(kind))+d))*10)/10;mem[kind]=v;try{localStorage.setItem('eju_text_'+kind,v)}catch(_){}run()};
+function run(){
+  kind=app.querySelector('.mb')?'module':app.querySelector('.chapter-module-grid')?'lesson':app.querySelector('.chapter-row,.chapter-head')?'chapter':'subject';
+  const v=String(mem[kind]??read(kind));if(document.body.style.getPropertyValue('--tk')!==v)document.body.style.setProperty('--tk',v);
+  const show=!!(typeof adminAccess!=='undefined'&&adminAccess&&app.querySelector('.hx-wrap,.course-grid,.chapter-head,.mb'));
+  z.hidden=!show;z.style.display=show?'':'none';const n='Cỡ chữ '+NAMES[kind];if(z.firstChild.textContent!==n)z.firstChild.textContent=n;
+  if(canSpeak)app.querySelectorAll('.ch1fc-card').forEach(c=>{if(c.querySelector(':scope>.spk'))return;const t=c.querySelector('.ch1fc-reading')?.textContent.trim()||c.querySelector('.ch1fc-term')?.textContent.trim();if(t)c.append(speaker(t))});
+  const banner=app.querySelector('.mb');
+  if(banner&&banner.querySelector('strong')?.textContent==='用語'&&!app.querySelector('.vlb')){
+    let bar=app.querySelector('.mb-bar');if(!bar){bar=document.createElement('div');bar.className='chapter-head mb-bar';banner.after(bar)}
+    const b=document.createElement('button');b.type='button';b.className='vlb';b.textContent='☰ Danh sách từ vựng';b.onclick=openList;bar.append(b)}
+}
+new MutationObserver(run).observe(app,{childList:true,subtree:true});run();setTimeout(run,1500)})();
 </script>
 </body>
 </html>

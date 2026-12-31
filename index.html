@@ -14583,6 +14583,7 @@ setInterval(paint,1500)})();</script>
 math{font-family:'EJUMath','Latin Modern Math','Cambria Math',math;font-size:1.12em;font-weight:400;font-style:normal;letter-spacing:0;white-space:nowrap}
 html body #app .eju-k-body li .kj.eju-fx{display:block;width:fit-content;max-width:100%;overflow-x:auto;overflow-y:hidden;margin:8px auto;padding:7px 18px;border:2px solid #2b3a5c;border-radius:9px;background:#fff;text-align:center;box-sizing:border-box}
 html body #app .eju-k-body li .kj.eju-fx math{font-size:1.3em}
+.eju-k-body table math{white-space:nowrap}
 .eju-ex .choice math,.eju-ex .choice mrow{font-style:normal}
 html body #app .eju-ex .choice>i{font-style:normal}
 .eju-font-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
@@ -14826,19 +14827,108 @@ const ejuMath = (() => {
   const html = (str, force) => { let o = '', p = 0; for (const r of find(str, force)) { o += esc(str.slice(p, r.start)) + r.xml; p = r.end; } return o + esc(str.slice(p)); };
   return { find, html };
 })();
+/* Công thức hoá học → MathML: ký hiệu đứng thẳng, chỉ số, điện tích, đồng vị, mũi tên phản ứng */
+const ejuChem = (() => {
+  const EL = '(?:He|Li|Be|Ne|Na|Mg|Al|Si|Cl|Ar|Ca|Sc|Ti|Cr|Mn|Fe|Co|Ni|Cu|Zn|Ga|Ge|As|Se|Br|Kr|Rb|Sr|Zr|Mo|Ag|Cd|Sn|Sb|Te|Xe|Cs|Ba|Pt|Au|Hg|Pb|Bi|Ra|Rn|Th|Pu|H|B|C|N|O|F|P|S|K|V|Y|I|W|U|R|X|M)';
+  const SUBS = '₀₁₂₃₄₅₆₇₈₉ₙₘ₊₋', SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻';
+  const S = '(?:[' + SUBS + ']+|[0-9]+(?![.,][0-9]))';
+  const GROUP = '(?:' + EL + S + '?)';
+  const PAR = '(?:\\((?:' + GROUP + '|\\((?:' + GROUP + ')+\\)' + S + '?|[−-])+\\)' + S + '?)';
+  const BR = '(?:\\[(?:' + GROUP + '|' + PAR + ')+[²³]?[⁺⁻]?\\]' + S + '?(?:[²³]?[⁺⁻])?)';
+  const CHG = '(?:[²³⁴]?[⁺⁻]|[1-4]?[+-](?![A-Z0-9(\\[]))';
+  const PRE = '(?:(?<![0-9])[⁰¹²³⁴⁵⁶⁷⁸⁹]+[₀-₉]*)';
+  const TERM = '(?:(?:[0-9]+(?:/[0-9])?|½|[abmn](?=[A-Z(])) ?)?(?:e[⁻-]|' + PRE + '?(?:(?:' + GROUP + '|' + PAR + '|' + BR + ')+(?:' + CHG + ')?)+(?:（[a-z气液固]+）|\\((?:aq|g|l|s)\\))?[↑↓]?)';
+  const OP = '(?: ?(?:→|⟶|⇄|⇌|->|\\+|＋) ?| ?[=＝≡] ?|[−·-]|・)';
+  const RUN = new RegExp('(?:(?<![\\p{Script=Latin}0-9.,_])|(?<=(?<![\\p{Script=Latin}])p))[−-]?' + TERM + '(?:' + OP + TERM + ')*(?![\\p{Script=Latin}_])', 'gu');
+  const PART = new RegExp('(' + PRE + ')(?=[A-Z])|(e[⁻-])|(' + EL + ')|([' + SUBS + ']+)|(' + CHG + ')|([0-9]+(?:/[0-9])?|½)|( ?(?:→|⟶|->) ?)|( ?(?:⇄|⇌) ?)|( ?[+＋=＝≡] ?)|([−·・-])|([\\[\\](){}])|(（[a-z气液固]+）|\\((?:aq|g|l|s)\\))|([↑↓])|([abmn])(?=[A-Z(])| +|(.)', 'gu');
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const mapS = s => [...s].map(c => { const i = SUBS.indexOf(c); if (i >= 0) return '0123456789nm+−'[i]; const j = SUPS.indexOf(c); if (j >= 0) return '0123456789+−'[j]; return c === '-' ? '−' : c; }).join('');
+  const val = s => mapS(s).replace(/(\d+)|([a-z])|(.)/g, (a, n, v, o) => n ? '<mn>' + n + '</mn>' : v ? '<mi>' + v + '</mi>' : '<mo>' + o + '</mo>');
+  const row = s => '<mrow>' + val(s) + '</mrow>';
+
+  function render(run) {
+    const out = []; let m, pre = null, prevAtom = false, start = true;
+    PART.lastIndex = 0;
+    const attach = (kind, v) => {
+      let b = out.pop();
+      if (b.sup !== undefined || (b.sub !== undefined && kind === 'sub')) { out.push(b); b = { x: '<mrow></mrow>' }; }
+      b[kind] = v; out.push(b);
+    };
+    while ((m = PART.exec(run))) {
+      const [s, iso, el_, el, sub, chg, num, arr, eq, op, bond, par, state, gas, coef, other] = m;
+      if (iso) { pre = iso; continue; }
+      if (el_) out.push({ x: '<msup><mi mathvariant="normal">e</mi><mo>−</mo></msup>' });
+      else if (el) {
+        const atom = '<mi mathvariant="normal">' + el + '</mi>';
+        if (pre) {
+          const up = pre.replace(/[₀-₉]/g, ''), dn = pre.replace(/[^₀-₉]/g, '');
+          out.push({ x: '<mmultiscripts>' + atom + '<mprescripts/>' + (dn ? row(dn) : '<none/>') + row(up) + '</mmultiscripts>' }); pre = null;
+        } else out.push({ x: atom });
+      }
+      else if (sub) attach('sub', row(sub));
+      else if (num) { if (prevAtom) attach('sub', row(num)); else out.push({ x: '<mn>' + num + '</mn><mspace width="0.08em"/>' }); }
+      else if (chg) attach('sup', row(chg));
+      else if (arr) out.push({ x: '<mo lspace="0.35em" rspace="0.35em">⟶</mo>' });
+      else if (eq) out.push({ x: '<mo lspace="0.35em" rspace="0.35em">⇄</mo>' });
+      else if (op) out.push({ x: '<mo>' + op.trim() + '</mo>' });
+      else if (bond) out.push({ x: '<mo lspace="0.05em" rspace="0.05em">' + (bond === '-' ? '−' : bond === '・' ? '·' : bond) + '</mo>' });
+      else if (par) out.push({ x: '<mo stretchy="false">' + par + '</mo>' });
+      else if (state) out.push({ x: '<mtext>' + state + '</mtext>' });
+      else if (gas) out.push({ x: '<mo>' + gas + '</mo>' });
+      else if (coef) out.push({ x: '<mi>' + coef + '</mi>' });
+      else if (other) out.push({ x: '<mtext>' + esc(other) + '</mtext>' });
+      prevAtom = !!(el || sub || (par && (par === ')' || par === ']')));
+    }
+    return '<math><mrow>' + out.map(a => a.sub !== undefined && a.sup !== undefined ? '<msubsup>' + a.x + a.sub + a.sup + '</msubsup>' : a.sub !== undefined ? '<msub>' + a.x + a.sub + '</msub>' : a.sup !== undefined ? '<msup>' + a.x + a.sup + '</msup>' : a.x).join('') + '</mrow></math>';
+  }
+
+  function find(str, isoOnly) {
+    const res = []; let m; RUN.lastIndex = 0;
+    while ((m = RUN.exec(str))) {
+      let s = m[0], from = m.index;
+      const k = s.match(/^[KQ] ?[=＝] ?/); if (k) { from += k[0].length; s = s.slice(k[0].length); }
+      if (/^\(?[IVX]+\)?$/.test(s) || /^(?:[VWKU][₀-₉]|P[₀-₃])(?: ?[=＝+＋−] ?(?:[VWKU][₀-₉]|P[₀-₃]))*$/.test(s)) continue;
+      const iso = new RegExp(PRE + '(?=' + EL + ')', 'u').test(s);
+      if (isoOnly && !iso) continue;
+      const els = s.match(new RegExp(EL, 'g')) || [];
+      const marked = iso || new RegExp(EL + '(?:[₀₂-₉ₙₘ02-9]|₁[₀-₉])|[\\)\\]][₀-₉ₙₘ]|[A-Za-z₀-₉\\)\\]][²³⁴]?[⁺⁻]|e⁻|→|⟶|⇄|⇌|->').test(s);
+      if (!marked && els.length < 2) continue;
+      if (/^[KVWP] ?[=＝]/.test(s) || /[=＝] ?[KVWP]$/.test(s)) continue;
+      res.push({ start: from, end: from + s.length, xml: render(s) });
+    }
+    return res;
+  }
+  return { find };
+})();
+/* gộp hoá + toán: phần công thức hoá dựng trước, phần còn lại đổi theo kiểu toán */
+const ejuFx = (() => {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const has = (s, chem, force) => ejuChem.find(s, !chem).length > 0 || ejuMath.find(s, force).length > 0;
+  const html = (s, chem, force) => {
+    let o = '', p = 0;
+    const gap = g => { if (!g) return ''; return ejuMath.find(g, force).length ? ejuMath.html(g, force) : esc(g); };
+    for (const r of ejuChem.find(s, !chem)) { o += gap(s.slice(p, r.start)) + r.xml; p = r.end; }
+    return o + gap(s.slice(p));
+  };
+  return { has, html };
+})();
 (function(){
 const AREAS='.eju-k-body,.eju-ex h2,.eju-ex p,.eju-ex .choice>span,.eju-answer-feedback,.eju-quiz-target';
+function isChem(){try{const c=window.__ejuCurrentDbChapter;if(!c)return false;
+    const sub=typeof publicHome!=='undefined'&&(publicHome.subjects||[]).find(x=>String(x.id)===String(c.subject_id));
+    return sub?/chem|bio|hoa|sinh/i.test(sub.slug||''):/chem/i.test(c.slug||'')}catch(_){return false}}
 function typeset(el){
   const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('math,svg,script,style,textarea,input,select,rt,[contenteditable="true"]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
-  for(const n of nodes){const s=n.nodeValue;if(!/[=＝≒≈≦≧∝√\/²³⁰¹⁴⁵⁶⁷⁸⁹½]/.test(s))continue;
-    let h;try{if(!ejuMath.find(s).length)continue;h=ejuMath.html(s)}catch(_){continue}
+  const chem=isChem();
+  for(const n of nodes){const s=n.nodeValue;if(!(chem?/[A-Z=＝→⇄√\/²³⁰¹⁴⁵⁶⁷⁸⁹½]/:/[=＝≒≈≦≧∝√\/²³⁰¹⁴⁵⁶⁷⁸⁹½]/).test(s))continue;
+    let h;try{if(!ejuFx.has(s,chem))continue;h=ejuFx.html(s,chem)}catch(_){continue}
     const t=document.createElement('template');t.innerHTML=h;n.replaceWith(t.content)}
 }
 /* có đáp án là công thức → các đáp án cùng câu cũng viết kiểu công thức */
 function choices(ex){const sp=[...ex.querySelectorAll('.choice>span')];if(!sp.some(x=>x.querySelector('math')))return;
   sp.forEach(x=>{const s=x.textContent;if(x.querySelector('math,ruby')||!/^[\x20-\x7eΑ-ω·×−√½⁰¹²³⁴-⁹⁻₀-₉′]+$/.test(s)||!/[Α-ω√]|^[A-Za-z]{1,3}$/.test(s))return;
-    if(ejuMath.find(s,true).length)x.innerHTML=ejuMath.html(s,true)})}
+    if(ejuFx.has(s,isChem(),true))x.innerHTML=ejuFx.html(s,isChem(),true)})}
 /* dòng chỉ gồm công thức → đóng khung */
 function box(li){const k=li.querySelector(':scope>.kj');if(!k||k.dataset.fx)return;k.dataset.fx='1';
   const c=k.cloneNode(true);const m=c.querySelectorAll('math');if(!m.length)return;m.forEach(x=>x.remove());
@@ -14864,7 +14954,7 @@ function figMath(img){if(img.dataset.fx)return;img.dataset.fx='1';
     const d=new DOMParser().parseFromString(raw,'image/svg+xml');if(d.querySelector('parsererror,script,foreignObject'))return;svg=d.documentElement}catch(_){return}
   let hit=0;const NS='http://www.w3.org/2000/svg';
   svg.querySelectorAll('text').forEach(t=>{if(t.children.length||t.closest('[transform]')&&t.getAttribute('transform'))return;
-    const s=t.textContent;if(!ejuMath.find(s).length)return;
+    const s=t.textContent;if(!ejuFx.has(s,isChem()))return;
     const up=a=>{for(let e=t;e&&e.getAttribute;e=e.parentNode){const v=e.getAttribute(a);if(v)return v}return ''};
     const x=+t.getAttribute('x')||0,y=+t.getAttribute('y')||0,fs=parseFloat(up('font-size'))||12,an=up('text-anchor'),W=360,H=fs*3.4;
     const f=t.ownerDocument.createElementNS(NS,'foreignObject');
@@ -14877,7 +14967,7 @@ function figMath(img){if(img.dataset.fx)return;img.dataset.fx='1';
   if(!hit)return;
   const el=document.importNode(svg,true);el.setAttribute('class','eju-fig eju-figm');el.removeAttribute('width');el.removeAttribute('height');
   img.replaceWith(el);
-  el.querySelectorAll('foreignObject span').forEach(sp=>{sp.innerHTML=ejuMath.html(sp.textContent).replace(/ displaystyle="true"/g,'')})}
+  el.querySelectorAll('foreignObject span').forEach(sp=>{sp.innerHTML=ejuFx.html(sp.textContent,isChem()).replace(/ displaystyle="true"/g,'')})}
 function run(){busy=false;bars();document.querySelectorAll(AREAS).forEach(typeset);document.querySelectorAll('.eju-ex').forEach(choices);document.querySelectorAll('.eju-k-body li').forEach(box);document.querySelectorAll('.eju-k figure img').forEach(figMath);mark()}
 new MutationObserver(()=>{if(!busy){busy=true;requestAnimationFrame(run)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 document.body.dataset.ejufont=mode;run();
